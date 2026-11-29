@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Тренажер з української мови: фонетика, орфографія, лексика. Теорія та 100 завдань з кожної теми.">
 <title>Дослівно — тренажер з української мови</title>
-<script src="theme.js?v=51"></script>
+<script src="theme.js?v=52"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=Onest:wght@400;500;600;700;800&display=swap">
@@ -1377,7 +1377,7 @@ body { line-height: 1.55; }
 
 </head>
 <body>
-<script src="splash.js?v=51"></script>
+<script src="splash.js?v=52"></script>
 <header class="hero">
   <div class="wrap">
     <div class="brand">
@@ -1442,17 +1442,17 @@ body { line-height: 1.55; }
 </div>
 
 <script src="config.js"></script>
-<script src="data.js?v=51"></script>
-<script src="data-extra.js?v=51"></script>
-<script src="data-morph.js?v=51"></script>
-<script src="engine.js?v=51"></script>
-<script src="zno-app.js?v=51"></script>
-<script src="nmt-app.js?v=51"></script>
-<script src="fix-app.js?v=51"></script>
-<script src="theory-app.js?v=51"></script>
-<script src="plus-app.js?v=51"></script>
-<script src="exam-app.js?v=51"></script>
-<script src="show-app.js?v=51"></script>
+<script src="data.js?v=52"></script>
+<script src="data-extra.js?v=52"></script>
+<script src="data-morph.js?v=52"></script>
+<script src="engine.js?v=52"></script>
+<script src="zno-app.js?v=52"></script>
+<script src="nmt-app.js?v=52"></script>
+<script src="fix-app.js?v=52"></script>
+<script src="theory-app.js?v=52"></script>
+<script src="plus-app.js?v=52"></script>
+<script src="exam-app.js?v=52"></script>
+<script src="show-app.js?v=52"></script>
 <script>
 (function () {
   const T = window.TOPICS, S = window.SECTIONS, E = window.MGEngine, N = E.TOTAL;
@@ -1503,7 +1503,7 @@ body { line-height: 1.55; }
   const topicStats = id => { const s = me(); return statsOf(s && s.topics[id] ? s.topics[id].r : EMPTY); };
 
   /* ───── Теорія тем тренажера: theory/<id>.html, завантажуємо під час першого відкриття ───── */
-  const VER = "51", THEORY = {}, theoryLoading = {};
+  const VER = "52", THEORY = {}, theoryLoading = {};
   function loadTheoryFile(id) {
     if (THEORY[id] != null) return Promise.resolve(THEORY[id]);
     if (!theoryLoading[id]) theoryLoading[id] = fetch("theory/" + id + ".html?v=" + VER).then(r => r.ok ? r.text() : Promise.reject(r.status))
@@ -1528,6 +1528,7 @@ body { line-height: 1.55; }
     render: () => render(), scrollTask: () => scrollTask(), gateHtml: () => gateHtml(),
     trainerTopic: id => { const t = T.find(x => x.id === id); if (!t) return null; const th = theoryOf(id); return { title: t.title, theory: th == null ? '<p class="empty">Завантажую теорію…</p>' : th }; },
     loadTrainerTheory: id => loadTheoryFile(id),
+    theoryPager: srcs => pagerHtml(mergeParts(srcs)), theoryCards: srcs => cardsHtml(mergeParts(srcs)),
     setZnoUnique: n => { store.znoUnique = n; }, getZnoUnique: () => store.znoUnique || 0,
     fixCount: g => FX.openCount(g), focusMark: () => focusMark(), focusSince: m => focusSince(m),
     theoryBtn: (r, h) => theoryBtn(r, h)
@@ -2125,19 +2126,27 @@ body { line-height: 1.55; }
     PARTS.set(html, out); return out;
   }
   const partCard = (p, i, n) => `<section class="tp-card" id="tp-${i}"><header class="tp-h"><span class="tp-n">Частина ${i + 1} з ${n}</span><h3>${esc(p.title)}</h3></header><div class="tbody">${p.html}</div></section>`;
-  const allPartsHtml = html => { const ps = theoryParts(html); return ps.map((p, i) => partCard(p, i, ps.length)).join(""); };
-  function theoryHtml(t) {
-    const cover = `<header class="t-cover">${glyphHtml(t, true)}<div><span class="t-sec">${t.sec} ${esc((S.find(x => x.id === t.sec) || {}).title || "")}</span><h2>${esc(t.title)}</h2></div></header>`;
-    const raw = theoryOf(t.id);
-    if (raw == null) return `<article class="theory">${cover}<p class="empty">Завантажую теорію…</p></article>`;
-    const ps = theoryParts(raw), n = ps.length, all = !!store.thAll;
+  const cardsHtml = ps => ps.map((p, i) => partCard(p, i, ps.length)).join("");
+  const allPartsHtml = html => cardsHtml(theoryParts(html));
+  /* Кілька джерел (власна теорія ЗНО й теми тренажера): частини йдуть підряд, «Головне» кожного джерела називаємо його темою. */
+  const mergeParts = srcs => srcs.flatMap(src => theoryParts(src.html).map((p, k) => srcs.length > 1 && k === 0 && p.title === "Головне" ? { title: src.title, html: p.html } : p));
+  /* Перелік частин, одна частина на екрані, «Назад / Далі»; або все одним текстом. */
+  function pagerHtml(ps) {
+    const n = ps.length, all = !!store.thAll;
+    if (!n) return '<p class="empty">Теорію до цієї теми ще готуємо.</p>';
     const i = ui.tpart = Math.min(Math.max(0, ui.tpart || 0), n - 1);
     const nav = `<div class="tp-bar"><nav class="tp-nav" aria-label="Частини теорії">${ps.map((p, k) => `<button class="tp-chip${!all && k < i ? " seen" : ""}" type="button" data-tpart="${k}"${!all && k === i ? ' aria-current="step"' : ""}><b>${k + 1}</b>${esc(p.title)}</button>`).join("")}</nav>
       <button class="tp-all" type="button" data-thall aria-pressed="${all}">${all ? "Частинами" : "Усе одним текстом"}</button></div>`;
     const toTasks = '<button class="btn primary" type="button" data-tabto="tasks">До завдань →</button>';
     const foot = all ? `<div class="tp-foot">${toTasks}</div>`
       : `<div class="tp-foot">${i > 0 ? `<button class="btn" type="button" data-tpart="${i - 1}">← Назад</button>` : "<span></span>"}${i < n - 1 ? `<button class="btn primary" type="button" data-tpart="${i + 1}">Далі: ${esc(ps[i + 1].title)} →</button>` : toTasks}</div>`;
-    return `<article class="theory">${cover}${n > 1 ? nav : ""}${all ? allPartsHtml(raw) : partCard(ps[i], i, n)}${foot}</article>`;
+    return `${n > 1 ? nav : ""}${all ? cardsHtml(ps) : partCard(ps[i], i, n)}${foot}`;
+  }
+  function theoryHtml(t) {
+    const cover = `<header class="t-cover">${glyphHtml(t, true)}<div><span class="t-sec">${t.sec} ${esc((S.find(x => x.id === t.sec) || {}).title || "")}</span><h2>${esc(t.title)}</h2></div></header>`;
+    const raw = theoryOf(t.id);
+    if (raw == null) return `<article class="theory">${cover}<p class="empty">Завантажую теорію…</p></article>`;
+    return `<article class="theory">${cover}${pagerHtml(theoryParts(raw))}</article>`;
   }
 
   const gateHtml = () => `<section class="tasks"><div class="gate"><h3 style="font-size:18px">Увійдіть у профіль</h3><p style="margin:0">Прогрес зберігається у вашому профілі, тож продовжити можна на будь-якому пристрої. Теорію можна читати й без входу.</p><div><button class="btn primary" data-act="focus-name">Увійти або створити профіль</button></div></div></section>`;

@@ -129,19 +129,23 @@
       h += ui.tab === "theory" ? theoryHtml(t) : tasksHtml(t);
       return h + "</main>";
     }
+    /* Теорія теми ЗНО: власна (якщо є) і теми тренажера — частинами, як у тренажері. */
     function theoryHtml(t) {
-      let body = "";
-      const trainer = (t.trainer || []).map(id => host.trainerTopic(id)).filter(Boolean);
+      const head = `<h2>${esc(t.title)}</h2>`;
+      const srcs = [];
       if (t.theory) {
         loadTheory(t);
         const x = theoryCache[t.id];
-        body += x === "loading" || !x ? '<p class="empty">Завантажую теорію…</p>' : x === "error" ? '<p class="empty">Не вдалося завантажити теорію.</p>' : `<div class="tbody">${x}</div>`;
+        if (x === "error") return `<article class="theory">${head}<p class="empty">Не вдалося завантажити теорію.</p></article>`;
+        if (x === "loading" || !x) return `<article class="theory">${head}<p class="empty">Завантажую теорію…</p></article>`;
+        srcs.push({ title: t.title, html: x });
       }
-      trainer.forEach(tt => {
-        body += `<section class="ztheory-part">${trainer.length > 1 || t.theory ? `<h3 class="ztheory-h">${esc(tt.title)}</h3>` : ""}<div class="tbody">${tt.theory}</div></section>`;
-      });
-      if (!body) body = '<p class="empty">Теорію до цієї теми ще готуємо.</p>';
-      return `<article class="theory"><h2>${esc(t.title)}</h2>${body}<button class="btn primary to-tasks" data-tabto="tasks">До завдань →</button></article>`;
+      for (const id of t.trainer || []) {
+        const tt = host.trainerTopic(id); if (!tt) continue;
+        if (/^<p class="empty">/.test(tt.theory)) return `<article class="theory">${head}<p class="empty">Завантажую теорію…</p></article>`;
+        srcs.push({ title: tt.title, html: tt.theory });
+      }
+      return `<article class="theory">${head}${host.theoryPager(srcs)}</article>`;
     }
     function tasksHtml(t) {
       if (!host.loggedIn()) return host.gateHtml();
@@ -274,7 +278,7 @@
     /* ── Події ── */
     function onClick(b) {
       const d = b.dataset, ui = host.ui;
-      if (d.zopen) { const me = host.me(); if (me && topicMeta(d.zopen)) { me.lastZ = d.zopen; me.lastSec = "zno"; } Object.assign(ui, { view: "ztopic", ztopic: d.zopen, tab: d.tab, zcur: -1, zreview: false, map: false }); confirmReset = false; pend = null; host.render(); window.scrollTo(0, 0); return true; }
+      if (d.zopen) { const me = host.me(); if (me && topicMeta(d.zopen)) { me.lastZ = d.zopen; me.lastSec = "zno"; } Object.assign(ui, { view: "ztopic", ztopic: d.zopen, tab: d.tab, zcur: -1, zreview: false, map: false, tpart: 0 }); confirmReset = false; pend = null; host.render(); window.scrollTo(0, 0); return true; }
       if (ui.view !== "ztopic") return false;
       const t = topicMeta(ui.ztopic), data = topicCache[ui.ztopic];
       if (d.tabto) { ui.tab = d.tabto; host.render(); window.scrollTo(0, 0); return true; }
@@ -350,10 +354,9 @@
         const t = topicMeta(id);
         if (!t) throw new Error("no topic");
         return Promise.all((t.trainer || []).map(tid => host.loadTrainerTheory(tid))).then(() => t.theory ? fetch(t.theory).then(r => r.text()) : Promise.resolve("")).then(x => {
-          let body = x ? `<div class="tbody">${x}</div>` : "";
-          const trainer = (t.trainer || []).map(tid => host.trainerTopic(tid)).filter(Boolean);
-          trainer.forEach(tt => { body += `<section class="ztheory-part">${trainer.length > 1 || x ? `<h3 class="ztheory-h">${esc(tt.title)}</h3>` : ""}<div class="tbody">${tt.theory}</div></section>`; });
-          return { title: t.title, html: body || '<p class="empty">Теорію до цієї теми ще готуємо.</p>' };
+          const srcs = x ? [{ title: t.title, html: x }] : [];
+          (t.trainer || []).map(tid => host.trainerTopic(tid)).filter(Boolean).forEach(tt => srcs.push({ title: tt.title, html: tt.theory }));
+          return { title: t.title, html: srcs.length ? host.theoryCards(srcs) : '<p class="empty">Теорію до цієї теми ще готуємо.</p>' };
         });
       });
     }
