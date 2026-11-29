@@ -36,12 +36,96 @@
   /* ───────── gap / classification items ───────── */
   function normItems(topic) {
     const groups = topic.groups || {};
-    return (topic.items && topic.kind !== "variants" ? topic.items : []).map(x => {
+    return (topic.items && topic.kind !== "variants" ? topic.items : []).concat(parseRows(topic)).map(x => {
       const g = groups[x[0]];
+      if (!g) return null;
       const fills = x[4] !== undefined && x[4] !== "" ? x[4].split("|") : (g.fills || g.cats);
       const it = { g: x[0], grp: g, w: x[1], c: x[2], n: x[3] || "", f: fills };
-      return g && g.sep ? Object.assign(it, sepForms(x[1], x[2])) : it;
-    }).filter(it => it.grp);
+      if (x[5]) it.p = x[5];
+      return g.sep ? Object.assign(it, sepForms(x[1], x[2])) : g.mark ? Object.assign(it, markForms(x[1])) : it;
+    }).filter(it => it && it.grp);
+  }
+  /* Члени речення: виділене {слово} у реченні. kw — саме виділене слово (його називаємо в поясненні). */
+  function markForms(w) {
+    const m = w.match(/^(.*?)\{(.*?)\}(.*)$/);
+    return m ? { h: esc(m[1]) + '<span class="hl">' + esc(m[2]) + "</span>" + esc(m[3]), kw: m[2] } : {};
+  }
+  /* Розбір речення: «[Над річкою]4{де?} [пливе]1 [туман]0.» — у дужках член речення, цифра — його роль
+     (0 підмет, 1 присудок, 2 означення, 3 додаток, 4 обставина), у фігурних дужках — питання. */
+  const ROLE = ["підмет", "присудок", "означення", "додаток", "обставина"];
+  const ROLE_Q = ["хто? що?", "що робить? що зробив?", "який? чий?", "кого? чого? кому? чим? про що?", "де? коли? як?"];
+  function parseSent(s) {
+    const re = /\[([^\]]+)\](\d)(?:\{([^}]*)\})?/g, parts = [];
+    let last = 0, m;
+    while ((m = re.exec(s))) {
+      if (m.index > last) parts.push({ t: s.slice(last, m.index) });
+      parts.push({ t: m[1], r: +m[2], q: m[3] || "" });
+      last = re.lastIndex;
+    }
+    if (last < s.length) parts.push({ t: s.slice(last) });
+    return parts;
+  }
+  const plainOf = parts => parts.map(p => p.t).join("");
+  const LEGEND = '<span class="mleg">' + ROLE.map((r, i) => '<span class="m' + i + '">' + r + "</span>").join(" ") + "</span>";
+  const parseHtml = parts => '<span class="mline">' + parts.map(p => p.r == null ? esc(p.t) : '<span class="m' + p.r + '">' + esc(p.t) + "</span>").join("") + "</span>" + LEGEND;
+  /* Питання від головного слова до залежного: «пливе (де?) над річкою», «туман (що робить?) пливе». */
+  function askFrom(parts, j) {
+    const segs = parts.filter(x => x.r != null), p = parts[j], k = segs.indexOf(p), q = p.q || ROLE_Q[p.r];
+    let head = null;
+    if (p.r === 0) return "відповідає на питання " + q + " і називає, про кого чи про що йдеться в реченні";
+    if (p.r === 1) head = segs.find(x => x.r === 0);
+    else if (p.r === 3 || p.r === 4) head = segs.find(x => x.r === 1);
+    else {
+      const nx = segs[k + 1];
+      if (nx && nx.r !== 1) head = nx;
+      else for (let i = k - 1; i >= 0; i--) if (segs[i].r !== 2 && segs[i].r !== 1) { head = segs[i]; break; }
+    }
+    const first = parts.find(x => x.t.trim()), low = x => x === first && !PROPER.test(x.t) ? x.t[0].toLowerCase() + x.t.slice(1) : x.t;
+    return head ? low(head) + " (" + q + ") " + low(p) : "відповідає на питання " + q;
+  }
+  const PROPER = /^(Київ|Оксана|Андрій|Олена|Україна)/;
+  function parseRows(topic) {
+    const P = topic.parse; if (!P) return [];
+    const rows = [];
+    P.sents.forEach(s => {
+      const parts = parseSent(s), ph = parseHtml(parts);
+      parts.forEach((p, j) => {
+        if (p.r == null) return;
+        const c = P.map ? P.map[p.r] : p.r;
+        if (c == null || c < 0) return;
+        const raw = parts.map((x, k) => k === j ? "{" + x.t + "}" : x.t).join("");
+        const why = (P.map && P.map[p.r] !== p.r ? ROLE[p.r] + ": " : "") + askFrom(parts, j);
+        rows.push([P.g, raw, c, why, "", ph]);
+      });
+    });
+    return rows;
+  }
+  /* Завдання на розбір цілого речення: розподілити всі члени речення й знайти граматичну основу. */
+  function parseGens(topic) {
+    const P = topic.parse, grp = topic.groups[P.g];
+    const S = P.sents.map(s => { const parts = parseSent(s); return { s, parts, segs: parts.filter(p => p.r != null) }; });
+    const gens = [];
+    const okFull = S.filter(x => x.segs.length >= 3);
+    if (okFull.length) gens.push(function parse(r) {
+      const x = pick(r, okFull), cats = x.segs.map(p => P.map ? P.map[p.r] : p.r);
+      if (cats.some(c => c == null || c < 0)) return null;
+      return { t: "sort", key: "PS" + x.s, src: x.segs.map((p, k) => ({ g: P.g, c: cats[k], w: x.parts.map(y => y === p ? "{" + y.t + "}" : y.t).join("") })),
+        q: P.sortQ || "Визначте, яким членом речення є кожне слово (сполучення слів).", big: esc(plainOf(x.parts)),
+        cats: grp.cats.map(esc), items: x.segs.map((p, k) => ({ html: esc(p.t), c: cats[k] })), note: parseHtml(x.parts) };
+    });
+    const base = S.filter(x => x.segs.filter(p => p.r === 0).length === 1 && x.segs.filter(p => p.r === 1).length === 1 && x.segs.length >= 3);
+    if (base.length) gens.push(function gbase(r) {
+      const x = pick(r, base), segs = x.segs, ord = (a, b) => segs.indexOf(a) - segs.indexOf(b);
+      const pair = (a, b) => [a, b].sort(ord).map(p => p.t).join(" ");
+      const sub = segs.find(p => p.r === 0), pr = segs.find(p => p.r === 1);
+      const right = pair(sub, pr), wrong = new Set();
+      segs.forEach(a => segs.forEach(b => { if (a !== b && !(a.r <= 1 && b.r <= 1)) { const w = pair(a, b); if (w !== right) wrong.add(w); } }));
+      const ws = sample(r, [...wrong], 3);
+      if (ws.length < 2) return null;
+      return oneTask(r, { key: "GB" + x.s, src: [{ g: P.g, c: P.map ? P.map[0] : 0, w: x.s }], q: "Укажіть граматичну основу речення.", big: esc(plainOf(x.parts)),
+        note: "Граматична основа — <b>" + esc(right) + "</b>: підмет <b>" + esc(sub.t) + "</b> (" + esc(sub.q || ROLE_Q[0]) + "), присудок <b>" + esc(pr.t) + "</b>. " + parseHtml(x.parts) }, [right].concat(ws).map(esc), 0);
+    });
+    return gens;
   }
   /* Відокремлені члени речення: зворот у {фігурних дужках} разом із правильними розділовими знаками.
      c = 0 — відокремлюємо (знаки в дужках), c = 1 — не відокремлюємо. Будуємо обидва записи речення:
@@ -66,19 +150,19 @@
   const full = (it, k) => it.ff ? it.ff[k] : it.w.replace("_", it.f[k]).replace(/ {2,}/g, " ");
   const fullHtml = (it, k) => esc(full(it, k));
   const labelOf = (it, k) => it.grp.cats[k];
+  const wordOf = i => i.grp.cls ? (i.kw || i.w) : full(i, i.c);
   function explain(it) {
-    const right = it.grp.cls ? it.w + " — " + it.grp.cats[it.c] : full(it, it.c);
+    const right = it.grp.cls ? (it.kw || it.w) + " — " + (it.grp.pre || "") + it.grp.cats[it.c] : full(it, it.c);
     /* grp.own — у групі до кожного слова дописано власну причину: показуємо лише її, без загального правила теми. */
-    if (it.n && it.grp.own) return "<b>" + esc(right) + "</b> — " + esc(dot(it.n));
+    if (it.n && it.grp.own) return "<b>" + esc(right) + "</b> — " + esc(dot(it.n)) + (it.p ? " " + it.p : "");
     return "<b>" + esc(right) + "</b>" + (it.n ? " — " + esc(dot(it.n)) : it.grp.cls && !/[.!?…]$/.test(right) ? "." : "") + " " + esc(it.grp.rule);
   }
   /* Перелік правильних прикладів у поясненні. Речення (grp.lines) вже мають власні крапки. */
   function listNote(list, grp) {
-    const b = list.map(i => "<b>" + esc(i.grp.cls ? i.w : full(i, i.c)) + "</b>");
+    const b = list.map(i => "<b>" + esc(wordOf(i)) + "</b>");
     return grp.lines ? b.join(" ") + " " : b.join(", ") + ". ";
   }
   /* Перелік слів із причинами: для груп own — причина біля кожного слова, інакше — слова й загальне правило. */
-  const wordOf = i => i.grp.cls ? i.w : full(i, i.c);
   function whyList(list, grp) {
     if (grp.own && list.every(i => i.n)) return list.map(i => "<b>" + esc(wordOf(i)) + "</b> — " + esc(i.n)).join("; ") + ".";
     return listNote(list, grp) + esc(grp.rule);
@@ -111,7 +195,7 @@
       if (new Set(chosen.map(i => i.c)).size < 2) return null;
       return { t: "sort", key: "S" + chosen.map(i => i.w).sort().join("|"), src: S(chosen), q: pool[0].grp.sortQ || (pool[0].grp.cls ? "Розподіліть приклади за групами." : "Розподіліть слова за групами: що треба вставити?"),
         cats: pool[0].grp.cats.map(esc), items: chosen.map(i => ({ html: gapHtml(i), c: i.c })),
-        note: pool[0].grp.own ? whyList(chosen, pool[0].grp) : chosen.map(i => "<b>" + esc(i.grp.cls ? i.w : full(i, i.c)) + "</b> — " + esc(i.grp.cats[i.c])).join("; ") + ". " + esc(pool[0].grp.rule) };
+        note: pool[0].grp.own ? whyList(chosen, pool[0].grp) : chosen.map(i => "<b>" + esc(wordOf(i)) + "</b> — " + esc(i.grp.cats[i.c])).join("; ") + ". " + esc(pool[0].grp.rule) };
     });
     if (spellIt.length) gens.push(function spell(r) {
       const it = pick(r, spellIt);
@@ -155,7 +239,7 @@
         q: grp.oddQ ? grp.oddQ.replace("{o}", esc(grp.cats[oddIt.c])) : grp.cls ? "Який приклад зайвий у цьому ряду?" : "Знайдіть зайве: де треба вставити інше?",
         opts: order.map(i => gapHtml(chosen[i])), a: b,
         note: grp.own && oddIt.n ? "Зайве — <b>" + esc(wordOf(oddIt)) + "</b> (" + esc(grp.cats[oddIt.c]) + "): " + esc(dot(oddIt.n)) + " В інших — " + esc(grp.cats[A]) + ": " + whyList(chosen.slice(0, 3), grp)
-          : "Зайве — <b>" + esc(oddIt.grp.cls ? oddIt.w : full(oddIt, oddIt.c)) + "</b> (" + esc(grp.cats[oddIt.c]) + "), в інших — " + esc(grp.cats[A]) + ". " + esc(grp.rule) };
+          : "Зайве — <b>" + esc(wordOf(oddIt)) + "</b> (" + esc(grp.cats[oddIt.c]) + "), в інших — " + esc(grp.cats[A]) + ". " + esc(grp.rule) };
     });
     if (spellG.length) gens.push(function onlyRight(r) {
       const g = pick(r, spellG), chosen = sample(r, byG[g], 4), good = ri(r, 4);
@@ -395,7 +479,7 @@
 
   function gensFor(topic) {
     let gens = [];
-    if (topic.kind === "gap") gens = gapGens(normItems(topic));
+    if (topic.kind === "gap") gens = gapGens(normItems(topic)).concat(topic.parse ? parseGens(topic) : []);
     else if (topic.kind === "variants") gens = variantGens(topic);
     else if (topic.kind === "pairs") { gens = pairGens(topic); if (topic.items) gens = gens.concat(gapGens(normItems(topic))); }
     else if (topic.kind === "stress") gens = stressGens(topic);
