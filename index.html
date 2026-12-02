@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Тренажер з української мови: фонетика, орфографія, лексика. Теорія та 100 завдань з кожної теми.">
 <title>Дослівно — тренажер з української мови</title>
-<script src="theme.js?v=55"></script>
+<script src="theme.js?v=56"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=Onest:wght@400;500;600;700;800&display=swap">
@@ -1453,7 +1453,7 @@ body { line-height: 1.55; }
 
 </head>
 <body>
-<script src="splash.js?v=55"></script>
+<script src="splash.js?v=56"></script>
 <header class="hero">
   <div class="wrap">
     <div class="brand">
@@ -1470,7 +1470,7 @@ body { line-height: 1.55; }
       <section class="about" aria-labelledby="hero-h">
         <h1 id="hero-h">Українська — від літери до тексту</h1>
         <p class="sub">Тренажер для ЗНО і НМТ: теорія з прикладами, по 100 завдань у темі, банк ЗНО з поясненнями.</p>
-        <dl class="stats"><div><dt>50</dt><dd>тем з теорією</dd></div><div><dt>5000</dt><dd>завдань</dd></div><div><dt>НМТ</dt><dd>симуляція з таймером</dd></div></dl>
+        <dl class="stats"><div><dt>56</dt><dd>тем з теорією</dd></div><div><dt>5600</dt><dd>завдань</dd></div><div><dt>НМТ</dt><dd>симуляція з таймером</dd></div></dl>
       </section>
       <section class="login" aria-label="Профіль учня">
         <div class="namebox" id="profilebox"></div>
@@ -1518,18 +1518,18 @@ body { line-height: 1.55; }
 </div>
 
 <script src="config.js"></script>
-<script src="data.js?v=55"></script>
-<script src="data-extra.js?v=55"></script>
-<script src="data-morph.js?v=55"></script>
-<script src="data-syntax.js?v=55"></script>
-<script src="engine.js?v=55"></script>
-<script src="zno-app.js?v=55"></script>
-<script src="nmt-app.js?v=55"></script>
-<script src="fix-app.js?v=55"></script>
-<script src="theory-app.js?v=55"></script>
-<script src="plus-app.js?v=55"></script>
-<script src="exam-app.js?v=55"></script>
-<script src="show-app.js?v=55"></script>
+<script src="data.js?v=56"></script>
+<script src="data-extra.js?v=56"></script>
+<script src="data-morph.js?v=56"></script>
+<script src="data-syntax.js?v=56"></script>
+<script src="engine.js?v=56"></script>
+<script src="zno-app.js?v=56"></script>
+<script src="nmt-app.js?v=56"></script>
+<script src="fix-app.js?v=56"></script>
+<script src="theory-app.js?v=56"></script>
+<script src="plus-app.js?v=56"></script>
+<script src="exam-app.js?v=56"></script>
+<script src="show-app.js?v=56"></script>
 <script>
 (function () {
   const T = window.TOPICS, S = window.SECTIONS, E = window.MGEngine, N = E.TOTAL;
@@ -1580,7 +1580,7 @@ body { line-height: 1.55; }
   const topicStats = id => { const s = me(); return statsOf(s && s.topics[id] ? s.topics[id].r : EMPTY); };
 
   /* ───── Теорія тем тренажера: theory/<id>.html, завантажуємо під час першого відкриття ───── */
-  const VER = "55", THEORY = {}, theoryLoading = {};
+  const VER = "56", THEORY = {}, theoryLoading = {};
   function loadTheoryFile(id) {
     if (THEORY[id] != null) return Promise.resolve(THEORY[id]);
     if (!theoryLoading[id]) theoryLoading[id] = fetch("theory/" + id + ".html?v=" + VER).then(r => r.ok ? r.text() : Promise.reject(r.status))
@@ -2100,7 +2100,7 @@ body { line-height: 1.55; }
   /* Розділи сайту: плитки на головній, нижня панель на телефоні й бокове меню. */
   const svgI = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const NAV = [
-    { id: "trainer", title: "Тренажер", short: "Тренажер", g: "Т", sub: "50 тем", ic: svgI('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>') },
+    { id: "trainer", title: "Тренажер", short: "Тренажер", g: "Т", sub: "56 тем", ic: svgI('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>') },
     { id: "zno", title: "Завдання ЗНО", short: "ЗНО", g: "З", sub: "банк за темами", ic: svgI('<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 9l1.5 1.5L13 7.5M8.5 15l1.5 1.5 3-3M15 9.5h1M15 15.5h1"/>') },
     { id: "nmt", title: "Симуляція НМТ", short: "НМТ", g: "Н", sub: "60 хвилин", ic: svgI('<circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V10M10 3h4M18.5 6.5l1.2-1.2"/>') },
     { id: "fix", title: "Мої помилки", short: "Помилки", g: "П", sub: "на повторення", ic: svgI('<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.7h3.7"/><path d="M10 10l4 4M14 10l-4 4"/>') }
