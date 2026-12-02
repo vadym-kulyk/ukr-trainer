@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Тренажер з української мови: фонетика, орфографія, лексика. Теорія та 100 завдань з кожної теми.">
 <title>Дослівно — тренажер з української мови</title>
-<script src="theme.js?v=53"></script>
+<script src="theme.js?v=54"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=Onest:wght@400;500;600;700;800&display=swap">
@@ -1382,11 +1382,78 @@ body { line-height: 1.55; }
 .m4 { background: repeating-linear-gradient(90deg, var(--sc, var(--lime)) 0 8px, transparent 8px 11px, var(--sc, var(--lime)) 11px 13px, transparent 13px 16px) left bottom / 100% 2px no-repeat; padding-bottom: 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .mline { display: block; margin-top: 10px; font-size: 18px; line-height: 2.1; }
 .mleg { display: flex; flex-wrap: wrap; gap: 0 14px; margin-top: 2px; font-size: 14px; line-height: 2.1; color: var(--muted); }
+
+/* ───── Прогноз балу НМТ ───── */
+.fc { display: grid; gap: 18px; margin: 14px 0 24px; }
+.fc-hero { position: relative; overflow: hidden; display: grid; gap: 10px; padding: 24px 26px 22px; border-radius: 22px; color: #fff;
+  background: radial-gradient(120% 140% at 100% 0%, #5b68f2 0%, transparent 55%), var(--cobalt); }
+.fc-hero::after { content: "НМТ"; position: absolute; right: -10px; bottom: -34px; font: 900 150px/1 var(--f-poster); letter-spacing: -.06em; color: rgb(255 255 255 / .07); pointer-events: none; }
+.fc-hero-top { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; }
+.fc-lbl { font-size: 16px; font-weight: 700; color: #d5d9ff; }
+.fc-chip { font-size: 14px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgb(255 255 255 / .16); }
+.fc-num { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.fc-num b { font: 800 96px/.9 var(--f-poster); letter-spacing: -.05em; }
+.fc-num span { font-size: 18px; font-weight: 700; color: #d5d9ff; }
+.fc-sub { margin: 0; font-size: 18px; color: #e6e8ff; } .fc-sub b { color: #fff; }
+.fc-scale { margin-top: 6px; }
+.fc-track { position: relative; height: 14px; border-radius: 999px; background: rgb(255 255 255 / .18); }
+.fc-band { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: linear-gradient(90deg, #ffe08a, #9fe6c4); opacity: .9; }
+.fc-dot { position: absolute; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: #fff; border: 5px solid #12163a; box-shadow: 0 0 0 3px #fff; }
+.fc-best { position: absolute; top: -12px; width: 0; height: 0; margin-left: -7px; border: 7px solid transparent; border-top: 9px solid #ffe08a; }
+.fc-ticks { position: relative; height: 22px; margin-top: 6px; font-size: 12px; font-weight: 700; color: #c9cdfb; }
+.fc-ticks span { position: absolute; transform: translateX(-50%); } .fc-ticks span:first-child { transform: none; } .fc-ticks span:last-child { transform: translateX(-100%); }
+.fc-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-top: 4px; position: relative; z-index: 1; }
+.fc-kpis div { display: grid; gap: 2px; padding: 12px 14px; border-radius: 14px; background: rgb(255 255 255 / .12); }
+.fc-kpis b { font: 800 28px/1.1 var(--f-poster); letter-spacing: -.03em; } .fc-kpis small { font-size: 16px; color: #c9cdfb; }
+.fc-kpis span { font-size: 14px; color: #d5d9ff; }
+.fc-need { height: 10px; border-radius: 999px; background: rgb(255 255 255 / .18); overflow: hidden; } .fc-need i { display: block; height: 100%; background: #ffe08a; }
+.fc-hero-acts .btn { background: #fff; color: var(--cobalt); border-color: #fff; }
+.fc-block { display: grid; gap: 12px; padding: 20px 22px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+.fc-block h2 { margin: 0; font: 800 22px/1.2 var(--f-poster); letter-spacing: -.02em; }
+.fc-block .hint { margin: 0; }
+.fc-srcs { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.fc-src { display: grid; gap: 4px; padding: 14px 16px; border-radius: 14px; background: color-mix(in srgb, var(--c) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); }
+.fc-src.s1 { --c: #2433d6; } .fc-src.s2 { --c: #1e8a5a; } .fc-src.s3 { --c: #b07300; }
+:root[data-theme="dark"] .fc-src.s1 { --c: #8fa6ff; } :root[data-theme="dark"] .fc-src.s2 { --c: #52c48d; } :root[data-theme="dark"] .fc-src.s3 { --c: #ffc94d; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .fc-src.s1 { --c: #8fa6ff; } :root:not([data-theme="light"]) .fc-src.s2 { --c: #52c48d; } :root:not([data-theme="light"]) .fc-src.s3 { --c: #ffc94d; } }
+.fc-src-t { font-size: 14px; font-weight: 800; color: var(--c); }
+.fc-src b { font: 800 36px/1 var(--f-poster); letter-spacing: -.03em; } .fc-src b.fc-none { color: var(--muted); }
+.fc-src span:not(.fc-src-t) { font-size: 14px; color: var(--muted); }
+.fc-mini, .fc-bar { height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--text) 10%, transparent); overflow: hidden; }
+.fc-mini i, .fc-bar i { display: block; height: 100%; border-radius: inherit; background: var(--c, var(--lime)); }
+.fc-secs { display: grid; gap: 14px; }
+.fc-sec { display: grid; gap: 6px; }
+.fc-sec-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .fc-sec-h .mono { color: var(--c); font-weight: 800; }
+.fc-sec-v { margin-left: auto; font: 800 18px var(--f-poster); color: var(--c); }
+.fc-sec .fc-bar { height: 12px; }
+.fc-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.fc-steps li { display: grid; grid-template-columns: 76px 1fr; gap: 14px; align-items: center; }
+.fc-steps li > div { display: grid; gap: 4px; }
+.fc-step-v { display: grid; place-items: center; height: 56px; border-radius: 14px; font: 800 22px var(--f-poster); color: #fff; background: var(--cobalt); }
+.fc-steps li:nth-child(2) .fc-step-v { background: color-mix(in srgb, var(--cobalt) 80%, #1e8a5a); }
+.fc-steps li:nth-child(3) .fc-step-v { background: color-mix(in srgb, var(--cobalt) 55%, #1e8a5a); }
+.fc-steps li:nth-child(4) .fc-step-v { background: #1e8a5a; }
+.fc-steps .fc-bar i { background: var(--lime); }
+.fc-top { margin: 0; font-weight: 700; }
+.fc-sims { position: relative; display: flex; gap: 8px; height: 160px; margin: 26px 0 22px; border-bottom: 1px solid var(--line); }
+.fc-sim { flex: 1 1 0; max-width: 56px; height: 100%; position: relative; }
+.fc-sim i { position: absolute; left: 0; right: 0; bottom: 0; height: var(--h); border-radius: 8px 8px 0 0; background: color-mix(in srgb, var(--lime) 40%, transparent); }
+.fc-sim.best i { background: var(--lime); } .fc-sim.fail i { background: var(--wrong); }
+.fc-sim b { position: absolute; left: 0; right: 0; bottom: calc(var(--h) + 4px); text-align: center; font: 800 14px var(--f-poster); } .fc-sim span { position: absolute; left: 50%; transform: translateX(-50%); bottom: -22px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.fc-line { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--yellow); z-index: 1; pointer-events: none; }
+.fc-line em { position: absolute; right: 0; top: -20px; font-style: normal; font-size: 12px; font-weight: 800; color: var(--text); background: var(--surface); padding: 0 4px; }
+.fc-weak { display: grid; gap: 8px; }
+.fc-how { padding: 0 4px; }
+@media (max-width: 560px) {
+  .fc-hero { padding: 20px 18px; border-radius: 18px; } .fc-num b { font-size: 72px; } .fc-hero::after { font-size: 110px; }
+  .fc-block { padding: 16px; } .fc-steps li { grid-template-columns: 60px 1fr; } .fc-step-v { height: 48px; font-size: 18px; }
+  .fc-sims { gap: 4px; } .fc-sim b { font-size: 12px; }
+}
 </style>
 
 </head>
 <body>
-<script src="splash.js?v=53"></script>
+<script src="splash.js?v=54"></script>
 <header class="hero">
   <div class="wrap">
     <div class="brand">
@@ -1451,18 +1518,18 @@ body { line-height: 1.55; }
 </div>
 
 <script src="config.js"></script>
-<script src="data.js?v=53"></script>
-<script src="data-extra.js?v=53"></script>
-<script src="data-morph.js?v=53"></script>
-<script src="data-syntax.js?v=53"></script>
-<script src="engine.js?v=53"></script>
-<script src="zno-app.js?v=53"></script>
-<script src="nmt-app.js?v=53"></script>
-<script src="fix-app.js?v=53"></script>
-<script src="theory-app.js?v=53"></script>
-<script src="plus-app.js?v=53"></script>
-<script src="exam-app.js?v=53"></script>
-<script src="show-app.js?v=53"></script>
+<script src="data.js?v=54"></script>
+<script src="data-extra.js?v=54"></script>
+<script src="data-morph.js?v=54"></script>
+<script src="data-syntax.js?v=54"></script>
+<script src="engine.js?v=54"></script>
+<script src="zno-app.js?v=54"></script>
+<script src="nmt-app.js?v=54"></script>
+<script src="fix-app.js?v=54"></script>
+<script src="theory-app.js?v=54"></script>
+<script src="plus-app.js?v=54"></script>
+<script src="exam-app.js?v=54"></script>
+<script src="show-app.js?v=54"></script>
 <script>
 (function () {
   const T = window.TOPICS, S = window.SECTIONS, E = window.MGEngine, N = E.TOTAL;
@@ -1513,7 +1580,7 @@ body { line-height: 1.55; }
   const topicStats = id => { const s = me(); return statsOf(s && s.topics[id] ? s.topics[id].r : EMPTY); };
 
   /* ───── Теорія тем тренажера: theory/<id>.html, завантажуємо під час першого відкриття ───── */
-  const VER = "53", THEORY = {}, theoryLoading = {};
+  const VER = "54", THEORY = {}, theoryLoading = {};
   function loadTheoryFile(id) {
     if (THEORY[id] != null) return Promise.resolve(THEORY[id]);
     if (!theoryLoading[id]) theoryLoading[id] = fetch("theory/" + id + ".html?v=" + VER).then(r => r.ok ? r.text() : Promise.reject(r.status))

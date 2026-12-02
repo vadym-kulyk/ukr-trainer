@@ -174,10 +174,16 @@
       sims.sort((a, b) => (a.at || 0) - (b.at || 0));
       const idx = typeof nmtIndex === "object" && nmtIndex ? nmtIndex : null;
       const sc = pts => { if (!idx || !idx.scale) return null; const k = Math.max(0, Math.min(45, Math.round(pts))); return k < 8 ? 0 : idx.scale[k] || null; };
-      if (n < 30) return { enough: false, n, sims, sc };
+      /* Окремо за джерелами: тренажер, завдання ЗНО, діагностика. */
+      const src = { t: { n: 0, ok: 0 }, z: { n: 0, ok: 0 }, d: { n: 0, ok: 0 } };
+      T.forEach(t => { const st = host.topicStats(t.id); src.t.n += st.a; src.t.ok += st.c; });
+      Object.values(s.zno || {}).forEach(z => Object.values(z.res || {}).forEach(v => { if (v) { src.z.n++; if (v === "1") src.z.ok++; } }));
+      if (x.diag && x.diag.res) Object.values(x.diag.res).forEach(v => { src.d.n++; if (v === "1") src.d.ok++; });
+      const need = target => { if (!idx || !idx.scale) return null; for (let k = 8; k <= 45; k++) if ((idx.scale[k] || 0) >= target) return k; return null; };
+      if (n < 30) return { enough: false, n, sims, sc, src, need };
       const pr = ok / n, se = Math.sqrt(pr * (1 - pr) / n), gap = 1 - covered / T.length;
       const lo = Math.max(0, pr - 1.96 * se - 0.12 * gap - 0.05), hi = Math.min(1, pr + 1.96 * se + 0.05);
-      return { enough: true, n, pr, covered, pts: pr * 45, lo: lo * 45, hi: hi * 45, sims, sc };
+      return { enough: true, n, pr, covered, pts: pr * 45, lo: lo * 45, hi: hi * 45, sims, sc, src, need };
     }
 
     /* ── Картка «Сьогодні» на головній ── */
@@ -322,24 +328,96 @@
     }
 
     function forecastHtml() {
-      const f = forecast();
+      const f = forecast(), S = host.S;
       if (!nmtIndex || nmtIndex === "loading") { loadNmt(); return '<p class="empty">Завантажую шкалу НМТ…</p>'; }
-      let h = `<section class="card pl-card"><h2>Прогноз балу НМТ</h2>`;
-      if (!f || !f.enough) h += `<p>Для прогнозу потрібно щонайменше <b>30 відповідей</b> у темах тренажера, завданнях ЗНО чи діагностиці. Зараз: ${f ? f.n : 0}.</p><div class="task-nav"><button class="btn primary" data-pl="diag">Пройти діагностику</button></div>`;
-      else {
-        const mid = f.sc(f.pts), lo = f.sc(f.lo), hi = f.sc(f.hi), fmt = v => v ? v : "нижче порогу";
-        h += `<div class="fc-big"><span class="lbl">Орієнтовно, за шкалою 100–200</span><b class="mono">${fmt(mid)}</b><span class="hint">ймовірний діапазон: ${fmt(lo)} — ${fmt(hi)}</span></div>
-          <div class="nmt-scalebar" aria-hidden="true"><i style="width:${f.pts / 45 * 100}%"></i></div>
-          <ul class="fc-facts"><li>Точність ваших відповідей: <b>${Math.round(f.pr * 100)} %</b> (${f.n} відповідей)</li>
-          <li>Тем тренажера з відповідями: <b>${f.covered} з ${T.length}</b>${f.covered < T.length ? " — що більше тем, то точніший прогноз" : ""}</li>
-          <li>Якби НМТ було сьогодні з такою точністю: ≈ <b>${Math.round(f.pts)}</b> тестових балів із 45</li></ul>`;
+      const pct = v => Math.round(v * 100) + " %";
+      const pos = v => Math.max(0, Math.min(100, ((v || 100) - 100))); /* позиція бала 100–200 на шкалі, % */
+      const word = (k, a, b, c) => { const m = k % 10, h = k % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 12 || h > 14) ? b : c; };
+      const sims = f ? f.sims : [], best = sims.length ? Math.max(...sims.map(x => x.s || 0)) : null;
+      let h = '<div class="fc">';
+
+      /* ── Шапка з балом і шкалою ── */
+      if (!f || !f.enough) {
+        const got = f ? f.n : 0;
+        h += `<section class="fc-hero"><span class="fc-lbl">Прогноз балу НМТ · українська мова</span>
+          <div class="fc-num"><b>?</b><span>ще замало даних</span></div>
+          <p class="fc-sub">Для прогнозу потрібно щонайменше <b>30 відповідей</b> у темах тренажера, завданнях ЗНО чи діагностиці. Зараз: <b>${got}</b>.</p>
+          <div class="fc-need" aria-hidden="true"><i style="width:${Math.min(100, got / 30 * 100)}%"></i></div>
+          <div class="fc-hero-acts"><button class="btn" data-pl="diag">Пройти діагностику · 15 хв</button></div></section>`;
+      } else {
+        const mid = f.sc(f.pts), lo = f.sc(f.lo), hi = f.sc(f.hi);
+        const band = `left:${pos(lo)}%;width:${Math.max(1, pos(hi) - pos(lo))}%`;
+        h += `<section class="fc-hero"><div class="fc-hero-top"><span class="fc-lbl">Прогноз балу НМТ · українська мова</span><span class="fc-chip">за ${f.n} ${word(f.n, "відповіддю", "відповідями", "відповідями")}</span></div>
+          <div class="fc-num"><b>${mid || "—"}</b><span>${mid ? "із 200" : "поки нижче порогу"}</span></div>
+          <p class="fc-sub">Ймовірний діапазон <b>${lo || "нижче порогу"} — ${hi || "нижче порогу"}</b></p>
+          <div class="fc-scale" role="img" aria-label="Прогноз ${mid || "нижче порогу"} на шкалі від 100 до 200, діапазон ${lo || "нижче порогу"} — ${hi}${best ? ", найкраща симуляція " + best : ""}">
+            <div class="fc-track"><span class="fc-band" style="${band}"></span><span class="fc-dot" style="left:${pos(mid)}%"></span>${best ? `<span class="fc-best" style="left:${pos(best)}%" title="Найкраща симуляція: ${best}"></span>` : ""}</div>
+            <div class="fc-ticks">${[100, 125, 150, 175, 200].map(v => `<span style="left:${v - 100}%">${v}</span>`).join("")}</div>
+          </div>
+          <div class="fc-kpis">
+            <div><b>${Math.round(f.pts)}<small> / 45</small></b><span>тестових балів</span></div>
+            <div><b>${pct(f.pr)}</b><span>правильних відповідей</span></div>
+            <div><b>${f.covered}<small> / ${T.length}</small></b><span>тем із відповідями</span></div>
+            ${best ? `<div><b>${best}</b><span>найкраща симуляція</span></div>` : ""}
+          </div></section>`;
       }
-      if (f && f.sims.length) {
-        const best = Math.max(...f.sims.map(x => x.s || 0)), last = f.sims[f.sims.length - 1];
-        h += `<h3>Ваші симуляції НМТ</h3><p>Найкращий результат: <b>${best || "поріг не подолано"}</b>, останній: <b>${last.s || "поріг не подолано"}</b> (${last.p} тест. балів). Симуляція — найточніший прогноз: вона повторює формат НМТ.</p>`;
-      } else h += `<p class="hint">Найточніше покаже <b>симуляція НМТ</b> — 30 завдань за 60 хвилин, як на іспиті.</p>`;
-      h += `<p class="hint">Як рахуємо: частку правильних відповідей переводимо в тестові бали (максимум 45) і далі в шкалу 100–200 за офіційною таблицею переведення. Завдання тренажера відрізняються від НМТ, тож це лише орієнтир.</p>
-        <div class="task-nav"><button class="btn" data-home-go="nmt">До симуляції НМТ</button><button class="btn" data-pl="plan">Мій план</button></div></section>`;
+
+      /* ── З чого складається прогноз ── */
+      if (f) {
+        const tile = (cls, title, o, hint) => `<div class="fc-src ${cls}"><span class="fc-src-t">${title}</span>${o.n ? `<b>${pct(o.ok / o.n)}</b><span>${o.ok} з ${o.n} правильно</span><div class="fc-mini" aria-hidden="true"><i style="width:${o.ok / o.n * 100}%"></i></div>` : `<b class="fc-none">—</b><span>${hint}</span>`}</div>`;
+        h += `<section class="fc-block"><h2>З чого складається прогноз</h2><div class="fc-srcs">
+          ${tile("s1", "Тренажер", f.src.t, "ще немає відповідей")}${tile("s2", "Завдання ЗНО", f.src.z, "ще немає відповідей")}${tile("s3", "Діагностика", f.src.d, "ще не проходили")}</div></section>`;
+      }
+
+      /* ── Точність за розділами тренажера ── */
+      const secs = S.map(sc => {
+        const ts = T.filter(t => t.sec === sc.id); let a = 0, c = 0, cov = 0;
+        ts.forEach(t => { const st = host.topicStats(t.id); a += st.a; c += st.c; if (st.a) cov++; });
+        return { sc, ts, a, c, cov, acc: a ? c / a : null };
+      }).filter(x => x.ts.length);
+      const worst = secs.filter(x => x.a >= 10).sort((x, y) => x.acc - y.acc)[0];
+      h += `<section class="fc-block"><h2>Точність за розділами</h2><div class="fc-secs">${secs.map(x => `<div class="fc-sec" style="--c:var(--s${x.sc.id.replace(".", "")}, var(--lime))">
+          <div class="fc-sec-h"><span class="mono">${esc(x.sc.id)}</span><b>${esc(x.sc.title)}</b>${worst && worst === x ? '<span class="pill red">найбільше втрат</span>' : ""}<span class="fc-sec-v">${x.acc == null ? "—" : pct(x.acc)}</span></div>
+          <div class="fc-bar" aria-hidden="true"><i style="width:${x.acc == null ? 0 : x.acc * 100}%"></i></div>
+          <span class="hint">${x.a ? x.a + " " + word(x.a, "відповідь", "відповіді", "відповідей") + " · " : "ще не починали · "}тем із відповідями: ${x.cov} з ${x.ts.length}</span></div>`).join("")}</div></section>`;
+
+      /* ── Сходинки до вищого балу ── */
+      if (f && f.enough) {
+        const mid = f.sc(f.pts) || 0;
+        const steps = [120, 140, 150, 160, 170, 180, 190, 200].filter(v => v > mid).slice(0, 4).map(v => ({ v, k: f.need(v) })).filter(x => x.k);
+        h += `<section class="fc-block"><h2>Сходинки до вищого балу</h2>`;
+        if (!steps.length) h += `<p class="fc-top">Ви вже на вершині шкали. Тримайте точність у щоденній розминці.</p>`;
+        else h += `<p class="hint">Скільки завдань із 45 треба розв’язати правильно й наскільки підняти точність, щоб вийти на наступний бал.</p><ol class="fc-steps">${steps.map(x => {
+          const acc = x.k / 45, more = Math.max(0, x.k - Math.round(f.pts));
+          return `<li><span class="fc-step-v">${x.v}</span><div><b>${x.k} з 45 правильно · точність ${pct(acc)}</b><span class="hint">ще ≈ ${more} ${word(more, "правильна відповідь", "правильні відповіді", "правильних відповідей")} на тесті, точність +${Math.max(0, Math.round((acc - f.pr) * 100))} %</span>
+            <div class="fc-bar" aria-hidden="true"><i style="width:${Math.min(100, f.pr / acc * 100)}%"></i></div></div></li>`; }).join("")}</ol>`;
+        h += `</section>`;
+      }
+
+      /* ── Симуляції НМТ ── */
+      h += `<section class="fc-block"><h2>Симуляції НМТ</h2>`;
+      if (sims.length) {
+        const last = sims.slice(-12), mid = f && f.enough ? f.sc(f.pts) : null;
+        h += `<p class="hint">Симуляція повторює формат НМТ (30 завдань, 60 хвилин), тож це найточніший прогноз. Найкращий результат: <b>${best || "поріг не подолано"}</b>, останній: <b>${sims[sims.length - 1].s || "поріг не подолано"}</b>.</p>
+          <div class="fc-sims" role="img" aria-label="Результати останніх симуляцій: ${last.map(x => x.s || "нижче порогу").join(", ")}">
+            ${mid ? `<span class="fc-line" style="bottom:${pos(mid)}%"><em>прогноз ${mid}</em></span>` : ""}
+            ${last.map(x => `<div class="fc-sim ${x.s && x.s === best ? "best" : ""} ${x.s ? "" : "fail"}" style="--h:${Math.max(4, pos(x.s))}%"><b>${x.s || "—"}</b><i></i><span>${x.at > 1e12 ? new Date(x.at).toLocaleDateString("uk-UA", { day: "2-digit", month: "2-digit" }) : "раніше"}</span></div>`).join("")}
+          </div>`;
+      } else h += `<p class="hint">Ще немає жодної симуляції. Найточніше бал покаже симуляція НМТ: 30 завдань за 60 хвилин, як на іспиті.</p>`;
+      h += `<div class="task-nav"><button class="btn primary" data-home-go="nmt">До симуляції НМТ</button></div></section>`;
+
+      /* ── Що підтягнути ── */
+      const weak = T.map(t => ({ t, st: host.topicStats(t.id) })).filter(o => o.st.a >= 5 && o.st.c / o.st.a < 0.85)
+        .sort((a, b) => a.st.c / a.st.a - b.st.c / b.st.a).slice(0, 4);
+      const untested = T.filter(t => !host.topicStats(t.id).a).length;
+      h += `<section class="fc-block"><h2>Що підтягнути насамперед</h2>`;
+      if (weak.length) h += `<div class="fc-weak">${weak.map(o => `<div class="pl-row"><div><b>${esc(o.t.sec)} · ${esc(o.t.title)}</b><span class="hint">точність ${pct(o.st.c / o.st.a)} · виконано ${o.st.a}/100</span></div>
+          <div class="pl-btns"><button class="btn small" data-open="${o.t.id}" data-tab="theory">Теорія</button><button class="btn small primary" data-open="${o.t.id}" data-tab="tasks">Тренувати</button></div></div>`).join("")}</div>`;
+      else h += `<p class="hint">Слабких тем серед розпочатих немає — так тримати!</p>`;
+      if (untested) h += `<p class="hint">Ще не розпочато ${untested} ${word(untested, "тему", "теми", "тем")}. Кожна нова тема робить прогноз точнішим.</p>`;
+      h += `<div class="task-nav"><button class="btn" data-pl="plan">Мій план</button></div></section>`;
+
+      h += `<p class="hint fc-how">Як рахуємо: частку правильних відповідей у тренажері, завданнях ЗНО й діагностиці переводимо в тестові бали (максимум 45), а їх — у шкалу 100–200 за офіційною таблицею переведення. Діапазон ширший, коли відповідей мало або охоплено небагато тем. Завдання тренажера відрізняються від НМТ, тож це орієнтир, а не гарантія.</p></div>`;
       return h;
     }
 
