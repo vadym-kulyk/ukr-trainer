@@ -20,7 +20,7 @@
 
 const SHEET_NAME = 'Результати';
 const LOG_SHEET = 'Спроби';
-const SERVICE_VERSION = 21;
+const SERVICE_VERSION = 22;
 const ZNO_SHEET = 'ЗНО';
 const NMT_SHEET = 'НМТ';
 const PROFILE_SHEET = 'Профілі';
@@ -84,7 +84,13 @@ const TOPICS = [
   ['n_patr', '1.4 Імена по батькові й прізвища'],
   ['n_suff', '1.4 Е, и, і в суфіксах іменників'],
   ['n_ne', '1.4 Не з іменниками'],
-  ['n_comp', '1.4 Складні іменники']
+  ['n_comp', '1.4 Складні іменники'],
+  ['cr_base', '1.5 Граматична основа: підмет і присудок'],
+  ['cr_pred', '1.5 Види присудків'],
+  ['cr_attr', '1.5 Означення і прикладка'],
+  ['cr_obj', '1.5 Додаток: прямий і непрямий'],
+  ['cr_adv', '1.5 Обставина та її види'],
+  ['cr_all', '1.5 Розбір речення за членами']
 ];
 // ZNO-TOPICS-START (оновлює tools/import_zno.py)
 const ZNO_TOPICS = [

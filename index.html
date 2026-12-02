@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Тренажер з української мови: фонетика, орфографія, лексика. Теорія та 100 завдань з кожної теми.">
 <title>Дослівно — тренажер з української мови</title>
-<script src="theme.js?v=54"></script>
+<script src="theme.js?v=55"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=Onest:wght@400;500;600;700;800&display=swap">
@@ -1453,7 +1453,7 @@ body { line-height: 1.55; }
 
 </head>
 <body>
-<script src="splash.js?v=54"></script>
+<script src="splash.js?v=55"></script>
 <header class="hero">
   <div class="wrap">
     <div class="brand">
@@ -1518,18 +1518,18 @@ body { line-height: 1.55; }
 </div>
 
 <script src="config.js"></script>
-<script src="data.js?v=54"></script>
-<script src="data-extra.js?v=54"></script>
-<script src="data-morph.js?v=54"></script>
-<script src="data-syntax.js?v=54"></script>
-<script src="engine.js?v=54"></script>
-<script src="zno-app.js?v=54"></script>
-<script src="nmt-app.js?v=54"></script>
-<script src="fix-app.js?v=54"></script>
-<script src="theory-app.js?v=54"></script>
-<script src="plus-app.js?v=54"></script>
-<script src="exam-app.js?v=54"></script>
-<script src="show-app.js?v=54"></script>
+<script src="data.js?v=55"></script>
+<script src="data-extra.js?v=55"></script>
+<script src="data-morph.js?v=55"></script>
+<script src="data-syntax.js?v=55"></script>
+<script src="engine.js?v=55"></script>
+<script src="zno-app.js?v=55"></script>
+<script src="nmt-app.js?v=55"></script>
+<script src="fix-app.js?v=55"></script>
+<script src="theory-app.js?v=55"></script>
+<script src="plus-app.js?v=55"></script>
+<script src="exam-app.js?v=55"></script>
+<script src="show-app.js?v=55"></script>
 <script>
 (function () {
   const T = window.TOPICS, S = window.SECTIONS, E = window.MGEngine, N = E.TOTAL;
@@ -1580,7 +1580,7 @@ body { line-height: 1.55; }
   const topicStats = id => { const s = me(); return statsOf(s && s.topics[id] ? s.topics[id].r : EMPTY); };
 
   /* ───── Теорія тем тренажера: theory/<id>.html, завантажуємо під час першого відкриття ───── */
-  const VER = "54", THEORY = {}, theoryLoading = {};
+  const VER = "55", THEORY = {}, theoryLoading = {};
   function loadTheoryFile(id) {
     if (THEORY[id] != null) return Promise.resolve(THEORY[id]);
     if (!theoryLoading[id]) theoryLoading[id] = fetch("theory/" + id + ".html?v=" + VER).then(r => r.ok ? r.text() : Promise.reject(r.status))
@@ -1830,7 +1830,7 @@ body { line-height: 1.55; }
     if (s) {
       delete s.token;
       // На спільному пристрої не лишаємо чужий прогрес, якщо все вже надіслано.
-      if (RESULTS_URL && !(s.queue && s.queue.length)) delete store.students[store.current];
+      if (RESULTS_URL && !(s.queue && s.queue.length) && !crWaits(s)) delete store.students[store.current];
     }
     FX.quit(); store.current = ""; pulledFor = null; saveLocal();
     ui.view = "home"; pend = null; renderProfile(); render(); window.scrollTo(0, 0);
@@ -1850,7 +1850,10 @@ body { line-height: 1.55; }
   /* Записи журналу з тем ЗНО приймає лише скрипт версії 5+, до того вони чекають у черзі. */
   const isZnoEvent = e => /^z[0-9a-f]{6}$/.test(String(e.topic || ""));
   /* Події ЗНО приймає скрипт таблиці від версії 5, події НМТ — від версії 6. */
-  const canSend = e => e.type === "nmtq" ? serverV >= 21 : /^nmt:/.test(String(e.topic || "")) ? serverV >= 6 : serverV >= 5 || !isZnoEvent(e);
+  /* Теми розділу 1.5 скрипт таблиці знає від версії 22: доти їхні відповіді лишаються на пристрої. */
+  const isCr = id => /^cr_/.test(String(id || ""));
+  const crWaits = s => serverV < 22 && Object.keys(s.topics || {}).some(id => isCr(id) && s.topics[id].r !== EMPTY);
+  const canSend = e => isCr(e.topic) ? serverV >= 22 : e.type === "nmtq" ? serverV >= 21 : /^nmt:/.test(String(e.topic || "")) ? serverV >= 6 : serverV >= 5 || !isZnoEvent(e);
   const resetIds = new Set();
   function setSync(mode) {
     const chip = $("#sync-chip"), txt = $("#sync-text");
