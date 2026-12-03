@@ -94,11 +94,11 @@
           const x = st[t.id][i]; if (!x.a || !task.src || !task.src.length) return;
           const wgt = 1 / task.src.length;
           task.src.forEach(sr => {
-            const g = grp[sr.g] || {}, cats = g.cats || g.fills, cat = cats && cats[sr.c] != null ? cats[sr.c] : null;
+            const g = grp[sr.g] || {}, cats = g.forms ? null : g.cats || g.fills, cat = cats && cats[sr.c] != null ? cats[sr.c] : null;
             const rule = (g.rule || g.ask || t.title).replace(/<[^>]+>/g, "");
             const key = t.id + "|" + rule + "|" + (cat || "");
             const r = rows[key] || (rows[key] = { t, rule, cat, a: 0, w: 0, ex: new Set() });
-            r.a += x.a * wgt; r.w += x.w * wgt; if (r.ex.size < 6 && sr.w) r.ex.add(sr.w);
+            r.a += x.a * wgt; r.w += x.w * wgt; if (r.ex.size < 6 && sr.w) r.ex.add(String(sr.w).replace(/[{}]/g, ""));
           });
         });
       });
@@ -115,7 +115,7 @@
           { k: "r", t: "Правило", v: r => r.rule, wrap: 1, h: r => esc(r.rule) + (r.cat ? ` <span class="tag violet">${esc(r.cat)}</span>` : "") + (r.ex.size ? `<div class="hint">приклади: ${[...r.ex].map(esc).join(", ")}</div>` : "") },
           { k: "a", t: "Відповідей", num: 1, v: r => Math.round(r.a), h: r => Math.round(r.a) },
           { k: "e", t: "Помилок", v: r => r.e, h: r => h.cellBar(1 - r.e, h.pctTxt(r.e)) }], list, { sort: { k: "e", d: -1 }, empty: "Ще замало відповідей." })}
-        <p class="hint">Теми без поділу на правила (наголос, звуки, лексика) показано в розділі «Завдання».</p></div>`;
+        <p class="hint">Теми без поділу на правила (наголос, звуки, лексика) показано в розділі «Аналіз завдань».</p></div>`;
     }
     function topRulesHtml(n) {
       const rows = ruleRows(S()).filter(r => r.a >= 5).sort((a, b) => b.e - a.e).slice(0, n || 5);

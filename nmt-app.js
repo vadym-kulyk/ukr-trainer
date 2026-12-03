@@ -300,6 +300,8 @@
       h += `<details class="zex" ${p === m ? "" : "open"}><summary>Пояснення</summary><div class="zex-body">${task.ex || "Пояснення до цього завдання немає."}</div></details>`;
       const refs = (task.th || []).map(r => host.theoryRef(r)).filter(Boolean);
       if (refs.length) h += `<div class="rv-th">${refs.map(r => host.theoryBtn ? host.theoryBtn(r.ref, hintOf(task)) : `<button class="btn small" data-theory="${esc(r.ref)}">Теорія: ${esc(r.title)}</button>`).join("")}</div>`;
+      const t = meta(host.ui.ntest);
+      if (host.bugBtn && t) h += host.bugBtn("n:" + t.id + "|" + i, "НМТ: " + t.title, i + 1, () => ({ q: plainText(task.q), right: rightText(task), ans: respText(task, resp) }));
       return h + "</section>";
     }
 

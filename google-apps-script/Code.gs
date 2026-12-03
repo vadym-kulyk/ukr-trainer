@@ -13,6 +13,7 @@
  * Аркуш «НМТ»: результати симуляцій НМТ (бал за шкалою 100–200, тестовий бал, кількість спроб).
  * Аркуш «Профілі»: облікові записи учнів (ім’я, клас, захищений PIN-код).
  * Аркуші «Повідомлення», «Відповіді учнів», «Призначення» ведуться з адмін-панелі (admin.html).
+ * Аркуш «Помилки в завданнях»: що учні надіслали кнопкою «Помилка в завданні».
  *   Пароль адміністратора: меню таблиці «Тренажер» → «Задати пароль адміністратора».
  *   Забув PIN? Очистіть клітинку «PIN (хеш)» у рядку учня — під час наступного входу
  *   учень задасть новий PIN.
@@ -20,7 +21,7 @@
 
 const SHEET_NAME = 'Результати';
 const LOG_SHEET = 'Спроби';
-const SERVICE_VERSION = 22;
+const SERVICE_VERSION = 23;
 const ZNO_SHEET = 'ЗНО';
 const NMT_SHEET = 'НМТ';
 const PROFILE_SHEET = 'Профілі';
@@ -90,7 +91,25 @@ const TOPICS = [
   ['cr_attr', '1.5 Означення і прикладка'],
   ['cr_obj', '1.5 Додаток: прямий і непрямий'],
   ['cr_adv', '1.5 Обставина та її види'],
-  ['cr_all', '1.5 Розбір речення за членами']
+  ['cr_all', '1.5 Розбір речення за членами'],
+  ['aj_pos', '1.4 Прикметник як частина мови'],
+  ['aj_kinds', '1.4 Якісні, відносні, присвійні прикметники'],
+  ['aj_degree', '1.4 Ступені порівняння прикметників'],
+  ['aj_decl', '1.4 Відмінювання прикметників'],
+  ['aj_form', '1.4 Творення прикметників'],
+  ['aj_suff', '1.4 Прикметникові суфікси'],
+  ['nu_pos', '1.4 Числівник як частина мови'],
+  ['nu_kinds', '1.4 Групи числівників'],
+  ['nu_decl', '1.4 Відмінювання цілих чисел'],
+  ['nu_decl2', '1.4 Відмінювання дробових, збірних, порядкових'],
+  ['nu_agree', '1.4 Узгодження числівників з іменниками'],
+  ['nu_spell', '1.4 Написання числівників'],
+  ['nu_time', '1.4 Дати й час'],
+  ['pn_pos', '1.4 Займенник як частина мови'],
+  ['pn_kinds', '1.4 Розряди займенників'],
+  ['pn_decl', '1.4 Відмінювання займенників'],
+  ['pn_spell', '1.4 Заперечні й неозначені займенники'],
+  ['pn_use', '1.4 Помилки вживання займенників']
 ];
 // ZNO-TOPICS-START (оновлює tools/import_zno.py)
 const ZNO_TOPICS = [
@@ -717,7 +736,8 @@ function save_(d, p) {
   saveZno_(d, p, display);
   saveNmt_(d, p, display);
   if (d.plus && typeof d.plus === 'object') savePlus_(p.key, d.plus);
-  return { ok: true, logged, v: SERVICE_VERSION };
+  const bugs = saveBugs_(d.bugs, p, display);
+  return { ok: true, logged, bugs, v: SERVICE_VERSION };
 }
 
 function doPost(e) {
@@ -732,7 +752,7 @@ function doPost(e) {
   if (d.action === 'class_state') {
     try { return out_(classState_(d)); } catch (err) { return out_({ ok: false, error: 'server', detail: String(err) }); }
   }
-  if (d.action === 'admin_data' || d.action === 'admin_answers' || d.action === 'admin_login' || d.action === 'admin_live' || d.action === 'admin_class_set' || d.action === 'admin_class_get') {
+  if (d.action === 'admin_data' || d.action === 'admin_answers' || d.action === 'admin_task' || d.action === 'admin_login' || d.action === 'admin_live' || d.action === 'admin_class_set' || d.action === 'admin_class_get') {
     try { return out_(admin_(d)); } catch (err) { return out_({ ok: false, error: 'server', detail: String(err) }); }
   }
   const lock = LockService.getScriptLock();
@@ -1006,6 +1026,9 @@ function admin_(d) {
   switch (d.action) {
     case 'admin_data': return adminData_();
     case 'admin_answers': return adminAnswers_(d);
+    case 'admin_task': return adminTask_(d);
+    case 'admin_bug_state': return adminBugState_(d);
+    case 'admin_bug_delete': return deleteById_(simpleSheet_(BUG_SHEET, BUG_HEADER), d.id);
     case 'admin_class_set': return adminClassSet_(d);
     case 'admin_class_get': return { ok: true, st: classCtl_() };
     case 'admin_live': return adminLive_(d);
@@ -1150,7 +1173,7 @@ function adminData_() {
     id: String(r[0]), at: iso_(r[1]), title: String(r[2]), toLabel: String(r[3]), code: String(r[4]), items: String(r[5]).split(',').filter(Boolean), due: iso_(r[6]), note: String(r[7]) }));
 
   const tr = testsForAdmin_();
-  return { ok: true, v: SERVICE_VERSION, now: Date.now(), tz, partial, logRows: agg.row - 1, tests: tr.tests, tresults: tr.results, students: Object.keys(students).map(k => students[k]), days, wrong, msgs, replies, assign,
+  return { ok: true, v: SERVICE_VERSION, now: Date.now(), tz, partial, logRows: agg.row - 1, tests: tr.tests, tresults: tr.results, students: Object.keys(students).map(k => students[k]), days, wrong, msgs, replies, assign, bugs: bugsForAdmin_(),
     meta: { topics: TOPICS, zno: ZNO_TOPICS, nmt: NMT_TESTS, znoUnique: ZNO_UNIQUE, perTopic: TASKS_PER_TOPIC },
     sheetUrl: SpreadsheetApp.getActiveSpreadsheet().getUrl() };
 }
@@ -1670,4 +1693,76 @@ function parentAnswers_(d) {
   const key = rows_(profileSheet_(), 1).map(r => String(r[0])).filter(Boolean).find(k => parentToken_(k) === t);
   if (!key) return { ok: false, error: 'link' };
   return studentAnswers_(displayOf_(key), ANS_SRC.indexOf(d.src) >= 0 ? d.src : 't');
+}
+
+/* ═════════════════════════ «Помилка в завданні» ═════════════════════════
+   Учень натискає кнопку біля завдання й пише, що не так. Повідомлення приходять разом зі збереженням прогресу
+   (поле bugs), тож не губляться без інтернету. Повтор того самого повідомлення впізнаємо за його ID. */
+const BUG_SHEET = 'Помилки в завданнях';
+const BUG_HEADER = ['ID', 'Час', 'Ключ', 'Учень', 'Код завдання', 'Тема', 'Завдання №', 'Запитання', 'Правильна відповідь на сайті', 'Відповідь учня', 'Що не так', 'Коментар учня', 'Стан'];
+const BUG_OPEN_MAX = 30; // скільки нерозглянутих повідомлень приймаємо від одного учня
+
+function saveBugs_(list, p, display) {
+  if (!Array.isArray(list) || !list.length) return [];
+  const sh = simpleSheet_(BUG_SHEET, BUG_HEADER), rows = rows_(sh, BUG_HEADER.length), known = {}, done = [], add = [];
+  let open = 0;
+  rows.forEach(r => { known[String(r[0])] = true; if (String(r[2]) === p.key && !r[12]) open++; });
+  list.slice(0, 20).forEach(b => {
+    if (!b || !b.id) return;
+    const id = 'b' + String(b.id).replace(/[^A-Za-z0-9]/g, '').slice(0, 40);
+    done.push(b.id); // прийнято, повторено чи понад межу — сайт більше його не надсилатиме
+    if (known[id] || open >= BUG_OPEN_MAX) return;
+    known[id] = true; open++;
+    add.push([id, b.at ? new Date(Number(b.at)) : new Date(), p.key, display, txt_(b.task, 80), txt_(b.topic, 160), Number(b.n) || '', txt_(b.q, 700), txt_(b.right, 500), txt_(b.ans, 500), txt_(b.why, 80), txt_(b.text, 600), '']);
+  });
+  if (add.length) sh.getRange(sh.getLastRow() + 1, 1, add.length, BUG_HEADER.length).setValues(add);
+  return done;
+}
+
+/** Останні 400 повідомлень. Стан: порожньо — нове, «виправлено», «помилки немає». */
+function bugsForAdmin_() {
+  return rows_(simpleSheet_(BUG_SHEET, BUG_HEADER), BUG_HEADER.length).filter(r => r[0]).slice(-400).map(r => ({
+    id: String(r[0]), at: iso_(r[1]), key: String(r[2]), name: String(r[3]), task: String(r[4]), topic: String(r[5]), n: Number(r[6]) || 0,
+    q: String(r[7]), right: String(r[8]), ans: String(r[9]), why: String(r[10]), text: String(r[11]), state: String(r[12] || '') }));
+}
+
+function adminBugState_(d) {
+  const st = ['', 'виправлено', 'помилки немає'].indexOf(String(d.state || '')) >= 0 ? String(d.state || '') : '';
+  const sh = simpleSheet_(BUG_SHEET, BUG_HEADER), rows = rows_(sh, 1), want = {};
+  (d.ids || []).slice(0, 200).forEach(id => { want[String(id)] = true; });
+  let n = 0;
+  rows.forEach((r, i) => { if (want[String(r[0])]) { sh.getRange(i + 2, 13).setValue(st); n++; } });
+  return n ? { ok: true, n } : { ok: false, error: 'not_found' };
+}
+
+/* ═════════════════════════ Аналіз завдання: хто й що відповів ═════════════════════════
+   Рядки журналу «Спроби» для одного завдання теми (d.topic — код теми, d.n — номер від 1), найновіші спершу. */
+const TASK_ROWS_MAX = 400;
+function adminTask_(d) {
+  const id = String(d.topic || ''), n = Number(d.n) || 0;
+  const t = TOPICS.find(x => x[0] === id), z = ZNO_TOPICS.find(x => x[0] === id);
+  const title = t ? t[1] : z ? 'ЗНО ' + z[1] : '';
+  if (!title || !n) return { ok: false, error: 'not_found' };
+  const ls = logSheet_(), last = ls.getLastRow();
+  if (last < 2) return { ok: true, rows: [], more: false };
+  const head = ls.getRange(2, 2, last - 1, 5).getValues(), hit = [];
+  let total = 0;
+  for (let i = head.length - 1; i >= 0; i--) {
+    if (String(head[i][1]) !== title || Number(head[i][3]) !== n) continue;
+    total++;
+    if (hit.length < TASK_ROWS_MAX) hit.push(i + 2);
+  }
+  if (!hit.length) return { ok: true, rows: [], more: false };
+  // Рядки одного завдання розкидані по журналу, тож читаємо частинами навколо них, а не весь проміжок.
+  const asc = hit.slice().reverse(), cols = Math.min(11, ls.getMaxColumns()), byRow = {};
+  for (let i = 0; i < asc.length;) {
+    let j = i;
+    while (j + 1 < asc.length && asc[j + 1] - asc[j] <= 1500) j++;
+    ls.getRange(asc[i], 1, asc[j] - asc[i] + 1, cols).getValues().forEach((v, k) => { byRow[asc[i] + k] = v; });
+    i = j + 1;
+  }
+  return { ok: true, more: total > hit.length, rows: hit.map(rn => {
+    const v = byRow[rn];
+    return [iso_(v[0]), String(v[1]), Number(v[3]) || 1, String(v[5]), String(v[6]).indexOf('✓') >= 0 ? 1 : 0, String(v[7]).slice(0, 500), String(v[8]).slice(0, 300), String(v[9]).slice(0, 300), cols >= 11 && v[10] !== '' ? Number(v[10]) : null];
+  }) };
 }

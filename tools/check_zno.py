@@ -33,7 +33,7 @@ def check_html(path):
 index = json.load(open(os.path.join(Z, "index.json"), encoding="utf-8"))
 trainer_ids = set(re.findall(r'\bid:\s*["\']([a-z_0-9]+)["\']', open(os.path.join(ROOT, "data.js"), encoding="utf-8").read()
                              + open(os.path.join(ROOT, "data-extra.js"), encoding="utf-8").read()
-                             + open(os.path.join(ROOT, "data-morph.js"), encoding="utf-8").read()))
+                             + "".join(open(os.path.join(ROOT, f), encoding="utf-8").read() for f in ("data-morph.js", "data-syntax.js", "data-adj.js", "data-num.js", "data-pron.js"))))
 seen_ids, total = set(), 0
 for t in index["topics"]:
     tid = t["id"]

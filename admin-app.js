@@ -304,13 +304,13 @@
 
   /* ───── Маршрути й шапка ───── */
   const route = () => (location.hash.slice(1) || "overview").split("/").map(decodeURIComponent);
-  const NAV = [["overview", "Огляд"], ["live", "Урок наживо"], ["students", "Учні"], ["topics", "Теми"], ["tasks", "Завдання"], ["rules", "Правила"], ["classes", "Класи"], ["tests", "Моніторингові роботи"], ["messages", "Повідомлення"], ["assign", "Призначення"], ["settings", "Налаштування"]];
+  const NAV = [["overview", "Огляд"], ["live", "Урок наживо"], ["students", "Учні"], ["topics", "Теми"], ["tasks", "Аналіз завдань"], ["rules", "Правила"], ["classes", "Класи"], ["tests", "Моніторингові роботи"], ["messages", "Повідомлення"], ["assign", "Призначення"], ["settings", "Налаштування"]];
   function shell(body) {
-    const r = route()[0], unread = D ? D.replies.filter(x => !x.seen).length : 0;
+    const r = route()[0], unread = D ? D.replies.filter(x => !x.seen).length : 0, bugs = D ? TK.openBugs().length : 0;
     const cur = { student: "students", topic: "topics", test: "tests" }[r] || r;
     return `<header class="top"><div class="wrap"><div class="top-row"><a class="logo wordmark" href="#overview" aria-label="Дослівно — до огляду">Досл<span class="wm-st">і</span>вно</a><h1>Адмін-панель</h1><span class="spacer"></span>${window.MGTheme ? MGTheme.btn() : ""}
       <button class="btn sm" data-act="refresh" title="Оновити дані" ${loading ? "disabled" : ""}>↻<span class="small"> ${loading ? "Оновлюю…" : "Оновити"}</span></button></div>
-      <nav class="nav" aria-label="Розділи">${NAV.map(([k, l]) => `<a href="#${k}" class="${cur === k ? "on" : ""}">${l}${k === "messages" && unread ? `<span class="badge">${unread}</span>` : ""}</a>`).join("")}<a href="./#show" target="_blank" rel="noopener" title="Показ теми й завдань на уроці, пауза для учнів">Показ на уроці ↗</a></nav>
+      <nav class="nav" aria-label="Розділи">${NAV.map(([k, l]) => `<a href="#${k}" class="${cur === k ? "on" : ""}">${l}${k === "messages" && unread ? `<span class="badge">${unread}</span>` : k === "tasks" && bugs ? `<span class="badge" title="Повідомлення про помилки в завданнях">${bugs}</span>` : ""}</a>`).join("")}<a href="./#show" target="_blank" rel="noopener" title="Показ теми й завдань на уроці, пауза для учнів">Показ на уроці ↗</a></nav>
       ${D ? `<div class="filters"><label class="row small"><span class="muted">Клас:</span><select class="input" id="clsf"><option value="">усі класи</option>${classes().map(c => `<option ${ui.cls === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></label>
       <span class="hint">${loading ? '<span class="upd">Оновлюю…</span> дані від ' + fmtDT(D.now) : (D.partial ? "Журнал ще рахується · " : "Оновлено ") + fmtDT(D.now)} · учнів: ${S.length}</span></div>` : ""}</div></header><main class="wrap">${body}</main>`;
   }
@@ -517,7 +517,7 @@
       <div class="kpis">${kpi(ts.started + " з " + S.length, "почали тему")}${kpi(ts.full, "виконали всі 100")}${kpi(pctTxt(ts.acc), "точність")}${kpi(ts.w, "помилок усього")}</div></div>
       <div class="card"><h3>Карта завдань</h3><p class="hint">Колір — частка помилок (зелений → червоний), насиченість — скільки учнів відповіли. Натисніть номер, щоб побачити завдання.</p>
       <div class="heat">${st.map((x, i) => `<button class="${sel === i ? "sel" : ""}" style="${heatColor(x.a, x.w)}" data-heat="t:${id}|${i}" title="Завдання ${i + 1}: ${x.a ? Math.round(x.w / x.a * 100) + "% помилок, відповідей " + x.a : "ще без відповідей"}">${i + 1}</button>`).join("")}</div>`;
-    if (sel != null) h += `<div class="task-view"><div class="row"><b>Завдання ${sel + 1}</b><span class="tag ${st[sel].a && st[sel].w / st[sel].a > .3 ? "red" : "green"}">${st[sel].a ? Math.round(st[sel].w / st[sel].a * 100) + "% помилок · " + st[sel].a + " відповідей" : "ще без відповідей"}</span></div>${trainerTaskHtml(tasks[sel])}${wrongList(id + "|" + (sel + 1))}</div>`;
+    if (sel != null) h += `<div class="task-view"><div class="row"><b>Завдання ${sel + 1}</b><span class="tag ${st[sel].a && st[sel].w / st[sel].a > .3 ? "red" : "green"}">${st[sel].a ? Math.round(st[sel].w / st[sel].a * 100) + "% помилок · " + st[sel].a + " відповідей" : "ще без відповідей"}</span></div>${trainerTaskHtml(tasks[sel])}${wrongList(id + "|" + (sel + 1))}${st[sel].w ? `<div><button class="btn sm" data-tk-go="t:${id}|${sel}">Аналіз: хто й чому помилився</button></div>` : ""}</div>`;
     h += `</div><div class="card"><h3>Учні</h3>${table("tp-" + id, [
       { k: "n", t: "Учень", v: r => r.name, h: r => nameLink(r) }, { k: "c", t: "Клас", v: r => r.cls },
       { k: "a", t: "Виконано", v: r => (r.tt[id] || {}).a || 0, h: r => cellBar(((r.tt[id] || {}).a || 0) / N, ((r.tt[id] || {}).a || 0) + "/100", "lvl3") },
@@ -531,7 +531,7 @@
       <div class="card"><h3>Карта завдань</h3><div class="heat">${t.ids.map((tid, i) => { const x = st[id + "|" + tid] || { a: 0, w: 0 }; return `<button class="${sel === i ? "sel" : ""}" style="${heatColor(x.a, x.w)}" data-heat="z:${id}|${i}" title="${x.a ? Math.round(x.w / x.a * 100) + "% помилок, відповідей " + x.a : "ще без відповідей"}">${i + 1}</button>`; }).join("")}</div>`;
     if (sel != null) {
       const x = st[id + "|" + t.ids[sel]] || { a: 0, w: 0 };
-      h += `<div class="task-view"><div class="row"><b>Завдання ${sel + 1}</b><span class="tag">${x.a ? Math.round(x.w / x.a * 100) + "% помилок · " + x.a + " відповідей" : "ще без відповідей"}</span></div>${data ? znoTaskHtml(data.tasks[sel] || {}) : '<p class="hint">Завантажую…</p>'}${wrongList(id + "|" + (sel + 1))}</div>`;
+      h += `<div class="task-view"><div class="row"><b>Завдання ${sel + 1}</b><span class="tag">${x.a ? Math.round(x.w / x.a * 100) + "% помилок · " + x.a + " відповідей" : "ще без відповідей"}</span></div>${data ? znoTaskHtml(data.tasks[sel] || {}) : '<p class="hint">Завантажую…</p>'}${wrongList(id + "|" + (sel + 1))}${x.w ? `<div><button class="btn sm" data-tk-go="z:${id}|${sel}">Аналіз: хто й чому помилився</button></div>` : ""}</div>`;
     }
     return h + "</div></div>";
   }
@@ -576,16 +576,7 @@
       <div class="task-view">${r.src === "t" ? trainerTaskHtml(trainerTasks(r.tid)[r.i]) : (znoData(r.tid) ? znoTaskHtml(znoData(r.tid).tasks[r.i] || {}) : '<p class="hint">Завантажую…</p>')}${wrongList(r.tid + "|" + (r.i + 1))}
       <a class="btn sm" href="#topic/${r.src}:${r.tid}">Тема →</a></div></details>`).join("")}</div>${compact ? "" : ""}`;
   }
-  function tasks() {
-    const opts = [`<option value="">усі теми</option>`].concat(T.map(t => `<option value="t:${t.id}" ${ui.taskTopic === "t:" + t.id ? "selected" : ""}>${esc(t.title)}</option>`), znoTopics().map(t => `<option value="z:${t.id}" ${ui.taskTopic === "z:" + t.id ? "selected" : ""}>ЗНО: ${esc(t.title)}</option>`));
-    const rows = hardRows();
-    return `<div class="stack"><div class="card"><div class="row"><div class="seg">${[["all", "Усі"], ["t", "Тренажер"], ["z", "ЗНО"]].map(([k, l]) => `<button class="${ui.taskSrc === k ? "on" : ""}" data-tksrc="${k}">${l}</button>`).join("")}</div>
-      <select class="input" id="tktopic" style="width:auto;flex:1 1 180px">${opts.join("")}</select>
-      <label class="row small"><span class="muted">мін. відповідей</span><select class="input" id="tkmin" style="width:auto">${[1, 2, 3, 5, 10, 20].map(n => `<option ${ui.taskMin === n ? "selected" : ""}>${n}</option>`).join("")}</select></label>
-      <span class="spacer"></span><button class="btn sm" data-act="csv-tasks">⬇ CSV</button></div>
-      <p class="hint">Завдання, у яких учні найчастіше помиляються. Відсоток — частка хибних відповідей. Розгорніть рядок, щоб побачити завдання, правильну й найчастіші хибні відповіді.</p></div>
-      <div class="card"><h3>Знайдено: ${rows.length}</h3>${hardList(150)}</div></div>`;
-  }
+  const tasks = () => TK.page();
 
   /* ───── Класи ───── */
   function classStats() {
@@ -757,7 +748,7 @@
     if (th) { const id = th.closest("table").dataset.tbl, k = th.dataset.sort, cur = ui.sorts[id]; ui.sorts[id] = { k, d: cur && cur.k === k ? -cur.d : 1 }; render.keepScroll = true; render(); return; }
     const b = e.target.closest("button, a[data-pickcls]"); if (!b) return;
     const d = b.dataset;
-    if (await AP.onClick(b)) return;
+    if (await TK.onClick(b) || await AP.onClick(b)) return;
     if (d.pickcls) { ui.cls = d.pickcls; derive(); return; }
     if (d.act === "refresh") { refresh(); return; }
     if (d.act === "logout") { logout(); return; }
@@ -820,12 +811,18 @@
   }
   window.addEventListener("hashchange", () => { ui.sel = null; render(); window.scrollTo(0, 0); });
 
-  /* Додаткові розділи (admin-plus.js). */
+  /* Чернетка повідомлення вибраним учням. */
+  const msgTo = (keys, title, text) => { Object.assign(compose, { type: "keys", keys: new Set(keys), q: "", title: title || "", text: text || "" }); location.hash = "messages"; setTimeout(() => { const t = $("#mtext"); if (t) t.focus(); }, 50); };
+
+  /* Додаткові розділи (admin-plus.js, admin-tasks.js). */
   const AP = window.MGAdminPlus({
     esc, T, SECS, E, N, DAY, D: () => D, S: () => S, all, ui, asg, route, render, rerenderKeepFocus, csv, addressed, trainerTaskStats, trainerTasks, trainerTaskHtml, znoTopics, znoData, znoTaskHtml, plain,
-    msgTo: (keys, title, text) => { Object.assign(compose, { type: "keys", keys: new Set(keys), q: "", title: title || "", text: text || "" }); location.hash = "messages"; setTimeout(() => { const t = $("#mtext"); if (t) t.focus(); }, 50); },
+    msgTo,
     topicTitle, recipientsHtml, toPayload, api, toast, refreshQuiet, dayKey, fmtDate, fmtDT, pctTxt, kpi, cellBar, table, nameLink, ago
   });
+
+  const TK = window.MGAdminTasks({ esc, T, ui, D: () => D, S: () => S, hardRows, trainerTaskStats, trainerTasks, trainerTaskHtml, znoTopics, znoData, znoTaskHtml, taskPreview, nameLink, table, fmtDT, api, toast, refreshQuiet,
+    msgTo, rerender: () => { render.keepScroll = true; render(); } });
 
   if (session) boot(); else render();
 })();

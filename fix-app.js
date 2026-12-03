@@ -162,13 +162,22 @@
       return `<span>Правильна відповідь: <b>${esc(host.Z.answerText(task))}</b></span>`;
     }
 
+    /* «Помилка в завданні»: лише для самого завдання, у якому помилився учень (схожі складаються на ходу). */
+    function bugBtn(m, task) {
+      if (!host.bugBtn) return "";
+      const known = m.resp !== undefined && m.resp !== null, g = groupTitle(m.group);
+      if (m.src === "t") return host.bugBtn("t:" + m.topic + "|" + m.n, g, m.n + 1, () => ({ q: host.plain(task.q) + (task.big ? " — " + host.plain(task.big) : ""), right: host.rightText(task), ans: known ? host.answerText(task, m.resp) : "" }));
+      const i = m.src === "z" ? host.Z.getTopic(m.topic).tasks.indexOf(task) : m.i;
+      return host.bugBtn(m.src + ":" + (m.src === "z" ? m.topic : m.test) + "|" + i, (m.src === "z" ? "ЗНО: " : "НМТ: ") + g, i + 1, () => ({ q: host.plain(task.q), right: host.Z.answerText(task), ans: known && m.src === "z" ? host.Z.respText(task, m.resp) : "" }));
+    }
+
     function reviewHtml(m, ch) {
       const f = fstate(m.key), task = ch.orig, known = m.resp !== undefined && m.resp !== null;
       const v = viewTask(m, task, true, known ? m.resp : undefined, null);
       let h = `<article class="task fx-review"><div class="task-head"><span class="kind">Розбір помилки${f.t ? " · спроба " + (f.t + 1) : ""}</span><span>${v.kind}</span></div>
         <h3 class="task-q">${v.q}</h3>${v.big ? `<div class="big">${v.big}</div>` : ""}${v.body}
         <div class="fb bad"><span class="verdict">${known ? "Тут була помилка" : "Тут була помилка (твоєї відповіді на цьому пристрої немає)"}</span>${rightLine(m, task)}${m.src === "t" ? explainHtml(m, task) : ""}</div>
-        ${m.src !== "t" ? explainHtml(m, task) : ""}${theoryBtns(m, task)}
+        ${m.src !== "t" ? explainHtml(m, task) : ""}${theoryBtns(m, task)}${bugBtn(m, task)}
         <p class="hint" style="margin:0">${sess.requeued.has(m.key) && sess.list.indexOf(m) !== sess.pos ? "Ти відклав цю помилку — спробуймо ще раз. " : ""}${ch.steps.length > 1 ? "Далі — це саме завдання ще раз і " + (ch.steps.length - 1) + " схож" + (ch.steps.length - 1 === 1 ? "е" : "і") + " на те саме правило." : "Далі — це саме завдання ще раз."}</p>
         <div class="task-nav"><button class="btn primary grow" data-act="fixgo">Зрозуміло — спробувати →</button><button class="btn" data-act="fixskip">Пропустити</button></div></article>`;
       return h;

@@ -147,12 +147,14 @@
   const markStress = s => esc(s).replace(/([а-яґєії])([АЕЄИІЇОУЮЯ])/g, (m, a, v) => a + '<span class="st">' + v.toLowerCase() + "</span>");
   const gapHtml = it => it.h ? it.h : it.grp.cls ? (it.grp.stress ? markStress(it.w) : esc(it.w)) : esc(it.w).replace("_", '<span class="gap">…</span>');
   /* Прибираємо подвійні пробіли, що лишаються, коли на місці пропуску нічого не вставляємо (тема «Тире»). */
-  const full = (it, k) => it.ff ? it.ff[k] : it.w.replace("_", it.f[k]).replace(/ {2,}/g, " ");
+  /* У групах forms після пропуску в дужках стоїть підказка (початкова форма) — у готовому реченні її не показуємо. */
+  const full = (it, k) => it.ff ? it.ff[k] : it.grp.forms ? it.w.replace(/_( \([^\d)][^)]*\))?/, it.f[k]) : it.w.replace("_", it.f[k]).replace(/ {2,}/g, " ");
   const fullHtml = (it, k) => esc(full(it, k));
   const labelOf = (it, k) => it.grp.cats[k];
   const wordOf = i => i.grp.cls ? (i.kw || i.w) : full(i, i.c);
   function explain(it) {
-    const right = it.grp.cls ? (it.kw || it.w) + " — " + (it.grp.pre || "") + it.grp.cats[it.c] : full(it, it.c);
+    /* grp.forms — варіанти відповіді самі є формами слова (без спільних категорій). */
+    const right = it.grp.forms ? it.f[it.c] : it.grp.cls ? (it.kw || it.w) + " — " + (it.grp.pre || "") + it.grp.cats[it.c] : full(it, it.c);
     /* grp.own — у групі до кожного слова дописано власну причину: показуємо лише її, без загального правила теми. */
     if (it.n && it.grp.own) return "<b>" + esc(right) + "</b> — " + esc(dot(it.n)) + (it.p ? " " + it.p : "");
     return "<b>" + esc(right) + "</b>" + (it.n ? " — " + esc(dot(it.n)) : it.grp.cls && !/[.!?…]$/.test(right) ? "." : "") + " " + esc(it.grp.rule);
@@ -187,7 +189,7 @@
       const it = pick(r, items);
       const head = it.grp.cls ? it.grp.ask : it.grp.ask;
       return oneTask(r, { key: "L" + it.w, src: S([it]), q: head, big: gapHtml(it), note: explain(it) },
-        it.grp.cats.map(esc), it.c);
+        (it.grp.forms ? it.f : it.grp.cats).map(esc), it.c);
     });
     if (multiG.length) gens.push(function sort(r) {
       const g = pick(r, multiG), pool = byG[g];

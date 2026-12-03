@@ -193,6 +193,7 @@
         h += `<div class="fb ${ok ? "good" : "bad"}"><span class="verdict">${ok ? "Правильно!" : "Помилка"}</span>${ok ? "" : `<span>Правильна відповідь: <b>${esc(answerText(task))}</b></span>`}</div>`;
         h += `<details class="zex" open><summary>Пояснення</summary><div class="zex-body">${task.ex ? M(task.ex) : "Пояснення до цього завдання немає."}</div></details>`;
         if (host.theoryBtn) h += host.theoryBtn("z:" + t.id, hintFor(task));
+        if (host.bugBtn) h += host.bugBtn("z:" + t.id + "|" + i, "ЗНО: " + t.title, i + 1, () => ({ q: plain(task.q), right: answerText(task), ans: respText(task, resp) }));
       }
       const ready = !done && (task.type === "multiple" ? pend.v.length > 0 : task.type === "matching" ? task.left.every(l => pend.v[l[0]]) : pend.v != null);
       h += `<div class="task-nav"><button class="btn" data-act="zprev" ${i === 0 ? "disabled" : ""} aria-label="Попереднє завдання">←</button>`;
@@ -402,6 +403,6 @@
         return t ? { id: t.id, title: t.title, a: a(t), n: t.n } : null;
       },
       progress: id => { loadIndex(); const t = topicMeta(id), st = zstate(id); return { a: st ? Object.keys(st.res).length : 0, n: t ? t.n : (st && st.n) || 0, title: t ? t.title : "Тема ЗНО" }; },
-      getTopic, taskView, input, newPend, readyOf, respOf, check, answerText, hintFor, mistakes, sectionOf: id => { const t = topicMeta(id); return t ? t.sec : ""; } };
+      getTopic, taskView, input, newPend, readyOf, respOf, check, answerText, respText, hintFor, mistakes, sectionOf: id => { const t = topicMeta(id); return t ? t.sec : ""; } };
   };
 })();

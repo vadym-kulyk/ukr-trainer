@@ -148,6 +148,7 @@
     }
 
     /* ── Діагностика ── */
+    const DIAG_MIN = Math.round(T.length / 4 / 5) * 5; /* близько 15 секунд на завдання */
     function diagItems(v) {
       return T.map((t, i) => {
         const list = host.tasksOf(t.id), idx = Math.abs(hashN(t.id + ":" + v)) % list.length;
@@ -203,7 +204,7 @@
         ${heatHtml(x)}
         <div class="td-acts">
           <button class="btn ${wuDone ? "" : "primary"}" data-pl="wu">${wuDone ? "✓ Розминку виконано · ще 10" : "Щоденна розминка · " + WU_N + " завдань"}</button>
-          <button class="btn" data-pl="${diagDone ? "plan" : "diag"}">${diagDone ? "Мій план" : diagRun ? "Продовжити діагностику" : "Діагностика · 15 хв"}</button>
+          <button class="btn" data-pl="${diagDone ? "plan" : "diag"}">${diagDone ? "Мій план" : diagRun ? "Продовжити діагностику" : "Діагностика · " + DIAG_MIN + " хв"}</button>
           <button class="btn" data-pl="forecast">${esc(fc)}</button>
           <button class="btn" data-pl="badges">Нагороди ${nb}/${BADGES.length}</button>
         </div></section>`;
@@ -251,7 +252,7 @@
       const x = plus(), d = x.diag;
       const going = d && !d.done && d.res && Object.keys(d.res).length;
       return `<section class="card pl-card"><h2>Діагностика</h2>
-        <p>${T.length} завдань — по одному з кожної теми тренажера. Це займе близько 15 хвилин. Відповідайте самостійно: результат покаже, з яких тем почати.</p>
+        <p>${T.length} завдання — по одному з кожної теми тренажера. Це займе близько ${DIAG_MIN} хвилин. Відповідайте самостійно: результат покаже, з яких тем почати.</p>
         <p class="hint">Діагностика не змінює прогрес тем. Пройти її знову можна будь-коли.</p>
         <div class="task-nav"><button class="btn primary" data-pl="diag-go">${going ? "Продовжити (" + Object.keys(d.res).length + " / " + T.length + ")" : d && d.done ? "Пройти ще раз" : "Почати"}</button>
         ${d && d.done ? '<button class="btn" data-pl="plan">Мій план</button>' : ""}</div></section>`;
@@ -286,6 +287,7 @@
       if (done) {
         h += `<div class="fb ${p.ok ? "good" : "bad"}"><span class="verdict">${p.ok ? "Правильно!" : "Помилка"}</span>${!p.ok ? host.correctHtml(task) : ""}${task.note ? `<span>${task.note}</span>` : ""}
           ${sess.kind === "wu" ? `<span class="hint">${p.ok ? "Завдання повернеться через " + GAP[Math.min(5, (it.box || 0) + 1)] + " дн." : "Повторимо завтра."}</span>` : ""}</div>`;
+        if (host.bugBtn && t && it.n != null) h += host.bugBtn("t:" + t.id + "|" + it.n, t.title, it.n + 1, () => ({ q: host.plain(task.q) + (task.big ? " — " + host.plain(task.big) : ""), right: host.rightText(task), ans: host.answerText(task, resp) }));
       }
       const can = !done && host.trainerReady(task, p);
       h += `<div class="task-nav">${done ? `<button class="btn primary grow" data-pl="next">${sess.pos < sess.items.length - 1 ? "Далі →" : "Підсумок"}</button>` : `<button class="btn primary grow" data-pl="check" ${can ? "" : "disabled"}>Перевірити</button>`}</div></article>
@@ -316,10 +318,10 @@
         <div class="pl-btns"><button class="btn small" data-open="${o.t.id}" data-tab="theory">Теорія</button><button class="btn small ${kind === "weak" ? "primary" : ""}" data-open="${o.t.id}" data-tab="tasks">${o.a.a ? "Продовжити" : "Почати"}</button></div></div>`;
       const ok = d && d.res ? Object.values(d.res).filter(v => v === "1").length : 0;
       let h = "";
-      if (fresh || (d && d.done)) h += `<section class="card pl-card"><h2>${fresh ? "Діагностику завершено" : "Результат діагностики"}: ${ok} з ${T.length}</h2>
+      if (fresh || (d && d.done)) h += `<section class="card pl-card"><h2>${fresh ? "Діагностику завершено" : "Результат діагностики"}: ${ok} з ${d && d.res ? Object.keys(d.res).length : T.length}</h2>
         <p>${fresh ? "План нижче складено за діагностикою й вашим прогресом у темах." : "Пройдено " + new Date(d.at).toLocaleDateString("uk-UA") + "."}</p>
         <div class="task-nav"><button class="btn" data-pl="diag">Пройти діагностику ще раз</button></div></section>`;
-      else h += `<section class="card pl-card"><h2>Мій план</h2><p>Пройдіть діагностику, щоб план був точнішим.</p><div class="task-nav"><button class="btn primary" data-pl="diag">Діагностика · 15 хв</button></div></section>`;
+      else h += `<section class="card pl-card"><h2>Мій план</h2><p>Пройдіть діагностику, щоб план був точнішим.</p><div class="task-nav"><button class="btn primary" data-pl="diag">Діагностика · ${DIAG_MIN} хв</button></div></section>`;
       const sec = list => S.map(sc => { const l = list.filter(o => o.t.sec === sc.id); return l.length ? `<h3 class="pl-sec">${esc(sc.id)} ${esc(sc.title)}</h3>` + l.map(o => row(o, list === weak ? "weak" : "")).join("") : ""; }).join("");
       h += `<section class="pl-group"><h2>1. Почніть із цих тем <span class="pill red">${weak.length}</span></h2>${weak.length ? sec(weak) : '<p class="hint">Слабких тем не знайдено. Так тримати!</p>'}</section>`;
       if (untested.length) h += `<section class="pl-group"><h2>2. Ще не перевірено <span class="pill">${untested.length}</span></h2>${sec(untested)}</section>`;
@@ -343,7 +345,7 @@
           <div class="fc-num"><b>?</b><span>ще замало даних</span></div>
           <p class="fc-sub">Для прогнозу потрібно щонайменше <b>30 відповідей</b> у темах тренажера, завданнях ЗНО чи діагностиці. Зараз: <b>${got}</b>.</p>
           <div class="fc-need" aria-hidden="true"><i style="width:${Math.min(100, got / 30 * 100)}%"></i></div>
-          <div class="fc-hero-acts"><button class="btn" data-pl="diag">Пройти діагностику · 15 хв</button></div></section>`;
+          <div class="fc-hero-acts"><button class="btn" data-pl="diag">Пройти діагностику · ${DIAG_MIN} хв</button></div></section>`;
       } else {
         const mid = f.sc(f.pts), lo = f.sc(f.lo), hi = f.sc(f.hi);
         const band = `left:${pos(lo)}%;width:${Math.max(1, pos(hi) - pos(lo))}%`;
