@@ -315,14 +315,17 @@
       <span class="hint">${loading ? '<span class="upd">Оновлюю…</span> дані від ' + fmtDT(D.now) : (D.partial ? "Журнал ще рахується · " : "Оновлено ") + fmtDT(D.now)} · учнів: ${S.length}</span></div>` : ""}</div></header><main class="wrap">${body}</main>`;
   }
 
+  const docTitle = document.title;
   function render() {
     if (!session) { root.innerHTML = loginHtml(); const pw = $("#pw"); if (pw) pw.focus(); return; }
     if (!D) { root.innerHTML = shell(loading ? '<div class="loading">Завантажую статистику…</div>' : `<div class="card"><p class="err">${esc(loadErr || "Немає даних.")}</p><div><button class="btn primary" data-act="refresh">Спробувати ще раз</button></div></div>`); return; }
     const [r, a1] = route();
     const V = { overview, students, student: () => studentPage(a1), topics, topic: () => topicPage(a1), tasks, classes: classesPage, messages, assign, settings,
       live: AP.routes.live, tests: AP.routes.tests, test: () => AP.routes.test(a1), rules: AP.routes.rules }[r] || overview;
-    const y = window.scrollY;
-    root.innerHTML = shell(V());
+    const y = window.scrollY, rp = r === "report" ? AR.page(a1) : r === "reports" ? AR.classPage(a1) : null;
+    const who = r === "report" && all().find(x => x.key === a1);
+    document.title = who ? "Звіт. " + who.name + ", " + who.cls : r === "reports" ? "Звіти, клас " + a1 : docTitle; // назва файлу під час збереження в PDF
+    root.innerHTML = rp || shell(V());
     const avBox = document.getElementById("av-box");
     if (avBox) { const k = avBox.dataset.key; (AV[k] || (AV[k] = MGAnswers(src => api({ action: "admin_answers", key: k, src })))).mount(avBox); }
     if (render.keepScroll) window.scrollTo(0, y);
@@ -384,6 +387,7 @@
       ${table("students", [
         { k: "name", t: "Учень", v: r => r.name, h: r => nameLink(r) },
         { k: "cls", t: "Клас", v: r => r.cls },
+        { k: "rep", t: "Для батьків", h: r => `<a href="#report/${encodeURIComponent(r.key)}" aria-label="Звіт для батьків: ${esc(r.name)}">Звіт</a>` },
         { k: "seen", t: "Остання активність", v: r => r.seen, h: r => `<span class="${r.seen < D.now - 7 * DAY ? "err" : ""}">${ago(r.seen)}</span>` },
         { k: "prog", t: "Тренажер: виконано", v: r => r.tr.a, h: r => cellBar(r.tr.prog, r.tr.a + "/" + T.length * N, "lvl3") },
         { k: "acc", t: "Точність", v: r => r.tr.acc, h: r => cellBar(r.tr.acc) },
@@ -407,7 +411,7 @@
     const msgs = D.msgs.filter(m => addressed(m.code, s)).sort((a, b) => b.at - a.at), reps = D.replies.filter(r => r.key === s.key).sort((a, b) => b.at - a.at);
     let h = `<div class="stack"><div class="crumbs"><a href="#students">← Учні</a></div>
       <div class="card"><div class="row"><h2>${esc(s.name)}</h2><span class="tag violet">${esc(s.cls)}</span><span class="spacer"></span>
-        <button class="btn sm primary noprint" data-msgto="${esc(s.key)}">Написати</button><button class="btn sm noprint" data-act="print">Друк</button>
+        <a class="btn sm primary noprint" href="#report/${encodeURIComponent(s.key)}">Звіт для батьків</a><button class="btn sm noprint" data-msgto="${esc(s.key)}">Написати</button><button class="btn sm noprint" data-act="print">Друк</button>
         <button class="btn sm noprint" data-resetpin="${esc(s.key)}">Скинути PIN</button><button class="btn sm danger noprint" data-delstu="${esc(s.key)}">Видалити</button></div>
         <div class="hint">Профіль створено ${fmtDate(s.created)} · останній вхід ${fmtDT(s.lastLogin)} · остання активність ${ago(s.seen)}${s.pin ? "" : " · <b>PIN скинуто — учень задасть новий під час входу</b>"}</div>
         <div class="kpis">${kpi(s.tr.a + "/" + T.length * N, "виконано в тренажері", pctTxt(s.tr.prog))}${kpi(pctTxt(s.tr.acc), "точність у тренажері")}${kpi(s.zn.a ? pctTxt(s.zn.acc) : "—", "точність у ЗНО", s.zn.a + " завдань")}
@@ -601,6 +605,7 @@
   function classesPage() {
     if (!classes().length) return '<div class="card"><p class="empty">Учнів ще немає.</p></div>';
     return `<div class="stack"><div class="card"><div class="row"><h3>Порівняння класів</h3><span class="spacer"></span><button class="btn sm" data-act="csv-classes">⬇ CSV</button></div>${classTable()}<p class="hint">Натисніть клас, щоб відфільтрувати всю панель за ним.</p></div>
+      <div class="card"><h3>Звіти для батьків</h3><p class="hint">Усі звіти класу поспіль, щоб роздрукувати або зберегти в PDF до батьківських зборів.</p><div class="row">${classes().map(c => `<a class="btn sm" href="#reports/${encodeURIComponent(c)}">${esc(c)}</a>`).join("")}</div></div>
       ${classes().map(c => AP.dynamicsCard(all().filter(s => s.cls === c), "Динаміка: " + c)).join("")}</div>`;
   }
 
@@ -748,7 +753,7 @@
     if (th) { const id = th.closest("table").dataset.tbl, k = th.dataset.sort, cur = ui.sorts[id]; ui.sorts[id] = { k, d: cur && cur.k === k ? -cur.d : 1 }; render.keepScroll = true; render(); return; }
     const b = e.target.closest("button, a[data-pickcls]"); if (!b) return;
     const d = b.dataset;
-    if (await TK.onClick(b) || await AP.onClick(b)) return;
+    if (await AR.onClick(b) || await TK.onClick(b) || await AP.onClick(b)) return;
     if (d.pickcls) { ui.cls = d.pickcls; derive(); return; }
     if (d.act === "refresh") { refresh(); return; }
     if (d.act === "logout") { logout(); return; }
@@ -821,6 +826,8 @@
     topicTitle, recipientsHtml, toPayload, api, toast, refreshQuiet, dayKey, fmtDate, fmtDT, pctTxt, kpi, cellBar, table, nameLink, ago
   });
 
+  const AR = window.MGAdminReport({ esc, T, SECS, N, D: () => D, all, addressed, itemsProgress, trainerTasks, trainerTaskHtml, znoTopics, nmtTests: () => NI ? NI.tests : [], api, toast,
+    rerender: () => { render.keepScroll = true; render(); } });
   const TK = window.MGAdminTasks({ esc, T, ui, D: () => D, S: () => S, hardRows, trainerTaskStats, trainerTasks, trainerTaskHtml, znoTopics, znoData, znoTaskHtml, taskPreview, nameLink, table, fmtDT, api, toast, refreshQuiet,
     msgTo, rerender: () => { render.keepScroll = true; render(); } });
 
