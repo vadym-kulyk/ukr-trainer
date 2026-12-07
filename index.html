@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Тренажер з української мови: фонетика, орфографія, лексика. Теорія та 100 завдань з кожної теми.">
 <title>Дослівно — тренажер з української мови</title>
-<script src="theme.js?v=60"></script>
+<script src="theme.js?v=61"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=Onest:wght@400;500;600;700;800&display=swap">
@@ -254,6 +254,76 @@ main { padding-block: 22px 60px; }
 .fc-r b { font-size: 17px; color: color-mix(in srgb, var(--c) 75%, var(--text)); } .fc-r em { font-size: 14px; color: var(--muted); }
 .fc .v1 { --c: #3350e6; } .fc .v2 { --c: #0b8f7a; } .fc .v3 { --c: #d6247f; } .fc .v4 { --c: #e09a00; }
 .fc .g1 { --c: #3350e6; } .fc .g2 { --c: #0b8f7a; } .fc .g3 { --c: #e09a00; }
+
+/* Блок-схеми відокремлення: кома / без коми */
+.fc .s1 { --c: #d6247f; } .fc .s0 { --c: #0b8f7a; }
+.fc-key { display: inline-block; padding: 0 8px; border-radius: 6px; font-weight: 700; border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 14%, var(--bg)); }
+.fc-key.s1 { --c: #d6247f; } .fc-key.s0 { --c: #0b8f7a; }
+/* Ілюстрації до правила: малюнок і речення з позначками синтаксичного розбору */
+.ills { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.ill { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; display: grid; grid-template-rows: auto 1fr; }
+.ill svg { display: block; width: 100%; height: auto; }
+.ill figcaption { padding: 12px 14px 14px; display: grid; gap: 8px; align-content: start; }
+.sx { margin: 0; font-size: 18px; line-height: 1.9; }
+.sx-n { border: 2px solid var(--violet); border-radius: 6px; padding: 0 4px; }
+.sx-d { text-decoration: underline wavy 2px var(--lime); text-underline-offset: 5px; text-decoration-skip-ink: none; }
+.sx-c { color: #d6247f; font-size: 1.35em; font-weight: 900; line-height: 1; padding: 0 1px; }
+.sx-gh { color: var(--muted); }
+.ill-tag { font-size: 15px; color: var(--muted); border-left: 4px solid #d6247f; padding-left: 8px; }
+.ill-tag b { color: var(--text); }
+.il-sky { fill: #dcecff; } .il-sky2 { fill: #c5cddd; } .il-room { fill: #f3e6d3; } .il-night { fill: #2b3a63; }
+.il-sun circle, circle.il-sun { fill: #ffc531; } .il-sun path { stroke: #ffc531; stroke-width: 4; stroke-linecap: round; }
+.il-beam { stroke: #ffc531; stroke-width: 3; stroke-dasharray: 2 7; stroke-linecap: round; fill: none; }
+.il-sea { fill: #3d7be0; } .il-glint { stroke: #ffe8a0; stroke-width: 3; stroke-linecap: round; }
+.il-mast { stroke: #6b4a2b; stroke-width: 4; } .il-flag { fill: #d6247f; }
+.il-sail { fill: #ffffff; stroke: #d9c9a8; stroke-width: 2; } .il-sail2 { fill: #fff6dd; stroke: #d9c9a8; stroke-width: 2; }
+.il-hull { fill: #8a4b2a; }
+.il-cloud { fill: #6f7890; } .il-bolt { fill: #ffd02b; stroke: #e0a200; stroke-width: 2; stroke-linejoin: round; }
+.il-rock { fill: #8b7a66; } .il-bird path { fill: none; stroke: #22283a; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.il-move { stroke: #22283a; stroke-width: 2; stroke-linecap: round; opacity: .45; }
+.il-boom { font: 900 18px var(--f-display, sans-serif); fill: #d6247f; }
+.il-hill { fill: #6cbf6a; } .il-river { fill: #3d7be0; }
+.il-wall rect { fill: #ffffff; stroke: #cfd6e4; stroke-width: 2; } .il-dome path { fill: #f2b51c; stroke: #c98d00; stroke-width: 1.5; }
+.il-cross, .il-shine { stroke: #c98d00; stroke-width: 2.5; stroke-linecap: round; } .il-shine { stroke: #ffc531; }
+.il-win rect { fill: #7aa0d8; }
+.il-rain { stroke: #9fb6e6; stroke-width: 2.5; stroke-linecap: round; }
+.il-frame { fill: none; stroke: #ffffff; stroke-width: 6; } .il-sill { fill: #c99a6b; }
+.il-kid { fill: #3350e6; } .il-eye { stroke: #fff; stroke-width: 3; stroke-linecap: round; }
+.il-q { font: 900 22px var(--f-display, sans-serif); fill: #d6247f; }
+.il-stool { fill: #8a5a35; } .il-stool-l { stroke: #8a5a35; stroke-width: 5; stroke-linecap: round; }
+:root[data-theme="dark"] .ill svg { filter: brightness(.88); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ill svg { filter: brightness(.88); } }
+/* Гра в теорії (game-app.js): не входить в оцінювання */
+.game { background: var(--surface); border: 2px solid var(--line); border-radius: var(--r); padding: 16px; display: grid; gap: 12px; }
+.gm-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.gm-tag { font-size: 13px; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
+.gm-intro { margin: 0; }
+.gm-demo { display: flex; align-items: center; gap: 6px; font-size: 18px; }
+.gm-foot { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.gm-best { color: var(--muted); font-size: 15px; margin: 0; }
+.gm-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.gm-dots { display: flex; gap: 5px; } .gm-dots i { width: 12px; height: 12px; border-radius: 50%; background: var(--surface-2); border: 2px solid var(--line); }
+.gm-dots i.now { border-color: var(--lime); } .gm-dots i.ok { background: var(--right); border-color: var(--right); } .gm-dots i.bad { background: var(--wrong); border-color: var(--wrong); }
+.gm-score { font-weight: 700; }
+.gm-line { margin: 0; font-size: 21px; line-height: 2.2; display: flex; flex-wrap: wrap; align-items: baseline; row-gap: 4px; }
+.gm-w { white-space: nowrap; }
+.gm-slot { font: inherit; font-weight: 900; min-width: 30px; height: 36px; margin: 0 2px; padding: 0 4px; border-radius: 8px; border: 2px dashed var(--line); background: var(--bg); color: var(--muted); cursor: pointer; line-height: 1; align-self: center; }
+.gm-slot:hover:not(:disabled) { border-color: var(--lime); color: var(--lime-ink); }
+.gm-slot.set { border-style: solid; border-color: #d6247f; color: #d6247f; background: color-mix(in srgb, #d6247f 12%, var(--bg)); }
+.gm-slot.ok { border-style: solid; border-color: var(--right); color: var(--right); background: color-mix(in srgb, var(--right) 14%, var(--bg)); }
+.gm-slot.bad { border-style: solid; border-color: var(--wrong); color: var(--wrong); background: color-mix(in srgb, var(--wrong) 14%, var(--bg)); }
+.gm-slot:disabled { cursor: default; } .gm-slot:disabled:not(.ok):not(.bad) { opacity: .35; }
+i.gm-slot { display: inline-grid; place-items: center; font-style: normal; animation: gm-pulse 1.6s ease-in-out infinite; }
+@keyframes gm-pulse { 50% { border-color: #d6247f; color: #d6247f; } }
+@media (prefers-reduced-motion: reduce) { i.gm-slot { animation: none; } }
+.gm-fb { border-radius: var(--r-sm); padding: 10px 12px; display: grid; gap: 4px; }
+.gm-fb p { margin: 0; } .gm-fb .sx-c { font-size: 1.2em; }
+.gm-fb.ok { background: color-mix(in srgb, var(--right) 14%, var(--bg)); } .gm-fb.bad { background: color-mix(in srgb, var(--wrong) 12%, var(--bg)); }
+.gm-fb .gm-why { color: var(--muted); }
+.gm-end { text-align: center; display: grid; gap: 6px; justify-items: center; }
+.gm-end p { margin: 0; }
+.gm-stars { font-size: 40px; letter-spacing: 6px; color: var(--line); } .gm-stars .on { color: #ffc531; }
+.gm-res { font-size: 22px; } .gm-res b { font-size: 40px; font-family: var(--f-display); }
 .tbody .fc-q, .tbody .fc-r b { font-size: 18px; } .tbody .fc-r em, .tbody .fc-e { font-size: 15px; }
 @media (max-width: 700px) {
   .fc ul { display: block; padding: 0 0 0 22px; } .fc > ul { padding-left: 0; }
@@ -1503,7 +1573,7 @@ body { line-height: 1.55; }
 
 </head>
 <body>
-<script src="splash.js?v=60"></script>
+<script src="splash.js?v=61"></script>
 <header class="hero">
   <div class="wrap">
     <div class="brand">
@@ -1568,21 +1638,22 @@ body { line-height: 1.55; }
 </div>
 
 <script src="config.js"></script>
-<script src="data.js?v=60"></script>
-<script src="data-extra.js?v=60"></script>
-<script src="data-morph.js?v=60"></script>
-<script src="data-adj.js?v=60"></script>
-<script src="data-num.js?v=60"></script>
-<script src="data-pron.js?v=60"></script>
-<script src="data-syntax.js?v=60"></script>
-<script src="engine.js?v=60"></script>
-<script src="zno-app.js?v=60"></script>
-<script src="nmt-app.js?v=60"></script>
-<script src="fix-app.js?v=60"></script>
-<script src="theory-app.js?v=60"></script>
-<script src="plus-app.js?v=60"></script>
-<script src="exam-app.js?v=60"></script>
-<script src="show-app.js?v=60"></script>
+<script src="data.js?v=61"></script>
+<script src="data-extra.js?v=61"></script>
+<script src="data-morph.js?v=61"></script>
+<script src="data-adj.js?v=61"></script>
+<script src="data-num.js?v=61"></script>
+<script src="data-pron.js?v=61"></script>
+<script src="data-syntax.js?v=61"></script>
+<script src="engine.js?v=61"></script>
+<script src="zno-app.js?v=61"></script>
+<script src="nmt-app.js?v=61"></script>
+<script src="fix-app.js?v=61"></script>
+<script src="theory-app.js?v=61"></script>
+<script src="game-app.js?v=61"></script>
+<script src="plus-app.js?v=61"></script>
+<script src="exam-app.js?v=61"></script>
+<script src="show-app.js?v=61"></script>
 <script>
 (function () {
   const T = window.TOPICS, S = window.SECTIONS, E = window.MGEngine, N = E.TOTAL;
@@ -1633,7 +1704,7 @@ body { line-height: 1.55; }
   const topicStats = id => { const s = me(); return statsOf(s && s.topics[id] ? s.topics[id].r : EMPTY); };
 
   /* ───── Теорія тем тренажера: theory/<id>.html, завантажуємо під час першого відкриття ───── */
-  const VER = "60", THEORY = {}, theoryLoading = {};
+  const VER = "61", THEORY = {}, theoryLoading = {};
   function loadTheoryFile(id) {
     if (THEORY[id] != null) return Promise.resolve(THEORY[id]);
     if (!theoryLoading[id]) theoryLoading[id] = fetch("theory/" + id + ".html?v=" + VER).then(r => r.ok ? r.text() : Promise.reject(r.status))
