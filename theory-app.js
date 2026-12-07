@@ -5,7 +5,11 @@
 (function () {
   "use strict";
 
-  window.MGTheory = function (host) {
+  /* opt (необов’язково) — той самий інтерфейс для «Додаткових завдань» (data-x.js): готовий список замість побудови з теорії.
+     opt.tab — вкладка теми; opt.list(id) — завдання або null; opt.sid(id) — ключ у s.plus.th; opt.lead, opt.name. */
+  window.MGTheory = function (host, opt) {
+    opt = opt || {};
+    const TAB = opt.tab || "theorytrain", NAME = opt.name || "Тренування теорії";
     const { esc, E } = host;
     const MAX = 30;
     const cache = {};
@@ -153,9 +157,17 @@
     function st(id) {
       const s = host.me(); if (!s) return { v: 1, m: {}, ch: {} };
       s.plus = s.plus || {}; s.plus.th = s.plus.th || {};
-      return s.plus.th[id] || (s.plus.th[id] = { v: 1, m: {}, ch: {} });
+      const k = opt.sid ? opt.sid(id) : id;
+      return s.plus.th[k] || (s.plus.th[k] = { v: 1, m: {}, ch: {} });
     }
     function tasksOf(id) {
+      if (opt.list) {
+        const v = st(id).v, k = id + ":" + v;
+        if (cache[k]) return cache[k];
+        const src = opt.list(id); if (!src) return [];
+        const r = E.rngFrom("x:" + id + ":" + v);
+        return cache[k] = src.map((t, i) => Object.assign({}, t, { n: i, items: t.items ? E.shuffle(r, t.items) : t.items }));
+      }
       const html = host.theoryOf(id); if (html == null) return null;
       const v = st(id).v, k = id + ":" + v;
       return cache[k] || (cache[k] = build(id, html, v));
@@ -181,26 +193,26 @@
       let i = cur[t.id] || 0; if (i >= vis.length) i = 0;
       const pct = sm.n ? Math.round(sm.a / sm.n * 100) : 0, cpct = sm.n ? Math.round(sm.ok / sm.n * 100) : 0;
       let h = `<section class="tasks"><div class="tprog th-intro">
-        <p class="th-lead">Завдання на саме правило: коли й чому так пишемо. Усі питання — з теорії цієї теми: ментальна карта, формула, алгоритм, мнемоніки й пастки.</p>
+        <p class="th-lead">${opt.lead ? opt.lead(t.id) : "Завдання на саме правило: коли й чому так пишемо. Усі питання — з теорії цієї теми: ментальна карта, формула, алгоритм, мнемоніки й пастки."}</p>
         <div class="tprog-top"><span>Виконано <b class="mono">${sm.a}</b> з ${sm.n}</span><span class="score mono">${sm.a ? Math.round(sm.ok / sm.a * 100) : 0}% правильно</span></div>
-        <div class="bar" role="progressbar" aria-label="Прогрес тренування теорії" aria-valuemin="0" aria-valuemax="${sm.n}" aria-valuenow="${sm.a}"><b style="width:${pct}%"></b><i style="width:${cpct}%"></i></div>
+        <div class="bar" role="progressbar" aria-label="Прогрес: ${esc(NAME)}" aria-valuemin="0" aria-valuemax="${sm.n}" aria-valuenow="${sm.a}"><b style="width:${pct}%"></b><i style="width:${cpct}%"></i></div>
         ${wrongMode[t.id] ? `<p class="hint">Режим «лише помилки»: ${vis.length} завд. <button class="btn small ghost" data-th="all">Показати всі</button></p>` : ""}</div>`;
       const allDone = vis.every(x => s.m[x.key]);
       if (allDone && !pendKey) {
         const wrong = list.filter(x => s.m[x.key] === "0").length;
-        h += `<div class="done-card"><h3 style="font-size:18px">${wrongMode[t.id] ? "Помилки пройдено" : "Тренування теорії завершено"}: ${sm.ok} з ${sm.n}</h3>
+        h += `<div class="done-card"><h3 style="font-size:18px">${wrongMode[t.id] ? "Помилки пройдено" : NAME + " — виконано"}: ${sm.ok} з ${sm.n}</h3>
           <p style="margin:0">${wrong ? "Перечитайте теорію там, де були помилки, і пройдіть їх ще раз." : "Бездоганно! Правило ви знаєте."}</p>
           <div class="task-nav">${wrong ? `<button class="btn primary" data-th="wrong">Лише помилки (${wrong})</button>` : ""}<button class="btn" data-th="again">Пройти ще раз</button><button class="btn" data-tabto="theory">До теорії</button></div></div>`;
         return h + "</section>";
       }
       h += card(t, vis, i, s);
-      h += `<div class="foot-acts"><button class="btn small ghost" data-th="again">Почати тренування заново</button></div>`;
+      h += `<div class="foot-acts"><button class="btn small ghost" data-th="again">Почати заново</button></div>`;
       return h + "</section>";
     }
     function card(t, vis, i, s) {
       const task = vis[i], done = !!s.m[task.key], resp = done ? s.ch[task.key] : undefined;
       if (!pend || pend.key !== task.key) { pend = host.trainerNewPend(task, "th" + t.id); pend.key = task.key; if (!done) pend.f = host.focusMark(); }
-      let h = `<article class="task" aria-live="polite"><div class="task-head"><span class="mono">Питання ${i + 1} / ${vis.length}</span><span class="kind">${esc(task.src)}</span></div>
+      let h = `<article class="task" aria-live="polite"><div class="task-head"><span class="mono">${opt.list ? "Завдання" : "Питання"} ${i + 1} / ${vis.length}</span><span class="kind">${esc(task.src)}</span></div>
         <h3 class="task-q">${task.q}</h3>${task.big ? `<div class="big">${task.big}</div>` : ""}`;
       h += host.trainerBody(task, done, resp, pend);
       if (done) {
@@ -217,7 +229,7 @@
 
     /* ── Події ── */
     function onClick(b) {
-      const t = host.ui.view === "topic" && host.ui.tab === "theorytrain" ? host.T.find(x => x.id === host.ui.topic) : null;
+      const t = host.ui.view === "topic" && host.ui.tab === TAB ? host.T.find(x => x.id === host.ui.topic) : null;
       if (!t) return false;
       const d = b.dataset, vis = visible(t.id), s = st(t.id);
       let i = cur[t.id] || 0;
@@ -232,7 +244,7 @@
         s.m[task.key] = ok ? "1" : "0"; s.ch[task.key] = resp; pendKey = task.key;
         const me = host.me();
         (me.queue = me.queue || []).push({ id: host.currentKey() + "|th|" + t.id + "|" + s.v + "|" + task.key + "|" + Date.now(), topic: t.id, att: s.v, n: task.n + 1, type: "th", ok, at: Date.now(),
-          q: host.plain(task.q) + (task.big ? " — " + host.plain(task.big) : ""), ans: host.answerText(task, resp), right: host.rightText(task), sec: fo.sec, away: fo.away, ex: fo.ex });
+          q: (opt.list ? NAME + ". " : "") + host.plain(task.q) + (task.big ? " — " + host.plain(task.big) : ""), ans: host.answerText(task, resp), right: host.rightText(task), sec: fo.sec, away: fo.away, ex: fo.ex });
         host.saveLocal(); host.scheduleSync(); host.render(); return true;
       }
       if (d.th === "next") { pendKey = null; const nx = vis.findIndex((x, k) => k > i && !s.m[x.key]); cur[t.id] = nx >= 0 ? nx : Math.min(i + 1, vis.length); if (cur[t.id] >= vis.length) cur[t.id] = vis.length - 1; pend = null; host.render(); host.scrollTask(); return true; }

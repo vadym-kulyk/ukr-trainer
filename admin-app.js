@@ -109,8 +109,11 @@
   const znoTopic = id => znoTopics().find(t => t.id === id);
   const nmtTest = id => NI && NI.tests.find(t => t.id === id);
   const topicTitle = id => { const t = T.find(x => x.id === id); return t ? t.title : id; };
+  /* Додаткові завдання (data-x.js): код призначення «t:x_…», прогрес — у s.plus.th[x_…] = [виконано, правильно]. */
+  const extraOf = id => Object.values(window.EXTRA || {}).find(x => x.id === id);
   const itemTitle = code => {
     const [k, id] = [code.slice(0, 1), code.slice(2)];
+    if (k === "t" && extraOf(id)) return "Додаткові завдання: " + extraOf(id).title;
     if (k === "t") return "Тренажер: " + topicTitle(id);
     if (k === "z") { const t = znoTopic(id); return "ЗНО: " + (t ? t.title : id); }
     const t = nmtTest(id); return "НМТ: " + (t ? t.title : id);
@@ -634,6 +637,7 @@
   /* ───── Призначення ───── */
   function itemProgress(s, code) {
     const [k, id] = [code.slice(0, 1), code.slice(2)];
+    if (k === "t" && extraOf(id)) { const x = ((s.plus || {}).th || {})[id]; return x ? Math.min(1, x[0] / extraOf(id).tasks.length) : 0; }
     if (k === "t") { const x = s.tt[id]; return x ? x.a / N : 0; }
     if (k === "z") { const x = s.zt[id], t = znoTopic(id); return x && t ? Math.min(1, x.a / t.n) : 0; }
     return (s.nmt || {})[id] ? 1 : 0;
@@ -654,6 +658,7 @@
       SECS.forEach(sec => { const list = T.filter(t => t.sec === sec.id).map(t => box("t:" + t.id, t.title)).join(""); if (list) pick += `<div class="grp">Тренажер · ${esc(sec.id)} ${esc(sec.title)}</div>${list}`; });
       if (ZI) ZI.sections.forEach(sec => { const list = ZI.topics.filter(t => t.sec === sec.id).map(t => box("z:" + t.id, t.title)).join(""); if (list) pick += `<div class="grp">ЗНО · ${esc(sec.id)} ${esc(sec.title)}</div>${list}`; });
       if (NI) { const list = NI.tests.map(t => box("n:" + t.id, t.title)).join(""); if (list) pick += `<div class="grp">Симуляції НМТ</div>${list}`; }
+      { const list = Object.values(window.EXTRA || {}).map(x => box("t:" + x.id, x.title)).join(""); if (list) pick = `<div class="grp">Додаткові завдання</div>${list}` + pick; }
       h += `<div class="card"><h3>${asg.id ? "Редагування призначення" : "Нове призначення"}</h3>
         <label class="field"><span>Назва</span><input class="input" id="atitle" maxlength="120" placeholder="Напр.: Домашнє завдання на тиждень" value="${esc(asg.title)}"></label>
         <div class="field"><span>Теми й тести (вибрано: ${asg.items.size})</span><input class="input" id="aiq" placeholder="Пошук теми" value="${esc(asg.iq)}"><div class="picker">${pick || '<span class="hint">Нічого не знайдено.</span>'}</div></div>

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Тренажер з української мови: фонетика, орфографія, лексика. Теорія та 100 завдань з кожної теми.">
 <title>Дослівно — тренажер з української мови</title>
-<script src="theme.js?v=61"></script>
+<script src="theme.js?v=62"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=Onest:wght@400;500;600;700;800&display=swap">
@@ -1573,7 +1573,7 @@ body { line-height: 1.55; }
 
 </head>
 <body>
-<script src="splash.js?v=61"></script>
+<script src="splash.js?v=62"></script>
 <header class="hero">
   <div class="wrap">
     <div class="brand">
@@ -1638,22 +1638,23 @@ body { line-height: 1.55; }
 </div>
 
 <script src="config.js"></script>
-<script src="data.js?v=61"></script>
-<script src="data-extra.js?v=61"></script>
-<script src="data-morph.js?v=61"></script>
-<script src="data-adj.js?v=61"></script>
-<script src="data-num.js?v=61"></script>
-<script src="data-pron.js?v=61"></script>
-<script src="data-syntax.js?v=61"></script>
-<script src="engine.js?v=61"></script>
-<script src="zno-app.js?v=61"></script>
-<script src="nmt-app.js?v=61"></script>
-<script src="fix-app.js?v=61"></script>
-<script src="theory-app.js?v=61"></script>
-<script src="game-app.js?v=61"></script>
-<script src="plus-app.js?v=61"></script>
-<script src="exam-app.js?v=61"></script>
-<script src="show-app.js?v=61"></script>
+<script src="data.js?v=62"></script>
+<script src="data-extra.js?v=62"></script>
+<script src="data-morph.js?v=62"></script>
+<script src="data-adj.js?v=62"></script>
+<script src="data-num.js?v=62"></script>
+<script src="data-pron.js?v=62"></script>
+<script src="data-syntax.js?v=62"></script>
+<script src="engine.js?v=62"></script>
+<script src="zno-app.js?v=62"></script>
+<script src="nmt-app.js?v=62"></script>
+<script src="fix-app.js?v=62"></script>
+<script src="data-x.js?v=62"></script>
+<script src="theory-app.js?v=62"></script>
+<script src="game-app.js?v=62"></script>
+<script src="plus-app.js?v=62"></script>
+<script src="exam-app.js?v=62"></script>
+<script src="show-app.js?v=62"></script>
 <script>
 (function () {
   const T = window.TOPICS, S = window.SECTIONS, E = window.MGEngine, N = E.TOTAL;
@@ -1704,7 +1705,7 @@ body { line-height: 1.55; }
   const topicStats = id => { const s = me(); return statsOf(s && s.topics[id] ? s.topics[id].r : EMPTY); };
 
   /* ───── Теорія тем тренажера: theory/<id>.html, завантажуємо під час першого відкриття ───── */
-  const VER = "61", THEORY = {}, theoryLoading = {};
+  const VER = "62", THEORY = {}, theoryLoading = {};
   function loadTheoryFile(id) {
     if (THEORY[id] != null) return Promise.resolve(THEORY[id]);
     if (!theoryLoading[id]) theoryLoading[id] = fetch("theory/" + id + ".html?v=" + VER).then(r => r.ok ? r.text() : Promise.reject(r.status))
@@ -1767,6 +1768,20 @@ body { line-height: 1.55; }
     trainerInput: (b, p) => inputClick(b.dataset, p),
     trainerResp: (task, p) => task.t === "one" ? p.v : task.t === "multi" ? p.v.slice().sort((a, b) => a - b) : p.v.slice()
   });
+  /* «Додаткові завдання» (data-x.js): та сама картка завдань, окремий список і прогрес. Учитель може їх призначити. */
+  const XT = window.MGTheory({
+    esc, T, E, get ui() { return ui; }, me: () => me(), loggedIn: () => loggedIn(), currentKey: () => store.current,
+    saveLocal: () => saveLocal(), scheduleSync: now => scheduleSync(now), render: () => render(), gateHtml: () => gateHtml(), scrollTask: () => scrollTask(),
+    theoryOf: id => theoryOf(id), focusMark: () => focusMark(), focusSince: m => focusSince(m),
+    correctHtml: task => correctHtml(task), plain: h => plain(h), answerText: (task, resp) => answerText(task, resp), rightText: task => rightText(task),
+    trainerNewPend: (task, topic) => newPend(task, topic),
+    trainerBody: (task, done, resp, p) => { const keep = pend; pend = p; const h = bodyHtml(task, done, resp); pend = keep; return h; },
+    trainerReady: (task, p) => { const keep = pend; pend = p; const ok = ready(task); pend = keep; return ok; },
+    trainerInput: (b, p) => inputClick(b.dataset, p),
+    trainerResp: (task, p) => task.t === "one" ? p.v : task.t === "multi" ? p.v.slice().sort((a, b) => a - b) : p.v.slice()
+  }, { tab: "extra", name: "Додаткові завдання",
+    list: id => (window.EXTRA && EXTRA[id] ? EXTRA[id].tasks : null), sid: id => EXTRA[id].id, lead: id => esc(EXTRA[id].lead) });
+  const hasExtra = id => !!(window.EXTRA && EXTRA[id]);
   /* Розминка, діагностика, прогноз НМТ, серія, ціль, нагороди (plus-app.js). */
   const PL = window.MGPlus({
     esc, T, E, S, get ui() { return ui; }, me: () => me(), loggedIn: () => loggedIn(), currentKey: () => store.current,
@@ -2121,6 +2136,10 @@ body { line-height: 1.55; }
 
   function assignProgress(code) {
     const [k, id] = [code.slice(0, 1), code.slice(2)], s = me();
+    if (k === "t" && id.startsWith("x_")) {
+      const tid = Object.keys(window.EXTRA || {}).find(x => EXTRA[x].id === id), x = tid && EXTRA[tid], m = (((s && s.plus) || {}).th || {})[id], a = m && m.m ? Object.keys(m.m).length : 0, n = x ? x.tasks.length : 1;
+      return { title: x ? x.title : id, p: Math.min(1, a / n), label: a + "/" + n, btn: tid ? `data-open="${esc(tid)}" data-tab="extra"` : "disabled", src: "Додаткові завдання" };
+    }
     if (k === "t") { const t = T.find(x => x.id === id), st = s && s.topics[id] ? statsOf(s.topics[id].r) : { a: 0 }; return { title: t ? t.title : id, p: st.a / N, label: st.a + "/100", btn: `data-open="${esc(id)}" data-tab="tasks"`, src: "Тренажер" }; }
     if (k === "z") { const z = Z.progress(id); return { title: z.title, p: z.n ? Math.min(1, z.a / z.n) : 0, label: z.a + "/" + (z.n || "?"), btn: `data-zopen="${esc(id)}" data-tab="tasks"`, src: "ЗНО" }; }
     const st = s && s.nmt && s.nmt[id], done = !!(st && st.hist && st.hist.length);
@@ -2316,10 +2335,10 @@ body { line-height: 1.55; }
     document.body.dataset.sec = t.sec;
     let h = `<div class="topbar"><div class="wrap">
       <div class="tb-row"><button class="btn small ghost" data-act="home" aria-label="До списку тем">← Теми</button><span class="tb-title">${t.sec} · ${esc(t.title)}</span></div>
-      <div class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="${ui.tab === "theory"}" data-tabto="theory">Теорія</button><button class="tab" role="tab" aria-selected="${ui.tab !== "theory"}" data-tabto="tasks">Завдання</button></div>
+      <div class="tabs${hasExtra(t.id) ? " three" : ""}" role="tablist"><button class="tab" role="tab" aria-selected="${ui.tab === "theory"}" data-tabto="theory">Теорія</button><button class="tab" role="tab" aria-selected="${ui.tab !== "theory" && ui.tab !== "extra"}" data-tabto="tasks">Завдання</button>${hasExtra(t.id) ? `<button class="tab" role="tab" aria-selected="${ui.tab === "extra"}" data-tabto="extra">Додаткові</button>` : ""}</div>
     </div></div><main class="wrap" style="padding-top:0">`;
-    if (ui.tab === "theorytrain") ui.tab = "tasks";
-    h += EX.homeHtml(t.id) + (ui.tab === "theory" ? theoryHtml(t) : tasksHtml(t));
+    if (ui.tab === "theorytrain" || (ui.tab === "extra" && !hasExtra(t.id))) ui.tab = "tasks";
+    h += EX.homeHtml(t.id) + (ui.tab === "theory" ? theoryHtml(t) : ui.tab === "extra" ? XT.pageHtml(t) : tasksHtml(t));
     h += "</main>";
     app.innerHTML = h;
   }
@@ -2551,12 +2570,13 @@ body { line-height: 1.55; }
     if (d.thall !== undefined) { store.thAll = !store.thAll; saveLocal(); render(); return; }
     if (EX.onClick(b)) return;
     if (TH.onClick(b)) return;
+    if (XT.onClick(b)) return;
     if (PL.onClick(b)) return;
     if (FX.onClick(b)) return;
     if (NM.onClick(b)) return;
     if (Z.onClick(b)) return;
     if (d.open) { openTopic(d.open, d.tab); return; }
-    if (d.tabto) { ui.tab = d.tabto; TH.leave(); if (d.tabto === "tasks") jumpFirst(); render(); window.scrollTo(0, 0); return; }
+    if (d.tabto) { ui.tab = d.tabto; TH.leave(); XT.leave(); if (d.tabto === "tasks") jumpFirst(); render(); window.scrollTo(0, 0); return; }
     if (b.id === "copy-report") { copyText(reportText(), $("#report-text")); return; }
     const act = d.act;
     if (act === "home") { ui.view = "home"; confirmReset = false; render(); window.scrollTo(0, 0); return; }
