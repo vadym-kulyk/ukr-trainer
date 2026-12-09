@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Тренажер з української мови: фонетика, орфографія, лексика. Теорія та 100 завдань з кожної теми.">
 <title>Дослівно — тренажер з української мови</title>
-<script src="theme.js?v=62"></script>
+<script src="theme.js?v=63"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=Onest:wght@400;500;600;700;800&display=swap">
@@ -1240,6 +1240,18 @@ body.compact .hero-grid { display: none; }
 .nv-zno { --nc: #1e8a5a; --nc-on: #fff; --nc-ink: #17744b; }
 .nv-nmt { --nc: #e39a00; --nc-on: #2a1d00; --nc-ink: #9a6400; }
 .nv-fix { --nc: #d6336c; --nc-on: #fff; --nc-ink: #c02a5f; }
+.nv-exc { --nc: #6a4bd6; --nc-on: #fff; --nc-ink: #5a3cc4; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .nv-exc { --nc: #a991ff; --nc-on: #1b0f45; --nc-ink: #b9a6ff; } }
+:root[data-theme="dark"] .nv-exc { --nc: #a991ff; --nc-on: #1b0f45; --nc-ink: #b9a6ff; }
+/* Тренування винятків */
+.xc .xc-h { color: var(--muted); font-size: .8em; font-weight: 500; }
+.xc-hist { display: grid; gap: 10px; margin-bottom: 14px; }
+.xc-bars { display: flex; align-items: flex-end; gap: 6px; height: 74px; }
+.xc-bars span { flex: 1 1 0; max-width: 40px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; }
+.xc-bars i { display: block; width: 100%; border-radius: 4px 4px 0 0; background: #8a7be0; }
+.xc-bars i.hi { background: #1e8a5a; } .xc-bars i.lo { background: #d6336c; }
+.xc-bars em { font-style: normal; font-size: 11px; color: var(--muted); }
+.xc-wrong { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 8px; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .nv-zno { --nc: #52c48d; --nc-on: #062a19; --nc-ink: #6fd4a3; } :root:not([data-theme="light"]) .nv-nmt { --nc: #ffc94d; --nc-ink: #ffd36b; } :root:not([data-theme="light"]) .nv-fix { --nc: #ff7aa8; --nc-on: #2e0716; --nc-ink: #ff94bb; } }
 :root[data-theme="dark"] .nv-zno { --nc: #52c48d; --nc-on: #062a19; --nc-ink: #6fd4a3; } :root[data-theme="dark"] .nv-nmt { --nc: #ffc94d; --nc-ink: #ffd36b; } :root[data-theme="dark"] .nv-fix { --nc: #ff7aa8; --nc-on: #2e0716; --nc-ink: #ff94bb; }
 .nv-ic svg, .burger svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; display: block; }
@@ -1278,7 +1290,7 @@ html.dr-on { overflow: hidden; }
 .bnav { display: none; }
 @media (max-width: 640px) {
   .navtiles { display: none; }
-  .bnav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; background: var(--bg); border-top: 1px solid var(--line); box-shadow: 0 -6px 20px rgb(16 22 42 / .08);
+  .bnav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; background: var(--bg); border-top: 1px solid var(--line); box-shadow: 0 -6px 20px rgb(16 22 42 / .08);
     padding: 6px max(4px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(4px, env(safe-area-inset-left, 0px)); }
   .bn { display: grid; justify-items: center; gap: 3px; min-height: 56px; padding: 2px; border: 0; background: none; color: var(--muted); font: 600 12px/1.1 inherit; font-family: inherit; cursor: pointer; min-width: 0; }
   .bn .nv-ic { width: 56px; height: 32px; border-radius: 999px; display: grid; place-items: center; position: relative; color: var(--nc-ink); transition: background .15s; }
@@ -1573,7 +1585,7 @@ body { line-height: 1.55; }
 
 </head>
 <body>
-<script src="splash.js?v=62"></script>
+<script src="splash.js?v=63"></script>
 <header class="hero">
   <div class="wrap">
     <div class="brand">
@@ -1638,23 +1650,25 @@ body { line-height: 1.55; }
 </div>
 
 <script src="config.js"></script>
-<script src="data.js?v=62"></script>
-<script src="data-extra.js?v=62"></script>
-<script src="data-morph.js?v=62"></script>
-<script src="data-adj.js?v=62"></script>
-<script src="data-num.js?v=62"></script>
-<script src="data-pron.js?v=62"></script>
-<script src="data-syntax.js?v=62"></script>
-<script src="engine.js?v=62"></script>
-<script src="zno-app.js?v=62"></script>
-<script src="nmt-app.js?v=62"></script>
-<script src="fix-app.js?v=62"></script>
-<script src="data-x.js?v=62"></script>
-<script src="theory-app.js?v=62"></script>
-<script src="game-app.js?v=62"></script>
-<script src="plus-app.js?v=62"></script>
-<script src="exam-app.js?v=62"></script>
-<script src="show-app.js?v=62"></script>
+<script src="data.js?v=63"></script>
+<script src="data-extra.js?v=63"></script>
+<script src="data-morph.js?v=63"></script>
+<script src="data-adj.js?v=63"></script>
+<script src="data-num.js?v=63"></script>
+<script src="data-pron.js?v=63"></script>
+<script src="data-syntax.js?v=63"></script>
+<script src="engine.js?v=63"></script>
+<script src="zno-app.js?v=63"></script>
+<script src="nmt-app.js?v=63"></script>
+<script src="fix-app.js?v=63"></script>
+<script src="data-x.js?v=63"></script>
+<script src="theory-app.js?v=63"></script>
+<script src="game-app.js?v=63"></script>
+<script src="data-exc.js?v=63"></script>
+<script src="exc-app.js?v=63"></script>
+<script src="plus-app.js?v=63"></script>
+<script src="exam-app.js?v=63"></script>
+<script src="show-app.js?v=63"></script>
 <script>
 (function () {
   const T = window.TOPICS, S = window.SECTIONS, E = window.MGEngine, N = E.TOTAL;
@@ -1705,7 +1719,7 @@ body { line-height: 1.55; }
   const topicStats = id => { const s = me(); return statsOf(s && s.topics[id] ? s.topics[id].r : EMPTY); };
 
   /* ───── Теорія тем тренажера: theory/<id>.html, завантажуємо під час першого відкриття ───── */
-  const VER = "62", THEORY = {}, theoryLoading = {};
+  const VER = "63", THEORY = {}, theoryLoading = {};
   function loadTheoryFile(id) {
     if (THEORY[id] != null) return Promise.resolve(THEORY[id]);
     if (!theoryLoading[id]) theoryLoading[id] = fetch("theory/" + id + ".html?v=" + VER).then(r => r.ok ? r.text() : Promise.reject(r.status))
@@ -1782,6 +1796,18 @@ body { line-height: 1.55; }
   }, { tab: "extra", name: "Додаткові завдання",
     list: id => (window.EXTRA && EXTRA[id] ? EXTRA[id].tasks : null), sid: id => EXTRA[id].id, lead: id => esc(EXTRA[id].lead) });
   const hasExtra = id => !!(window.EXTRA && EXTRA[id]);
+  /* «Тренування винятків» (exc-app.js): окремий розділ, 20 нових завдань щоразу, важить лише точність. */
+  const XC = window.MGExc({
+    esc, T, E, get ui() { return ui; }, home: () => store.home, me: () => me(), loggedIn: () => loggedIn(), currentKey: () => store.current,
+    saveLocal: () => saveLocal(), scheduleSync: now => scheduleSync(now), render: () => render(), gateHtml: () => gateHtml(), scrollTask: () => scrollTask(),
+    focusMark: () => focusMark(), focusSince: m => focusSince(m),
+    correctHtml: task => correctHtml(task), plain: h => plain(h), answerText: (task, resp) => answerText(task, resp), rightText: task => rightText(task),
+    trainerNewPend: (task, topic) => newPend(task, topic),
+    trainerBody: (task, done, resp, p) => { const keep = pend; pend = p; const h = bodyHtml(task, done, resp); pend = keep; return h; },
+    trainerReady: (task, p) => { const keep = pend; pend = p; const ok = ready(task); pend = keep; return ok; },
+    trainerInput: (b, p) => inputClick(b.dataset, p),
+    trainerResp: (task, p) => task.t === "one" ? p.v : task.t === "multi" ? p.v.slice().sort((a, b) => a - b) : p.v.slice()
+  });
   /* Розминка, діагностика, прогноз НМТ, серія, ціль, нагороди (plus-app.js). */
   const PL = window.MGPlus({
     esc, T, E, S, get ui() { return ui; }, me: () => me(), loggedIn: () => loggedIn(), currentKey: () => store.current,
@@ -2254,6 +2280,7 @@ body { line-height: 1.55; }
     { id: "trainer", title: "Тренажер", short: "Тренажер", g: "Т", sub: "74 теми", ic: svgI('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>') },
     { id: "zno", title: "Завдання ЗНО", short: "ЗНО", g: "З", sub: "банк за темами", ic: svgI('<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 9l1.5 1.5L13 7.5M8.5 15l1.5 1.5 3-3M15 9.5h1M15 15.5h1"/>') },
     { id: "nmt", title: "Симуляція НМТ", short: "НМТ", g: "Н", sub: "60 хвилин", ic: svgI('<circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V10M10 3h4M18.5 6.5l1.2-1.2"/>') },
+    { id: "exc", title: "Тренування винятків", short: "Винятки", g: "В", sub: "лише точність", ic: svgI('<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>') },
     { id: "fix", title: "Мої помилки", short: "Помилки", g: "П", sub: "на повторення", ic: svgI('<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.7h3.7"/><path d="M10 10l4 4M14 10l-4 4"/>') }
   ];
   const navCur = () => ({ home: store.home || "trainer", topic: "trainer", ztopic: "zno", nmt: "nmt", fix: "fix" })[ui.view] || "";
@@ -2293,6 +2320,7 @@ body { line-height: 1.55; }
     const home = store.home || "trainer";
     let h = `<main class="wrap">`;
     if (home === "fix") { app.innerHTML = h + FX.homeHtml() + "</main>"; return; }
+    if (home === "exc") { app.innerHTML = h + XC.pageHtml() + "</main>"; return; }
     h += assignHtml();
     if (home === "zno") { app.innerHTML = h + Z.homeHtml() + reportSection() + "</main>"; return; }
     if (home === "nmt") { app.innerHTML = h + NM.homeHtml() + reportSection() + "</main>"; return; }
@@ -2571,6 +2599,7 @@ body { line-height: 1.55; }
     if (EX.onClick(b)) return;
     if (TH.onClick(b)) return;
     if (XT.onClick(b)) return;
+    if (XC.onClick(b)) return;
     if (PL.onClick(b)) return;
     if (FX.onClick(b)) return;
     if (NM.onClick(b)) return;
