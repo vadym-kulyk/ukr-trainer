@@ -164,6 +164,7 @@
     const diag = p.diag && p.diag.res ? Object.values(p.diag.res) : null, goal = p.goal && p.goal.w;
     const wk = (() => { const m = monday(d.now); let n = 0; for (let i = 0; i < 7; i++) n += f.days[dk(m + i * DAY)] || 0; return n; })();
     const li = []; if (goal) li.push([`${wk} з ${goal}`, "ціль цього тижня, відповідей"]); if (wu) li.push([wu, pl(wu, "день", "дні", "днів") + " щоденної розминки"]);
+    const ex = (p.th || {}).x_exca; if (ex && ex[0]) li.push([pc(ex[1] / ex[0]), "точність у тренуванні винятків (останні " + Math.round(ex[0] / 20) + " " + pl(Math.round(ex[0] / 20), "набір", "набори", "наборів") + " по 20 завдань)"]);
     if (diag && diag.length) li.push([`${diag.filter(v => v === "1").length} з ${diag.length}`, "правильно в діагностиці"]);
     if (li.length) out.push(`<div class="rp-c"><h3>Звички</h3><dl class="rp-li">${li.map(([x, y]) => `<div><dd>${x}</dd><dt>${y}</dt></div>`).join("")}</dl></div>`);
     if (b.length) out.push(`<div class="rp-c"><h3>Нагороди: ${b.length}</h3><ul class="rp-bdg">${b.map(k => `<li><i>${BADGES[k][0]}</i>${BADGES[k][1]}</li>`).join("")}</ul></div>`);

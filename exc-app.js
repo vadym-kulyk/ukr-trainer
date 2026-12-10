@@ -1,12 +1,14 @@
 /* «Тренування винятків»: 20 завдань щоразу з нового випадкового набору винятків з усіх тем правопису (data-exc.js).
    Важить лише точність: підсумок — відсоток правильних відповідей у наборі, а не кількість виконаних завдань.
    Стан: s.plus.th.x_exc = { v: № набору, seed, m: { ключ: "1"|"0" }, ch: { ключ: відповідь }, h: [[час, правильно, усього], …], prev: [id слів] }.
-   Сервер (plusSummary_) уже рахує th[id] = [відповіді, правильні] — це точність поточного набору; Code.gs змінювати не треба. */
+   Показник точності для вчителя й батьків — s.plus.th.x_exca = { v: час останнього набору, m: { "<набір>.<№>": "1"|"0" } }:
+   відповіді останніх WIN завершених наборів (будуємо з h). Сервер (plusSummary_) уже рахує th[id] = [відповіді, правильні],
+   тож у панелі це точність за останні WIN наборів; Code.gs змінювати не треба. */
 (function () {
   "use strict";
   window.MGExc = function (host) {
     const { esc, E } = host;
-    const N = 20, SID = "x_exc", NAME = "Тренування винятків";
+    const N = 20, SID = "x_exc", ACC = "x_exca", WIN = 5, NAME = "Тренування винятків";
     const D = window.EXC || { groups: [], items: [] };
     const GT = {}; D.groups.forEach(g => { GT[g.id] = g; });
     const topicTitle = id => { const t = host.T.find(x => x.id === id); return t ? t.title : ""; };
@@ -18,7 +20,14 @@
       let x = s.plus.th[SID];
       if (!x || !x.seed) x = s.plus.th[SID] = Object.assign({ v: 1, m: {}, ch: {}, h: [], prev: [] }, x || {}, { seed: newSeed() });
       x.m = x.m || {}; x.ch = x.ch || {}; x.h = x.h || []; x.prev = x.prev || [];
+      if (x.h.length && !s.plus.th[ACC]) syncAcc(s, x);
       return x;
+    }
+    /* Показник точності: відповіді останніх WIN завершених наборів. Новий v (час набору) заміняє на сервері старий запис цілком. */
+    function syncAcc(s, x) {
+      const last = x.h.slice(-WIN), m = {};
+      last.forEach(h => { for (let i = 0; i < h[2]; i++) m[h[0].toString(36) + "." + i] = i < h[1] ? "1" : "0"; });
+      s.plus.th[ACC] = { v: last.length ? last[last.length - 1][0] : 0, m };
     }
     const newSeed = () => Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
 
@@ -66,8 +75,9 @@
     /* ── Вигляд ── */
     function historyHtml(x) {
       if (!x.h.length) return "";
-      const last = x.h.slice(-10), avg = Math.round(last.reduce((s, h) => s + pctOf(h[1], h[2]), 0) / last.length), best = Math.max(...x.h.map(h => pctOf(h[1], h[2])));
-      return `<div class="xc-hist"><div class="overall-top"><span>Середня точність (останні ${last.length}): <b class="mono">${avg}%</b></span><span>Найкраща: <b class="mono">${best}%</b></span></div>
+      const last = x.h.slice(-10), w = x.h.slice(-WIN), best = Math.max(...x.h.map(h => pctOf(h[1], h[2])));
+      const avg = pctOf(w.reduce((s, h) => s + h[1], 0), w.reduce((s, h) => s + h[2], 0));
+      return `<div class="xc-hist"><div class="overall-top"><span>Точність за ${w.length === 1 ? "перший набір" : "останні " + w.length + " набор" + (w.length < 5 ? "и" : "ів")}: <b class="mono">${avg}%</b></span><span>Найкраща: <b class="mono">${best}%</b> · наборів: <b class="mono">${x.cnt || x.h.length}</b></span></div>
         <div class="xc-bars" role="img" aria-label="Точність в останніх наборах: ${last.map(h => pctOf(h[1], h[2]) + "%").join(", ")}">${last.map(h => { const p = pctOf(h[1], h[2]); return `<span title="${new Date(h[0]).toLocaleDateString("uk-UA")}: ${p}%"><i style="height:${Math.max(4, p)}%" class="${p >= 90 ? "hi" : p >= 70 ? "mid" : "lo"}"></i><em class="mono">${p}</em></span>`; }).join("")}</div></div>`;
     }
     function pageHtml() {
@@ -123,7 +133,7 @@
         const resp = host.trainerResp(task, pend), ok = E.check(task, resp), fo = host.focusSince(pend && pend.f);
         x.m[task.key] = ok ? "1" : "0"; x.ch[task.key] = resp; pendKey = task.key;
         const sc = score(x, list);
-        if (sc.a >= list.length) { x.h.push([Date.now(), sc.ok, list.length]); if (x.h.length > 30) x.h = x.h.slice(-30); }
+        if (sc.a >= list.length) { x.cnt = (x.cnt || x.h.length) + 1; x.h.push([Date.now(), sc.ok, list.length]); if (x.h.length > 30) x.h = x.h.slice(-30); syncAcc(host.me(), x); }
         const me = host.me();
         (me.queue = me.queue || []).push({ id: host.currentKey() + "|exc|" + x.v + "|" + task.key + "|" + Date.now(), topic: task.item.t, att: x.v, n: task.n + 1, type: "th", ok, at: Date.now(),
           q: NAME + ". " + host.plain(task.q) + (task.big ? " — " + host.plain(task.big) : ""), ans: host.answerText(task, resp), right: host.rightText(task), sec: fo.sec, away: fo.away, ex: fo.ex });

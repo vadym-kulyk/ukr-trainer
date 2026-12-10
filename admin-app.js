@@ -109,6 +109,9 @@
   const znoTopic = id => znoTopics().find(t => t.id === id);
   const nmtTest = id => NI && NI.tests.find(t => t.id === id);
   const topicTitle = id => { const t = T.find(x => x.id === id); return t ? t.title : id; };
+  /* Тренування винятків (exc-app.js): s.plus.th.x_exca = [відповіді, правильно] за останні 5 завершених наборів по 20 завдань. */
+  const excOf = s => { const x = ((s.plus || {}).th || {}).x_exca; return x && x[0] ? { n: x[0], ok: x[1], acc: x[1] / x[0], sets: Math.round(x[0] / 20) } : null; };
+  window.MGExcOf = excOf;
   /* Додаткові завдання (data-x.js): код призначення «t:x_…», прогрес — у s.plus.th[x_…] = [виконано, правильно]. */
   const extraOf = id => Object.values(window.EXTRA || {}).find(x => x.id === id);
   const itemTitle = code => {
@@ -395,6 +398,7 @@
         { k: "prog", t: "Тренажер: виконано", v: r => r.tr.a, h: r => cellBar(r.tr.prog, r.tr.a + "/" + T.length * N, "lvl3") },
         { k: "acc", t: "Точність", v: r => r.tr.acc, h: r => cellBar(r.tr.acc) },
         { k: "zno", t: "ЗНО", v: r => r.zn.acc, h: r => r.zn.a ? cellBar(r.zn.acc, pctTxt(r.zn.acc) + " з " + r.zn.a) : "—" },
+        { k: "exc", t: "Винятки: точність", v: r => { const e = excOf(r); return e ? e.acc : null; }, h: r => { const e = excOf(r); return e ? cellBar(e.acc, pctTxt(e.acc) + " · " + e.sets + " наб.") : "—"; } },
         { k: "nmt", t: "НМТ найкраще", v: r => r.nm.best || null, num: 1, h: r => r.nm.best || (r.nm.tests ? "поріг не подолано" : "—") },
         { k: "sims", t: "Симуляцій НМТ", v: r => r.nm.sims, num: 1, h: r => r.nm.sims || "—" },
         { k: "fix", t: "Помилки виправлено", v: r => r.fx ? r.fx.done : null, h: r => r.fx && (r.fx.done + r.fx.open) ? r.fx.done + " з " + (r.fx.done + r.fx.open) : "—" },
@@ -709,9 +713,9 @@
   }
   const p100 = v => v == null ? "" : Math.round(v * 1000) / 10;
   const CSV = {
-    "csv-students": () => csv("uchni", ["Учень", "Клас", "Остання активність", "Тренажер виконано", "Тренажер точність %", "ЗНО виконано", "ЗНО точність %", "НМТ найкращий", "Симуляцій НМТ", "Помилок виправлено", "Помилок усього", "Відповідей за 7 днів", "Хвилин",
+    "csv-students": () => csv("uchni", ["Учень", "Клас", "Остання активність", "Тренажер виконано", "Тренажер точність %", "ЗНО виконано", "ЗНО точність %", "Винятки: точність % (останні 5 наборів)", "Винятки: наборів у розрахунку", "НМТ найкращий", "Симуляцій НМТ", "Помилок виправлено", "Помилок усього", "Відповідей за 7 днів", "Хвилин",
       "Зосередженість %", "Виходів зі сторінки", "Відповідей після виходу %", "Сер. час на завдання, с", "Відповідей швидше 3 с %"],
-      S.map(s => [s.name, s.cls, s.seen ? new Date(s.seen).toLocaleString("uk-UA") : "", s.tr.a, p100(s.tr.acc), s.zn.a, p100(s.zn.acc), s.nm.best || "", s.nm.sims, s.fx ? s.fx.done : "", s.fx ? s.fx.done + s.fx.open : "", s.week, s.act.mins || 0,
+      S.map(s => [s.name, s.cls, s.seen ? new Date(s.seen).toLocaleString("uk-UA") : "", s.tr.a, p100(s.tr.acc), s.zn.a, p100(s.zn.acc), excOf(s) ? p100(excOf(s).acc) : "", excOf(s) ? excOf(s).sets : "", s.nm.best || "", s.nm.sims, s.fx ? s.fx.done : "", s.fx ? s.fx.done + s.fx.open : "", s.week, s.act.mins || 0,
         s.fo ? p100(s.fo.focus) : "", s.fo ? s.fo.exits : "", s.fo ? p100(s.fo.exShare) : "", s.fo ? Math.round(s.fo.avgSec) : "", s.fo ? p100(s.fo.fastShare) : ""])),
     "csv-topics": () => csv("temy", ["Розділ", "Тема", "Почали", "Завершили", "Середнє виконання", "Точність %", "Помилок"], topicStats(S).map(r => [r.t.sec, r.t.title, r.started, r.full, Math.round(r.avg), p100(r.acc), r.w])),
     "csv-tasks": () => csv("skladni-zavdannia", ["Тема", "№", "Завдання", "Помилок %", "Хибних", "Відповідей", "Найчастіші хибні"], hardRows().map(r => [r.title, r.i + 1, taskPreview(r), Math.round(r.e * 100), r.w, r.a, Object.keys(D.wrong[r.tid + "|" + (r.i + 1)] || {}).join(" | ")])),
