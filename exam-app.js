@@ -43,9 +43,13 @@
     /* Нагадування над списком тем тренажера: яка робота чекає і в якій темі. */
     function bannerHtml() {
       if (!host.loggedIn()) return "";
-      const ts = fresh().filter(pending); if (!ts.length) return "";
+      /* Незданi роботи; прострочені (не почата, термін минув) показуємо тиждень, щоб учень знав, чому не може почати. */
+      const ts = fresh().filter(t => !(t.res && t.res.done) && (pending(t) || t.due > Date.now() - 7 * 86400000)); if (!ts.length) return "";
       return `<section class="asg ctl-home"><h2>Моніторингові роботи</h2>` + ts.map(t => { const tp = T.find(x => x.id === homeOf(t));
-        return `<div class="asg-one"><div class="asg-head"><b>${esc(t.title)}</b>${tp ? `<span class="pill">тема «${esc(tp.title)}»</span>` : ""}</div><div><button class="btn small primary" ${tp ? `data-open="${esc(tp.id)}" data-tab="tasks"` : `data-ctl="open" data-id="${esc(t.id)}"`}>Перейти до теми</button></div></div>`; }).join("") + "</section>";
+        /* Кнопка одразу відкриває роботу: учні не мусять шукати її в темі. */
+        const run = (t.res && t.res.started) || local(t.id).started;
+        if (!pending(t)) return `<div class="asg-one"><div class="asg-head"><b>${esc(t.title)}</b><span class="pill">термін минув ${new Date(t.due).toLocaleDateString("uk-UA", { day: "numeric", month: "long" })}</span></div><p class="hint" style="margin:0">Почати роботу вже не можна. Якщо ви не встигли, попросіть учителя продовжити термін.</p></div>`;
+        return `<div class="asg-one"><div class="asg-head"><b>${esc(t.title)}</b><span class="pill">${t.items.length} завд. · ${total(t)} хв</span>${tp ? `<span class="pill">тема «${esc(tp.title)}»</span>` : ""}</div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn small primary" data-ctl="open" data-id="${esc(t.id)}">${run ? "Продовжити" : "Почати"}</button>${tp ? `<button class="btn small" data-open="${esc(tp.id)}" data-tab="theory">Повторити теорію</button>` : ""}</div></div>`; }).join("") + "</section>";
     }
     function homeHtml(topic) {
       if (!host.loggedIn()) return "";
@@ -56,7 +60,7 @@
         let state, btn;
         if (r && r.done) { state = `<span class="pill green">здано: ${r.score}/${r.max} · оцінка ${r.grade}</span>`; btn = t.show ? `<button class="btn small" data-ctl="open" data-id="${esc(t.id)}">Переглянути</button>` : ""; }
         else if (r && r.started || st.started) { const l = left(t, Object.assign({}, st, { started: (r && r.started) || st.started })); state = `<span class="pill red">триває · ${l > 0 ? "залишилось " + mmss(l) : "час вийшов"}</span>`; btn = `<button class="btn small primary" data-ctl="open" data-id="${esc(t.id)}">Продовжити</button>`; }
-        else if (closed) { state = '<span class="pill">термін минув</span>'; btn = ""; }
+        else if (closed) { state = '<span class="pill">термін минув</span>'; btn = '<span class="hint">Почати роботу вже не можна. Якщо ви не встигли, попросіть учителя продовжити термін.</span>'; }
         else { state = `<span class="pill">${t.items.length} завд. · ${total(t)} хв</span>`; btn = `<button class="btn small primary" data-ctl="open" data-id="${esc(t.id)}">Почати</button>`; }
         return `<div class="asg-one"><div class="asg-head"><b>${esc(t.title)}</b>${state}${t.due ? `<span class="pill">до ${new Date(t.due).toLocaleDateString("uk-UA", { day: "numeric", month: "long" })}${(d => d.getHours() === 23 && d.getMinutes() === 59 ? "" : ", " + d.toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" }))(new Date(t.due))}</span>` : ""}</div>${t.note ? `<p class="hint" style="margin:0">${esc(t.note)}</p>` : ""}<div>${btn}</div></div>`;
       }).join("") + "</section>";
