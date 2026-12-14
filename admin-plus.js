@@ -9,7 +9,7 @@
     const dueEd = { id: "", v: "" };
     /* мс → значення для <input type="datetime-local"> у місцевому часі */
     const dtVal = ms => { const d = new Date(ms), p = n => String(n).padStart(2, "0"); return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes()); };
-    const ctl = { open: false, id: "", title: "", topics: new Set(), home: "", per: 2, min: 30, show: true, due: "", dueT: "23:59", note: "", type: "class", classes: new Set(), keys: new Set(), q: "", iq: "", busy: false };
+    const ctl = { open: false, id: "", title: "", topics: new Set(), home: "", per: 2, total: 0, min: 30, show: true, due: "", dueT: "23:59", note: "", type: "class", classes: new Set(), keys: new Set(), q: "", iq: "", busy: false };
     let live = null, liveTimer = null, liveBusy = false, parentLinks = {};
 
     /* ── Допоміжне ── */
@@ -270,19 +270,38 @@
     }
     /* Тема, у якій учні бачать роботу: обрана вчителем, інакше перша з вибраних. */
     const homeOf = () => ctl.topics.has(ctl.home) ? ctl.home : [...ctl.topics][0] || "";
+    /* Учні, яким адресовано роботу (за вибором «Кому»). */
+    function ctlStudents() {
+      const S = h.S() || [];
+      if (ctl.type === "class") return S.filter(s => ctl.classes.has(s.cls));
+      if (ctl.type === "keys") return S.filter(s => ctl.keys.has(s.key));
+      return S;
+    }
+    /* Тему вважаємо пройденою учнем, якщо він виконав щонайменше половину її завдань. */
+    const PASS = Math.ceil(N / 2);
+    function passedOf(id, list) { return list.filter(s => s.tt && s.tt[id] && s.tt[id].a >= PASS).length; }
+    const ctlMatch = (t, iq) => !iq || t.title.toLowerCase().includes(iq) || (t.sub || "").toLowerCase().includes(iq);
+    /* Розподіл завдань: «усього N» — порівну між темами (перші теми отримують на одне більше), інакше — «з кожної теми». */
+    function ctlCounts(ids) {
+      if (!ctl.total) return ids.map(() => ctl.per);
+      const k = ids.length, base = Math.floor(ctl.total / k), extra = ctl.total % k;
+      return ids.map((_, i) => Math.min(N, base + (i < extra ? 1 : 0)));
+    }
     function ctlForm() {
-      const iq = ctl.iq.toLowerCase();
+      const iq = ctl.iq.toLowerCase(), who = ctlStudents();
       let pick = "";
       SECS.forEach(sec => {
-        const rows = T.filter(t => t.sec === sec.id && (!iq || t.title.toLowerCase().includes(iq))).map(t => `<label class="check"><input type="checkbox" data-ctltopic="${t.id}" ${ctl.topics.has(t.id) ? "checked" : ""}> ${esc(t.title)}</label>`).join("");
+        const rows = T.filter(t => t.sec === sec.id && ctlMatch(t, iq)).map(t => { const p = passedOf(t.id, who); return `<label class="check"><input type="checkbox" data-ctltopic="${t.id}" ${ctl.topics.has(t.id) ? "checked" : ""}> ${esc(t.title)}${who.length ? ` <span class="muted">пройшли ${p} з ${who.length}</span>` : ""}</label>`; }).join("");
         if (rows) pick += `<div class="grp">${esc(sec.id)} ${esc(sec.title)}</div>${rows}`;
       });
-      const n = ctl.topics.size * ctl.per;
+      const n = ctl.topics.size ? ctlCounts([...ctl.topics]).reduce((a, b) => a + b, 0) : 0;
       return `<div class="card"><h3>Нова моніторингова робота</h3>
         <label class="field"><span>Назва</span><input class="input" id="ktitle" maxlength="120" placeholder="Напр.: Моніторингова робота «Не з різними частинами мови»" value="${esc(ctl.title)}"></label>
-        <div class="field"><span>Теми тренажера (вибрано: ${ctl.topics.size})</span><input class="input" id="kiq" placeholder="Пошук теми" value="${esc(ctl.iq)}"><div class="picker">${pick || '<span class="hint">Нічого не знайдено.</span>'}</div></div>
+        <div class="field"><span>Теми тренажера (вибрано: ${ctl.topics.size})</span><div class="row"><input class="input" style="flex:1 1 220px" id="kiq" placeholder="Пошук теми або розділу (напр. «іменник»)" value="${esc(ctl.iq)}"><button type="button" class="btn sm" data-act="ctl-passed">Вибрати пройдені учнями</button><button type="button" class="btn sm" data-act="ctl-none">Зняти всі</button></div>
+          <span class="hint">«Пройдені» — теми зі списку нижче (з урахуванням пошуку), у яких щонайменше половина учнів, кому адресовано роботу, виконала ${PASS}+ завдань із ${N}. Спершу оберіть, кому призначити.</span><div class="picker">${pick || '<span class="hint">Нічого не знайдено.</span>'}</div></div>
         ${ctl.topics.size ? `<label class="field"><span>Тема в тренажері, де учні побачать роботу</span><select class="input" id="khome">${[...ctl.topics].map(id => { const t = T.find(x => x.id === id); return `<option value="${esc(id)}" ${homeOf() === id ? "selected" : ""}>${esc(t ? t.title : id)}</option>`; }).join("")}</select><span class="hint">Робота з’явиться в цій темі тренажера і в її картці на головній. Завдання цієї теми підуть першими.</span></label>` : ""}
-        <div class="row"><label class="field"><span>Завдань з кожної теми</span><select class="input" id="kper">${[1, 2, 3, 4, 5, 6, 8, 10].map(v => `<option ${ctl.per === v ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+        <div class="row"><label class="field"><span>Завдань з кожної теми</span><select class="input" id="kper" ${ctl.total ? "disabled" : ""}>${[1, 2, 3, 4, 5, 6, 8, 10].map(v => `<option ${ctl.per === v ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+          <label class="field"><span>або усього завдань</span><input class="input" type="number" id="ktotal" min="0" max="100" placeholder="напр. 50" value="${ctl.total || ""}"></label>
           <label class="field"><span>Час, хвилин</span><input class="input" type="number" id="kmin" min="1" max="240" value="${ctl.min}"></label>
           <label class="field"><span>Термін (дата)</span><input class="input" type="date" id="kdue" value="${esc(ctl.due)}"></label><label class="field"><span>Час</span><input class="input" type="time" id="kdueT" value="${esc(ctl.dueT)}"></label></div>
         <label class="check"><input type="checkbox" id="kshow" ${ctl.show ? "checked" : ""}> Показати учням правильні відповіді після здачі</label>
@@ -432,14 +451,24 @@
           due: h.dayKey(due.getTime()), note: "Ця тема дається важко — попрацюй над нею: спершу теорія, потім завдання.", open: true });
         location.hash = "assign"; setTimeout(() => window.scrollTo(0, 0), 30); h.render(); return true;
       }
-      if (d.act === "ctl-new") { Object.assign(ctl, { open: true, id: "", title: "", topics: new Set(), home: "", per: 2, min: 30, show: true, due: "", dueT: "23:59", note: "", type: h.ui.cls ? "class" : "all", classes: new Set(h.ui.cls ? [h.ui.cls] : []), keys: new Set(), q: "", iq: "" }); h.render(); return true; }
+      if (d.act === "ctl-new") { Object.assign(ctl, { open: true, id: "", title: "", topics: new Set(), home: "", per: 2, total: 0, min: 30, show: true, due: "", dueT: "23:59", note: "", type: h.ui.cls ? "class" : "all", classes: new Set(h.ui.cls ? [h.ui.cls] : []), keys: new Set(), q: "", iq: "" }); h.render(); return true; }
       if (d.act === "ctl-cancel") { ctl.open = false; h.render(); return true; }
+      if (d.act === "ctl-none") { ctl.topics.clear(); h.render.keepScroll = true; h.render(); return true; }
+      if (d.act === "ctl-passed") {
+        const who = ctlStudents(), iq = ctl.iq.toLowerCase();
+        if (!who.length) { h.toast("Спершу оберіть, кому призначити"); return true; }
+        const ids = T.filter(t => ctlMatch(t, iq) && passedOf(t.id, who) >= Math.ceil(who.length / 2)).map(t => t.id);
+        ids.forEach(id => ctl.topics.add(id));
+        h.toast(ids.length ? "Вибрано пройдених тем: " + ids.length : "Пройдених тем не знайдено"); h.render.keepScroll = true; h.render(); return true;
+      }
       if (d.act === "ctl-save") {
         if (!ctl.topics.size) { h.toast("Оберіть хоча б одну тему"); return true; }
         if ((ctl.type === "class" && !ctl.classes.size) || (ctl.type === "keys" && !ctl.keys.size)) { h.toast("Оберіть, кому призначити"); return true; }
         const items = [];
         const home = homeOf();
-        [home, ...[...ctl.topics].filter(id => id !== home)].forEach(id => { const idx = E.shuffle(Math.random, Array.from({ length: N }, (_, i) => i)).slice(0, ctl.per); idx.forEach(i => items.push([id, i])); });
+        const ids = [home, ...[...ctl.topics].filter(id => id !== home)], cnt = ctlCounts(ids);
+        ids.forEach((id, k) => { const idx = E.shuffle(Math.random, Array.from({ length: N }, (_, i) => i)).slice(0, cnt[k]); idx.forEach(i => items.push([id, i])); });
+        if (items.length > 100) { h.toast("Не більше 100 завдань у роботі"); return true; }
         ctl.busy = true; h.render.keepScroll = true; h.render();
         const due = ctl.due ? new Date(ctl.due + "T" + (ctl.dueT || "23:59") + ":00").getTime() : 0;
         const r = await h.api(Object.assign({ action: "admin_test_save", title: ctl.title, items, home, min: ctl.min, show: ctl.show, due, note: ctl.note }, h.toPayload(ctl)));
@@ -530,6 +559,7 @@
     function onInput(el) {
       if (el.id === "ktitle") { ctl.title = el.value; return true; }
       if (el.id === "knote") { ctl.note = el.value; return true; }
+      if (el.id === "ktotal") { ctl.total = Math.max(0, Math.min(100, Math.round(+el.value) || 0)); return true; }
       if (el.id === "kmin") { ctl.min = Math.max(1, Math.min(240, +el.value || 30)); return true; }
       if (el.id === "kiq") { ctl.iq = el.value; h.rerenderKeepFocus("kiq"); return true; }
       if (el.id === "kaddq") { add.q = el.value; h.rerenderKeepFocus("kaddq"); return true; }
@@ -539,6 +569,7 @@
       if (el.dataset.ctladdkey) { if (el.checked) add.keys.add(el.dataset.ctladdkey); else add.keys.delete(el.dataset.ctladdkey); h.render.keepScroll = true; h.render(); return true; }
       if (el.dataset.ctltopic) { if (el.checked) ctl.topics.add(el.dataset.ctltopic); else ctl.topics.delete(el.dataset.ctltopic); h.render.keepScroll = true; h.render(); return true; }
       if (el.id === "khome") { ctl.home = el.value; return true; }
+      if (el.id === "ktotal") { ctl.total = Math.max(0, Math.min(100, Math.round(+el.value) || 0)); h.render.keepScroll = true; h.render(); return true; }
       if (el.id === "kper") { ctl.per = +el.value; h.render.keepScroll = true; h.render(); return true; }
       if (el.id === "kdue") { ctl.due = el.value; return true; }
       if (el.id === "kdueT") { ctl.dueT = el.value; return true; }
