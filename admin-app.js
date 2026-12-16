@@ -546,17 +546,64 @@
     }
     return h + "</div></div>";
   }
+  /* Симуляції НМТ: відповіді на кожне завдання сервер (Code.gs v24+) складає з журналу в s.act.nq[тест] = { f: [спроба, рядок], l: [спроба, рядок] },
+     де рядок — «1» правильно, «0» помилка, «.» без даних; f — перша спроба учня, l — остання. */
+  function nmtData(id) {
+    if (nmtCache[id]) return nmtCache[id] === "loading" ? null : nmtCache[id];
+    nmtCache[id] = "loading";
+    fetch("nmt/t/" + id + ".json").then(r => r.json()).then(d => { nmtCache[id] = d; render.keepScroll = true; render(); }).catch(() => { nmtCache[id] = { tasks: [] }; });
+    return null;
+  }
+  function nmtQStats(id, n, mode) {
+    const st = Array.from({ length: n }, () => ({ a: 0, w: 0, who: [] }));
+    let users = 0;
+    S.forEach(s => {
+      const x = ((s.act || {}).nq || {})[id], r = x && x[mode] ? String(x[mode][1]) : "";
+      if (!r) return; users++;
+      for (let i = 0; i < n; i++) { const c = r[i]; if (c === "1") st[i].a++; else if (c === "0") { st[i].a++; st[i].w++; st[i].who.push(s); } }
+    });
+    return { st, users };
+  }
+  function nmtTaskHtml(task) {
+    let h = `<div class="q">${task.q || ""}</div>`;
+    if (task.type === "single" && task.opts) h += "<ul>" + task.opts.map(([k, t]) => `<li class="${k === task.a ? "ok" : ""}"><b>${esc(k)}</b> ${t}${k === task.a ? " ✓" : ""}</li>`).join("") + "</ul>";
+    if (task.type === "matching" && task.left) h += "<ul>" + task.left.map(([k, t]) => { const rk = task.a[k], r = (task.right || []).find(x => x[0] === rk); return `<li><b>${esc(k)}</b> ${t} → <span class="ok">${esc(rk)}${r ? " " + r[1] : ""}</span></li>`; }).join("") + "</ul>";
+    if (task.ex) h += `<details class="more" open><summary>Пояснення</summary><div class="small">${task.ex}</div></details>`;
+    return h;
+  }
   function nmtTestPage(id) {
     const t = nmtTest(id); if (!t) return "<p>Тест не знайдено.</p>";
     const rows = S.filter(s => (s.nmt || {})[id]);
-    return `<div class="stack"><div class="crumbs"><a href="#topics">← Теми</a></div><div class="card"><h2>${esc(t.title)}</h2><span class="hint">Симуляція НМТ · ${t.n} завдань · максимум ${t.max} балів</span>
-      ${table("nt-" + id, [{ k: "n", t: "Учень", v: r => r.name, h: r => nameLink(r) }, { k: "c", t: "Клас", v: r => r.cls },
+    const data = nmtData(id), n = data && data.tasks.length ? data.tasks.length : t.n, mode = ui.nqMode || "f";
+    const { st, users } = nmtQStats(id, n, mode), sel = ui.sel && ui.sel.topic === "n:" + id ? ui.sel.i : null;
+    const pc = x => x.a ? Math.round(x.w / x.a * 100) + "%" : "—";
+    let h = `<div class="stack"><div class="crumbs"><a href="#topics">← Теми</a></div><div class="card"><h2>${esc(t.title)}</h2><span class="hint">Симуляція НМТ · ${t.n} завдань · максимум ${t.max} балів</span></div>
+      <div class="card"><div class="row"><h3>Складність завдань</h3><span class="spacer"></span><div class="seg" role="group" aria-label="Яку спробу враховувати">${[["f", "Перша спроба"], ["l", "Остання спроба"]].map(([k, l]) => `<button type="button" class="${mode === k ? "on" : ""}" data-nqmode="${k}">${l}</button>`).join("")}</div></div>`;
+    if ((D.v || 0) < 24) h += `<p class="hint">Щоб бачити відповіді на окремі завдання, оновіть Code.gs у Google Таблиці до версії 24 (Розширення → Apps Script → вставити новий код → Розгортання → Керувати розгортаннями → Нова версія).</p>`;
+    else if (!users) h += `<p class="hint">${rows.length ? "Відповідей на окремі завдання ще немає. Вони з’являться, щойно учні пройдуть симуляцію на сайті версії 21 або новішої." : "Цей тест ще ніхто не проходив."}</p>`;
+    else {
+      const hard = st.map((x, i) => Object.assign({ i }, x)).filter(x => x.a && x.w).sort((a, b) => b.w / b.a - a.w / a.a || b.a - a.a).slice(0, 10);
+      h += `<p class="hint">Враховано учнів: ${users}${ui.cls ? " (клас " + esc(ui.cls) + ")" : ""}. Колір — частка помилок (зелений → червоний). Натисніть номер, щоб відкрити завдання з поясненням.</p>
+        <div class="heat">${st.map((x, i) => `<button class="${sel === i ? "sel" : ""}" style="${heatColor(x.a, x.w)}" data-heat="n:${id}|${i}" title="Завдання ${i + 1}: ${x.a ? pc(x) + " помилок, відповідей " + x.a : "ще без відповідей"}">${i + 1}</button>`).join("")}</div>`;
+      if (sel != null && st[sel]) {
+        const x = st[sel], task = data && data.tasks[sel];
+        h += `<div class="task-view" id="nq-view"><div class="row"><b>Завдання ${sel + 1}</b><span class="tag ${x.a && x.w / x.a > .3 ? "red" : "green"}">${x.a ? pc(x) + " помилок · " + x.w + " з " + x.a + " учнів" : "ще без відповідей"}</span><span class="spacer"></span>
+          <button class="btn sm" data-heat="n:${id}|${Math.max(0, sel - 1)}" ${sel === 0 ? "disabled" : ""} aria-label="Попереднє завдання">←</button><button class="btn sm" data-heat="n:${id}|${Math.min(n - 1, sel + 1)}" ${sel >= n - 1 ? "disabled" : ""} aria-label="Наступне завдання">→</button>
+          <button class="btn sm primary" data-nshow="${id}|${sel}" title="Відкрити завдання на сторінці показу на уроці (проєктор, трансляція учням)">Показати на уроці ↗</button></div>
+          ${task ? nmtTaskHtml(task) : '<p class="hint">Завантажую завдання…</p>'}${wrongList("nmt:" + id + "|" + (sel + 1))}
+          ${x.who.length ? `<div class="small"><b>Помилилися:</b> ${x.who.sort((a, b) => a.name.localeCompare(b.name, "uk")).map(s => `<a class="tag" href="#student/${encodeURIComponent(s.key)}">${esc(s.name)}</a>`).join(" ")}</div>` : ""}</div>`;
+      }
+      if (hard.length) h += `<h3 style="margin-top:8px">Найскладніші завдання</h3><div class="tbl-wrap"><table class="t"><thead><tr><th>№</th><th>Помилок</th><th>Завдання</th><th></th></tr></thead><tbody>${hard.map(x => {
+        const task = data && data.tasks[x.i], q = task ? plain(task.q) : "";
+        return `<tr><td class="mono">${x.i + 1}</td><td style="min-width:150px">${cellBar(x.w / x.a, pc(x) + " · " + x.w + " з " + x.a, lvl(1 - x.w / x.a))}</td><td class="small">${esc(q.length > 140 ? q.slice(0, 140) + "…" : q)}</td><td><button class="btn sm" data-heat="n:${id}|${x.i}">Відкрити</button></td></tr>`; }).join("")}</tbody></table></div>`;
+    }
+    h += `</div><div class="card"><h3>Учні</h3>${table("nt-" + id, [{ k: "n", t: "Учень", v: r => r.name, h: r => nameLink(r) }, { k: "c", t: "Клас", v: r => r.cls },
         { k: "b", t: "Найкраще", v: r => r.nmt[id].bs || 0, num: 1, h: r => (r.nmt[id].bs || "поріг не подолано") + ` <span class="muted">(${r.nmt[id].bp}/45)</span>` },
         { k: "l", t: "Останнє", v: r => r.nmt[id].s || 0, num: 1, h: r => (r.nmt[id].s || "—") + ` <span class="muted">(${r.nmt[id].p}/45)</span>` },
         { k: "a", t: "Спроб", v: r => r.nmt[id].n || 0, num: 1, h: r => r.nmt[id].n || 0 },
         { k: "bl", t: "Виходів зі сторінки", v: r => r.nmt[id].blur || 0, num: 1, h: r => r.nmt[id].blur || 0 },
-        { k: "d", t: "Коли", v: r => r.nmt[id].at || 0, h: r => fmtDT(r.nmt[id].at) }], rows, { sort: { k: "b", d: -1 }, empty: "Цей тест ще ніхто не проходив." })}
-      <p class="hint">Відповіді на окремі завдання НМТ зберігаються лише на пристрої учня, тож тут — бали за спроби.</p></div></div>`;
+        { k: "d", t: "Коли", v: r => r.nmt[id].at || 0, h: r => fmtDT(r.nmt[id].at) }], rows, { sort: { k: "b", d: -1 }, empty: "Цей тест ще ніхто не проходив." })}</div></div>`;
+    return h;
   }
 
   /* ───── Найскладніші завдання ───── */
@@ -772,6 +819,12 @@
     if (d.tsrc) { ui.topicSrc = d.tsrc; render(); return; }
     if (d.tksrc) { ui.taskSrc = d.tksrc; ui.taskTopic = ""; render(); return; }
     if (d.heat) { const [t, i] = splitOnce(d.heat); ui.sel = { topic: t, i: Number(i) }; render.keepScroll = true; render(); return; }
+    if (d.nqmode) { ui.nqMode = d.nqmode; render.keepScroll = true; render(); return; }
+    if (d.nshow) {
+      const [id, i] = splitOnce(d.nshow);
+      try { localStorage.setItem("mg-show-jump", JSON.stringify({ src: "n", id, n: Number(i), t: Date.now() })); } catch (e) {}
+      window.open("./#show", "mg-show"); return;
+    }
     if (d.rtype) { const [p, k] = splitOnce(d.rtype); formOf(p).type = k; render.keepScroll = true; render(); return; }
     if (d.rcls) { const [p, c] = splitOnce(d.rcls); const st = formOf(p); if (st.classes.has(c)) st.classes.delete(c); else st.classes.add(c); render.keepScroll = true; render(); return; }
     if (d.rall) { const st = formOf(d.rall), q = st.q.toLowerCase(); D.students.filter(s => !q || (s.name + " " + s.cls).toLowerCase().includes(q)).forEach(s => st.keys.add(s.key)); render.keepScroll = true; render(); return; }

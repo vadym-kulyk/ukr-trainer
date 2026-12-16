@@ -33,6 +33,18 @@
       if (!zTasks[id]) { zTasks[id] = "loading"; fetch("zno/t/" + id + ".json").then(r => r.json()).then(d => { zTasks[id] = d; cb && cb(); }).catch(() => { zTasks[id] = "error"; cb && cb(); }); }
       return zTasks[id] === "error" ? "error" : null;
     }
+    /* Симуляції НМТ: завдання з nmt/t/<id>.json, текст уже в HTML. */
+    const nIdx = { d: null, p: null }, nTasks = {};
+    function nIndex(cb) {
+      if (nIdx.d) return nIdx.d;
+      if (!nIdx.p) nIdx.p = fetch("nmt/index.json").then(r => r.json()).then(d => { nIdx.d = d; cb && cb(); }).catch(() => { nIdx.p = null; });
+      return null;
+    }
+    function nData(id, cb) {
+      if (nTasks[id] && nTasks[id] !== "loading") return nTasks[id];
+      if (!nTasks[id]) { nTasks[id] = "loading"; fetch("nmt/t/" + id + ".json").then(r => r.json()).then(d => { nTasks[id] = d; cb && cb(); }).catch(() => { nTasks[id] = "error"; cb && cb(); }); }
+      return nTasks[id] === "error" ? "error" : null;
+    }
     function zTheoryOf(id, cb) {
       if (zTheory[id] && zTheory[id] !== "loading") return zTheory[id];
       if (!zTheory[id]) { zTheory[id] = "loading"; host.Z.theoryFor(id).then(x => { zTheory[id] = x; cb && cb(); }).catch(() => { zTheory[id] = { title: "", html: '<p class="empty">Не вдалося завантажити теорію.</p>' }; cb && cb(); }); }
@@ -49,10 +61,12 @@
     }
     function countOf(s) {
       if (s.src === "t") return E.TOTAL;
+      if (s.src === "n") { const d = nData(s.id, () => refreshNav()); return d && d.tasks ? d.tasks.length : 0; }
       const d = zData(s.id); return d && d.tasks ? d.tasks.length : 0;
     }
     function titleOf(s) {
       if (s.src === "t") { const t = T.find(x => x.id === s.id); return t ? t.title : ""; }
+      if (s.src === "n") { const ix = nIndex(), t = ix && ix.tests.find(x => x.id === s.id); return t ? "НМТ: " + t.title : "Симуляція НМТ"; }
       const ix = zIdx.d, t = ix && ix.topics.find(x => x.id === s.id); return t ? "ЗНО: " + t.title : "Тема ЗНО";
     }
     /* Повертає { html, ok }: ok = зміст повністю завантажено (лише тоді накладаємо позначки). */
@@ -70,6 +84,16 @@
           <h3 class="task-q">${task.q}</h3>${task.big ? `<div class="big">${task.big}</div>` : ""}`;
         h += host.trainerBody(task, !!s.rev, s.rev ? rightResp(task) : undefined, host.trainerNewPend(task, t.id));
         if (s.rev) h += `<div class="fb good"><span class="verdict">Розв’язок</span>${host.correctHtml(task)}${task.note ? `<span>${task.note}</span>` : ""}</div>`;
+        return { html: h + "</article>", ok: true };
+      }
+      if (s.src === "n") {
+        const d = nData(s.id, cb);
+        if (d === "error") return { html: '<p class="empty">Не вдалося завантажити завдання.</p>', ok: true };
+        if (!d) return { html: '<p class="empty">Завантажую завдання…</p>', ok: false };
+        const task = d.tasks[s.n]; if (!task) return { html: '<p class="empty">Завдання не знайдено.</p>', ok: true };
+        const v = host.Z.taskView(task, !!s.rev, s.rev ? task.a : undefined, { id: task.id, v: task.type === "matching" ? {} : null }, true);
+        let h = `<article class="task zt"><div class="task-head"><span class="mono">Завдання ${s.n + 1} / ${d.tasks.length}</span><span class="kind">${ZTYPE[task.type] || ""}</span></div><div class="zq">${v.q}</div>${v.body}`;
+        if (s.rev) h += `<div class="fb good"><span class="verdict">Правильна відповідь: ${esc(host.Z.answerText(task))}</span></div>${task.ex ? `<div class="sd-ex">${task.ex}</div>` : ""}`;
         return { html: h + "</article>", ok: true };
       }
       if (s.view !== "task") {
@@ -140,6 +164,16 @@
     /* ═════════ Сторінка вчителя ═════════ */
     let sh = { src: "t", id: T[0].id, view: "theory", n: 0, rev: false, tool: "u-sub", color: COLORS[0][0], to: "all", msg: "", notes: {}, mode: "off", open: true };
     try { const x = JSON.parse(localStorage.getItem(LS) || "null"); if (x) sh = Object.assign(sh, x); } catch (e) {}
+    if (sh.src === "n") sh.view = "task";
+    /* Адмін-панель просить відкрити конкретне завдання (кнопка «Показати на уроці»): ключ mg-show-jump. */
+    function takeJump() {
+      let j = null; try { j = JSON.parse(localStorage.getItem("mg-show-jump") || "null"); localStorage.removeItem("mg-show-jump"); } catch (e) {}
+      if (!j || !j.src || !j.id || Date.now() - (j.t || 0) > 600000) return false;
+      Object.assign(sh, { src: j.src, id: j.id, n: Number(j.n) || 0, view: "task", rev: false });
+      return true;
+    }
+    if (takeJump()) { try { localStorage.setItem(LS, JSON.stringify(sh)); } catch (e) {} }
+    window.addEventListener("storage", e => { if (e.key === "mg-show-jump" && e.newValue && takeJump()) go({}); });
     let synced = false, sending = false, again = false, pushTimer = null, lastErr = "", liveStroke = null, mounted = null;
     const save = () => { try { const keys = Object.keys(sh.notes); if (keys.length > 40) keys.slice(0, keys.length - 40).forEach(k => delete sh.notes[k]); localStorage.setItem(LS, JSON.stringify(sh)); } catch (e) {} };
     const slideKey = s => s.src + ":" + s.id + ":" + s.view + (s.view === "task" ? ":" + s.n : "");
@@ -201,6 +235,9 @@
         h += `<optgroup label="ЗНО · ${esc(sec.id + " " + sec.title)}">${list.map(t => `<option value="z:${t.id}" ${cur === "z:" + t.id ? "selected" : ""}>${esc(t.title)}</option>`).join("")}</optgroup>`;
       });
       else if (sh.src === "z") h += `<option value="z:${esc(sh.id)}" selected>Тема ЗНО</option>`;
+      const nx = nIndex(() => render());
+      if (nx) h += `<optgroup label="Симуляції НМТ">${nx.tests.map(t => `<option value="n:${t.id}" ${cur === "n:" + t.id ? "selected" : ""}>${esc(t.title)}</option>`).join("")}</optgroup>`;
+      else if (sh.src === "n") h += `<option value="n:${esc(sh.id)}" selected>Симуляція НМТ</option>`;
       return h;
     }
     function toolsHtml() {
@@ -233,7 +270,7 @@
       return `<div class="sh-top"><div class="wrap sh-in">
         <div class="sh-row"><button type="button" class="btn ghost" data-sh="exit" aria-label="Повернутися на сайт">← Сайт</button>
           <select class="sh-sel" id="sh-topic" aria-label="Тема">${optionsHtml()}</select>
-          <div class="seg sh-seg" role="group" aria-label="Що показати"><button type="button" class="${sh.view !== "task" ? "on" : ""}" data-sh="view" data-v="theory">Теорія</button><button type="button" class="${sh.view === "task" ? "on" : ""}" data-sh="view" data-v="task">Завдання</button></div>
+          ${sh.src === "n" ? "" : `<div class="seg sh-seg" role="group" aria-label="Що показати"><button type="button" class="${sh.view !== "task" ? "on" : ""}" data-sh="view" data-v="theory">Теорія</button><button type="button" class="${sh.view === "task" ? "on" : ""}" data-sh="view" data-v="task">Завдання</button></div>`}
           ${sh.view === "task" ? `<span class="sh-nav"><button type="button" class="btn" data-sh="step" data-d="-1" aria-label="Попереднє завдання" ${sh.n <= 0 ? "disabled" : ""}>←</button><input class="sh-n" id="sh-n" type="number" inputmode="numeric" min="1" max="${n || 1}" value="${sh.n + 1}" aria-label="Номер завдання"><span class="muted">/ ${n || "…"}</span><button type="button" class="btn" data-sh="step" data-d="1" aria-label="Наступне завдання" ${n && sh.n >= n - 1 ? "disabled" : ""}>→</button></span>
           <button type="button" class="btn ${sh.rev ? "primary" : ""}" data-sh="rev">${sh.rev ? "Сховати відповідь" : "Показати відповідь"}</button>` : ""}
           <span class="spacer"></span><button type="button" class="btn ghost" data-sh="panel" aria-expanded="${sh.open}">${sh.open ? "Сховати панель ▲" : "Панель ▼"}</button></div>
@@ -262,7 +299,9 @@
       syncMode();
     }
     function go(patch, keepScroll) {
-      Object.assign(sh, patch); save(); render();
+      Object.assign(sh, patch);
+      if (sh.src === "n") sh.view = "task"; // у симуляції НМТ є лише завдання
+      save(); render();
       if (!keepScroll) window.scrollTo(0, 0);
       if (sh.mode === "show") pushSoon(150);
     }
@@ -389,6 +428,7 @@
       const body = ov.el.querySelector(".cls-body"), fit = ov.el.querySelector(".sd-fit"), wrap = ov.el.querySelector("#cls-wrap"), doc = ov.el.querySelector("#cls-doc"), cv = ov.el.querySelector("#cls-ink");
       const v0 = ov.v, x = docHtml(s, () => { if (ov.v === v0 && ov.el) paintStudent(); });
       if (!zIdx.d && s.src === "z") zIndex(() => { if (ov.v === v0 && ov.el) paintStudent(); });
+      if (!nIdx.d && s.src === "n") nIndex(() => { if (ov.v === v0 && ov.el) paintStudent(); });
       doc.innerHTML = x.html; freeze(doc);
       if (x.ok) applyMarks(doc, st.mk || []);
       /* Точна копія слайда вчителя (та сама ширина, за потреби зменшена), щоб малюнки стояли на місці.

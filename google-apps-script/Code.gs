@@ -21,7 +21,7 @@
 
 const SHEET_NAME = 'Результати';
 const LOG_SHEET = 'Спроби';
-const SERVICE_VERSION = 23;
+const SERVICE_VERSION = 24;
 const ZNO_SHEET = 'ЗНО';
 const NMT_SHEET = 'НМТ';
 const PROFILE_SHEET = 'Профілі';
@@ -1158,6 +1158,7 @@ function adminData_() {
     const dn = {}; Object.keys(x.dn || {}).forEach(dk => { if (dk >= cut) dn[dk] = x.dn[dk]; });
     s.act = { last: x.last, n: x.n, ok: x.ok, fix: x.fix, x: x.x || 0, xs: x.xs || {}, mins: Math.round(x.mins), days: dd, dn, tp: x.tp || {} };
     if (x.focus) s.act.focus = x.focus;
+    if (x.nq) s.act.nq = x.nq; // { тест: { f: [спроба, «10.1…»], l: [спроба, рядок] } }
   });
   Object.keys(agg.wrong).forEach(k => {
     const w = agg.wrong[k], top = Object.keys(w).sort((a, b) => w[b] - w[a]).slice(0, 4);
@@ -1184,7 +1185,7 @@ function adminData_() {
    Наступного разу читаємо лише рядки, додані відтоді, тож час не росте разом із журналом.
    Якщо рядки журналу видалили чи переставили (останній оброблений рядок не збігається), рахуємо все заново. */
 const AGG_SHEET = 'Службове: статистика';
-const AGG_VER = 2; // 2: динаміка по днях і темах, окремий лічильник тренувань
+const AGG_VER = 3; // 2: динаміка по днях і темах, окремий лічильник тренувань; 3: відповіді на завдання симуляцій НМТ
 const AGG_DAYS = 120;   // скільки днів показувати в графіках активності
 const AGG_BATCH = 5000; // рядків журналу за одне читання
 
@@ -1220,6 +1221,9 @@ function logAgg_() {
   const titleToId = {};
   TOPICS.forEach(([id, t]) => { titleToId[t] = id; });
   ZNO_TOPICS.forEach(([id, t]) => { titleToId['ЗНО ' + t] = id; });
+  const nmtToId = {};
+  NMT_TESTS.forEach(([id, t]) => { nmtToId['НМТ ' + t] = id; });
+  const newSt = () => ({ last: 0, n: 0, ok: 0, fix: 0, x: 0, mins: 0, days: {}, dn: {}, tp: {}, xs: {}, prev: 0 });
   const hasFocus = ls.getMaxColumns() >= 13;
   const start = Date.now();
   let changed = false, partial = false;
@@ -1232,13 +1236,32 @@ function logAgg_() {
     main.forEach((r, i) => {
       const t = iso_(r[0]); if (!t) return;
       const name = String(r[1]), type = String(r[5]), ok = String(r[6]).indexOf('✓') >= 0, isX = EXTRA_TYPES.indexOf(type) >= 0;
-      if (type === TYPE_NAMES.nmtq) return; // окремі завдання симуляції НМТ — лише для перегляду відповідей
+      if (type === TYPE_NAMES.nmtq) {
+        // Завдання симуляції НМТ: у загальну статистику не йдуть, але для кожного учня зберігаємо
+        // результати першої й останньої спроби тесту рядком «1»/«0»/«.» — учитель бачить найскладніші завдання.
+        const tid = nmtToId[r[2]], num = Number(r[4]), att = Number(r[3]) || 1;
+        if (!name || !tid || !num || num > 200) return;
+        const a = agg.st[name] || (agg.st[name] = newSt()), nq = a.nq || (a.nq = {}), x = nq[tid] || (nq[tid] = {});
+        const put = (k, c) => { const str = String(x[k][1]).padEnd(num, '.'); x[k][1] = str.slice(0, num - 1) + c + str.slice(num); };
+        const c = ok ? '1' : '0';
+        if (!x.f || att < x.f[0]) x.f = [att, '']; if (att === x.f[0]) put('f', c);
+        if (!x.l || att > x.l[0]) x.l = [att, '']; if (att === x.l[0]) put('l', c);
+        if (!ok) {
+          const k = 'nmt:' + tid + '|' + num, w = agg.wrong[k] || (agg.wrong[k] = {}), a2 = txt_(ans[i][0], 80);
+          if (a2) {
+            w[a2] = (w[a2] || 0) + 1;
+            const ks = Object.keys(w);
+            if (ks.length > 30) ks.sort((p, q) => w[q] - w[p]).slice(15).forEach(z => { delete w[z]; });
+          }
+        }
+        return;
+      }
       const isFix = type === TYPE_NAMES.fix || isX, isNmt = type === TYPE_NAMES.nmt, plain = !isFix && !isNmt;
       const dk = dayOf(t), dd = agg.days[dk] || (agg.days[dk] = { a: 0, ok: 0, fix: 0, x: 0, u: {} });
       if (isX) dd.x++; else if (isFix) dd.fix++; else if (!isNmt) { dd.a++; if (ok) dd.ok++; }
       if (name) dd.u[name] = 1;
       if (name) {
-        const a = agg.st[name] || (agg.st[name] = { last: 0, n: 0, ok: 0, fix: 0, x: 0, mins: 0, days: {}, dn: {}, tp: {}, xs: {}, prev: 0 });
+        const a = agg.st[name] || (agg.st[name] = newSt());
         if (isX) { a.x++; a.xs[type] = (a.xs[type] || 0) + 1; } else if (isFix) a.fix++; else if (!isNmt) { a.n++; if (ok) a.ok++; }
         // Динаміка: відповіді й правильні по днях — загалом і за темами (тренажер і ЗНО).
         if (plain) {
