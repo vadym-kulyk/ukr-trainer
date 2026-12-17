@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Тренажер з української мови: фонетика, орфографія, лексика. Теорія та 100 завдань з кожної теми.">
 <title>Дослівно — тренажер з української мови</title>
-<script src="theme.js?v=68"></script>
+<script src="theme.js?v=69"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=Onest:wght@400;500;600;700;800&display=swap">
@@ -1515,6 +1515,127 @@ body { line-height: 1.55; }
 .mline { display: block; margin-top: 10px; font-size: 18px; line-height: 2.1; }
 .mleg { display: flex; flex-wrap: wrap; gap: 0 14px; margin-top: 2px; font-size: 14px; line-height: 2.1; color: var(--muted); }
 
+/* ───── Гра «Мотозбір» (moto-game.js): картка в теорії й повноекранна гра ───── */
+.moto-card { display: grid; grid-template-columns: minmax(140px, 220px) 1fr; gap: 16px; align-items: center; margin: 22px 0; padding: 16px 18px; border-radius: 20px; color: #fff;
+  background: radial-gradient(120% 120% at 0% 100%, #3a2a7a 0%, transparent 60%), linear-gradient(160deg, #15183a, #232a66); }
+.moto-card .mc-txt { display: grid; gap: 6px; justify-items: start; }
+.moto-card b { font: 800 22px/1.1 var(--f-poster); }
+.moto-card p { margin: 0; color: #d4d7ff; }
+.moto-card .mc-prog { color: #ffd23f; font-weight: 700; }
+.moto-card .btn.primary { background: #ffd23f; color: #15183a; border-color: #ffd23f; }
+@media (max-width: 560px) { .moto-card { grid-template-columns: 1fr; } .moto-card .mc-art { max-width: 240px; } }
+html.mt-open, html.mt-open body { overflow: hidden; }
+.mt { --mt-bg: #12142e; --mt-ink: #f2f3ff; --mt-mute: #a9adda; --mt-y: #ffd23f; --mt-card: #fdfcf7;
+  position: fixed; inset: 0; z-index: 2000; overflow-y: auto; color: var(--mt-ink); font-family: var(--f-display);
+  background: radial-gradient(90% 60% at 50% 0%, #2c2470 0%, transparent 70%), repeating-linear-gradient(180deg, transparent 0 46px, rgb(255 255 255 / .025) 46px 48px), var(--mt-bg); }
+.mt-in { max-width: 760px; margin: 0 auto; padding: 12px 16px 40px; display: grid; gap: 12px; }
+.mt button { font: inherit; cursor: pointer; }
+.mt button:disabled { cursor: default; }
+.mt :focus-visible { outline: 3px solid var(--mt-y); outline-offset: 2px; }
+.mt-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; position: sticky; top: 0; z-index: 2; padding: 8px 0; background: var(--mt-bg); }
+.mt-top.hurt { animation: mt-shake .4s; }
+.mt-x { width: 40px; height: 40px; border-radius: 12px; border: 1px solid #383d7a; background: #1d2150; color: var(--mt-ink); }
+.mt-logo { font: 800 22px var(--f-poster); color: var(--mt-y); flex: 1; }
+.mt-lvname { flex: 1; font-size: 16px; min-width: 120px; }
+.mt-hearts { color: #4a4e80; font-size: 20px; letter-spacing: 2px; } .mt-hearts .on { color: #ff4d6d; }
+.mt-coins { font-weight: 800; color: var(--mt-y); }
+.mt-nitro { font-style: normal; color: #ff8a3d; animation: mt-pulse 1s infinite; display: inline-block; }
+.mt-track { display: flex; align-items: center; gap: 6px; }
+.mt-track i { flex: 1; height: 8px; border-radius: 4px; background: #2a2f66; }
+.mt-track i.ok { background: #13a36b; } .mt-track i.now { background: var(--mt-y); } .mt-track i.gold:not(.ok) { box-shadow: 0 0 0 2px var(--mt-y) inset; }
+.mt-track span { font-size: 22px; opacity: .45; } .mt-track span.now { opacity: 1; animation: mt-pulse 1.2s infinite; }
+.mt-boss { display: flex; gap: 12px; align-items: center; padding: 10px 14px; border-radius: 16px; background: #2a1638; border: 1px solid #5c2a6e; }
+.mt-boss.hit .mt-ava { animation: mt-shake .5s; filter: brightness(1.8); }
+.mt-ava { font-size: 48px; line-height: 1; }
+.mt-boss > div { flex: 1; display: grid; gap: 4px; }
+.mt-hp { height: 12px; border-radius: 6px; background: #4a2455; overflow: hidden; } .mt-hp i { display: block; height: 100%; background: linear-gradient(90deg, #ff4d6d, #ff9f1c); transition: width .5s; }
+.mt-say { margin: 0; font-size: 15px; color: #f0c9ff; font-style: italic; }
+.mt-fuel { display: flex; align-items: center; gap: 8px; } .mt-fuel > div { flex: 1; height: 10px; border-radius: 5px; background: #2a2f66; overflow: hidden; }
+.mt-fuel i { display: block; height: 100%; background: #13a36b; transition: width .25s linear; } .mt-fuel.low i { background: #ff4d6d; } .mt-fuel.low b { color: #ff4d6d; }
+.mt-card { background: var(--mt-card); color: #1e1b26; border-radius: 20px; padding: 16px; display: grid; gap: 12px; box-shadow: 0 10px 0 #0a0b1e; }
+.mt-task { margin: 0; font-size: 15px; color: #5b5870; }
+.mt-sent { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 4px; font-size: 22px; }
+.mt-p { padding-bottom: 22px; font-weight: 700; }
+.mt-u { display: inline-grid; justify-items: center; gap: 2px; padding: 4px 8px 2px; border: 2px solid transparent; border-radius: 12px; background: #f1efe6; color: #1e1b26; transition: transform .12s; }
+.mt-u:hover:not(:disabled) { border-color: #c9c4b0; }
+.mt-u:active:not(:disabled) { transform: scale(.95); }
+.mt-u > span { font-size: 22px; line-height: 1.5; }
+.mt-u > em { font-style: normal; font-size: 11px; font-weight: 700; color: var(--sc, #9a96a8); min-height: 14px; letter-spacing: .02em; }
+.mt-q { font-size: 12px; color: #7a5cc7; font-weight: 700; }
+.mt-u.bad { border-color: #e63946; background: #ffe4e7; animation: mt-shake .35s; }
+.mt-u.ok { background: #e2f6ea; }
+.mt-u.fix { animation: mt-pop .5s; }
+.mt [data-r="0"] { --sc: #e63946; } .mt [data-r="1"] { --sc: #2f6bff; } .mt [data-r="2"] { --sc: #13a36b; } .mt [data-r="3"] { --sc: #e07b00; } .mt [data-r="4"] { --sc: #8338ec; }
+.mt-u.m0 > span, .mt-u.m1 > span, .mt-u.m2 > span, .mt-u.m3 > span { text-decoration-line: underline; text-decoration-color: var(--sc); text-decoration-thickness: 3px; text-underline-offset: 6px; text-decoration-skip-ink: none; }
+.mt-u.m1 > span { text-decoration-style: double; } .mt-u.m2 > span { text-decoration-style: wavy; text-decoration-thickness: 2px; } .mt-u.m3 > span { text-decoration-style: dashed; }
+.mt-u.m4 > span { background: repeating-linear-gradient(90deg, var(--sc) 0 9px, transparent 9px 12px, var(--sc) 12px 14px, transparent 14px 17px) left bottom / 100% 3px no-repeat; padding-bottom: 3px; }
+.mt-fb { display: grid; gap: 4px; padding: 10px 12px; border-radius: 12px; font-size: 15px; }
+.mt-fb.ok { background: #e2f6ea; } .mt-fb.bad { background: #ffe4e7; } .mt-fb.warn { background: #fff3cc; }
+.mt-fb > b { font-size: 17px; }
+.mt-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.mt-tool { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 14px; border: 2px solid #383d7a; background: #1d2150; color: var(--mt-ink); }
+.mt-tool span { --sc: #fff; } .mt-tool .m0, .mt-tool .m1, .mt-tool .m2, .mt-tool .m3 { text-decoration-color: var(--mt-y); }
+.mt-tool .m4 { --sc: var(--mt-y); }
+.mt-tool kbd { font: 700 11px var(--f-display); color: var(--mt-mute); border: 1px solid #383d7a; border-radius: 4px; padding: 0 4px; }
+.mt-tool.on { background: var(--mt-y); color: #15183a; border-color: var(--mt-y); } .mt-tool.on span { text-decoration-color: #15183a; } .mt-tool.on .m4 { --sc: #15183a; } .mt-tool.on kbd { color: #15183a; border-color: #15183a; }
+@media (hover: none) { .mt-tool kbd { display: none; } }
+.mt-items { display: flex; flex-wrap: wrap; gap: 8px; }
+.mt-item { padding: 6px 12px; border-radius: 999px; border: 1px solid #383d7a; background: transparent; color: var(--mt-ink); font-size: 14px; }
+.mt-item b { color: var(--mt-y); } .mt-item:disabled { opacity: .4; } .mt-item.on { opacity: 1; border-color: var(--mt-y); background: #2c2f66; }
+.mt-foot { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.mt-go { min-height: 50px; padding: 0 28px; border: 0; border-radius: 16px; background: var(--mt-y); color: #15183a; font-weight: 800; font-size: 18px; box-shadow: 0 5px 0 #b58f00; }
+.mt-go:active { transform: translateY(3px); box-shadow: 0 2px 0 #b58f00; }
+.mt-ghost { min-height: 50px; padding: 0 22px; border-radius: 16px; border: 2px solid #383d7a; background: transparent; color: var(--mt-ink); font-weight: 700; }
+.mt-tip, .mt-note { margin: 0; font-size: 14px; color: var(--mt-mute); text-align: center; }
+.mt-link { border: 0; background: none; color: var(--mt-mute); text-decoration: underline; padding: 0; }
+.mt-garage { display: grid; gap: 16px; }
+.mt-show { text-align: center; } .mt-show p { margin: 4px 0 0; color: var(--mt-mute); } .mt-show p b { color: var(--mt-y); }
+.mt-show .bike { max-width: 420px; margin: 0 auto; }
+.mt-map { display: grid; gap: 8px; }
+.mt-lv { display: flex; align-items: center; gap: 12px; padding: 10px 14px; text-align: left; border-radius: 16px; border: 2px solid #2f3470; background: #1a1d45; color: var(--mt-ink); }
+.mt-lv.cur { border-color: var(--mt-y); box-shadow: 0 0 0 4px rgb(255 210 63 / .15); }
+.mt-lv.lock { opacity: .45; }
+.mt-lv-ava { font-size: 30px; }
+.mt-lv-t { flex: 1; display: grid; } .mt-lv-t small { color: var(--mt-mute); font-size: 13px; }
+.mt-lv-s { font-weight: 800; color: var(--mt-y); }
+.mt-st { color: #3d4280; letter-spacing: 2px; } .mt-st .on { color: var(--mt-y); } .mt-st.mt-big-st { font-size: 44px; }
+.mt-paint, .mt-shop { display: grid; gap: 8px; padding: 12px 14px; border-radius: 16px; background: #1a1d45; }
+.mt-paint > div { display: flex; gap: 10px; flex-wrap: wrap; }
+.mt-paint button { width: 42px; height: 42px; border-radius: 50%; border: 3px solid #2f3470; background: var(--c); color: #fff; }
+.mt-paint button.on { border-color: #fff; box-shadow: 0 0 0 3px var(--mt-y); } .mt-paint button:disabled { background: #2a2f66; }
+.mt-paint small { color: var(--mt-mute); }
+.mt-shop > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+.mt-shop-i { display: grid; grid-template-columns: auto 1fr; gap: 0 10px; align-items: center; text-align: left; padding: 10px 12px; border-radius: 14px; border: 1px solid #383d7a; background: #12142e; color: var(--mt-ink); }
+.mt-shop-i > span { grid-row: span 3; font-size: 28px; } .mt-shop-i small { color: var(--mt-mute); font-size: 12px; } .mt-shop-i em { font-style: normal; color: var(--mt-y); font-weight: 800; }
+.mt-shop-i:disabled { opacity: .45; }
+.mt-scene { position: relative; display: grid; gap: 10px; justify-items: center; text-align: center; padding: 20px 4px; overflow: hidden; }
+.mt-scene h2 { margin: 0; font: 800 clamp(24px, 5vw, 34px)/1.15 var(--f-poster); color: var(--mt-y); }
+.mt-scene p { margin: 0; max-width: 52ch; }
+.mt-scene .bike { max-width: 380px; width: 100%; }
+.mt-big { font-size: 84px; line-height: 1; } .boss-in .mt-big { animation: mt-pop .6s; }
+.mt-gain { font-size: 20px; } .mt-gain b { color: var(--mt-y); }
+.mt-road { width: 100%; overflow: hidden; padding-bottom: 8px; background: linear-gradient(transparent 82%, #2a2f66 82% 86%, transparent 86%), repeating-linear-gradient(90deg, var(--mt-y) 0 30px, transparent 30px 60px) left 94% / 100% 4px no-repeat; }
+.mt-road .bike { max-width: 300px; animation: mt-ride 4s ease-in-out infinite; }
+.mt-conf { position: absolute; inset: 0; pointer-events: none; }
+.mt-conf i { position: absolute; top: -12px; width: 9px; height: 14px; border-radius: 2px; animation: mt-fall 3s linear forwards; }
+.bike .tire { fill: none; stroke: #1b1b24; stroke-width: 10; } .bike .rim { fill: none; stroke: #c9ccd8; stroke-width: 3; }
+.bike .spk line { stroke: #9aa0b5; stroke-width: 2; } .bike .hub { fill: #c9ccd8; }
+.bike .fr { fill: none; stroke: var(--paint); stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
+.bike .eng { fill: #6b7186; } .bike .fin { stroke: #3d4152; stroke-width: 3; } .bike .pipe { fill: none; stroke: #b9bdc9; stroke-width: 7; stroke-linecap: round; }
+.bike .tank { fill: var(--paint); } .bike .seat { fill: #2a2a35; }
+.bike .bar { fill: none; stroke: #2a2a35; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; } .bike .lamp { fill: #ffe066; stroke: #2a2a35; stroke-width: 3; }
+.bike .beam { fill: rgb(255 224 102 / .35); }
+.bike .ghost * { fill: none !important; stroke: #8a90c8 !important; stroke-width: 2 !important; stroke-dasharray: 5 5; opacity: .5; }
+.bike.won .spk, .mt-road .spk { animation: mt-spin .5s linear infinite; }
+.bike.new { animation: mt-pop .7s; }
+@keyframes mt-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+@keyframes mt-pop { 0% { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes mt-pulse { 50% { transform: scale(1.15); } }
+@keyframes mt-spin { to { transform: rotate(360deg); } }
+@keyframes mt-ride { 0% { transform: translateX(-30%); } 50% { transform: translateX(30%); } 100% { transform: translateX(-30%); } }
+@keyframes mt-fall { to { transform: translateY(110vh) rotate(540deg); } }
+@media (prefers-reduced-motion: reduce) { .mt *, .mt { animation: none !important; transition: none !important; } .mt-conf { display: none; } }
+
 /* ───── Прогноз балу НМТ ───── */
 .fc { display: grid; gap: 18px; margin: 14px 0 24px; }
 .fc-hero { position: relative; overflow: hidden; display: grid; gap: 10px; padding: 24px 26px 22px; border-radius: 22px; color: #fff;
@@ -1585,7 +1706,7 @@ body { line-height: 1.55; }
 
 </head>
 <body>
-<script src="splash.js?v=68"></script>
+<script src="splash.js?v=69"></script>
 <header class="hero">
   <div class="wrap">
     <div class="brand">
@@ -1650,25 +1771,26 @@ body { line-height: 1.55; }
 </div>
 
 <script src="config.js"></script>
-<script src="data.js?v=68"></script>
-<script src="data-extra.js?v=68"></script>
-<script src="data-morph.js?v=68"></script>
-<script src="data-adj.js?v=68"></script>
-<script src="data-num.js?v=68"></script>
-<script src="data-pron.js?v=68"></script>
-<script src="data-syntax.js?v=68"></script>
-<script src="engine.js?v=68"></script>
-<script src="zno-app.js?v=68"></script>
-<script src="nmt-app.js?v=68"></script>
-<script src="fix-app.js?v=68"></script>
-<script src="data-x.js?v=68"></script>
-<script src="theory-app.js?v=68"></script>
-<script src="game-app.js?v=68"></script>
-<script src="data-exc.js?v=68"></script>
-<script src="exc-app.js?v=68"></script>
-<script src="plus-app.js?v=68"></script>
-<script src="exam-app.js?v=68"></script>
-<script src="show-app.js?v=68"></script>
+<script src="data.js?v=69"></script>
+<script src="data-extra.js?v=69"></script>
+<script src="data-morph.js?v=69"></script>
+<script src="data-adj.js?v=69"></script>
+<script src="data-num.js?v=69"></script>
+<script src="data-pron.js?v=69"></script>
+<script src="data-syntax.js?v=69"></script>
+<script src="engine.js?v=69"></script>
+<script src="zno-app.js?v=69"></script>
+<script src="nmt-app.js?v=69"></script>
+<script src="fix-app.js?v=69"></script>
+<script src="data-x.js?v=69"></script>
+<script src="theory-app.js?v=69"></script>
+<script src="game-app.js?v=69"></script>
+<script src="moto-game.js?v=69"></script>
+<script src="data-exc.js?v=69"></script>
+<script src="exc-app.js?v=69"></script>
+<script src="plus-app.js?v=69"></script>
+<script src="exam-app.js?v=69"></script>
+<script src="show-app.js?v=69"></script>
 <script>
 (function () {
   const T = window.TOPICS, S = window.SECTIONS, E = window.MGEngine, N = E.TOTAL;
@@ -1719,7 +1841,7 @@ body { line-height: 1.55; }
   const topicStats = id => { const s = me(); return statsOf(s && s.topics[id] ? s.topics[id].r : EMPTY); };
 
   /* ───── Теорія тем тренажера: theory/<id>.html, завантажуємо під час першого відкриття ───── */
-  const VER = "68", THEORY = {}, theoryLoading = {};
+  const VER = "69", THEORY = {}, theoryLoading = {};
   function loadTheoryFile(id) {
     if (THEORY[id] != null) return Promise.resolve(THEORY[id]);
     if (!theoryLoading[id]) theoryLoading[id] = fetch("theory/" + id + ".html?v=" + VER).then(r => r.ok ? r.text() : Promise.reject(r.status))
