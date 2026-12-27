@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Дослівно — українська мова",
+  "short_name": "Дослівно",
+  "description": "Тренажер з української мови: теорія, завдання, ЗНО та симуляція НМТ.",
+  "lang": "uk",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#12163a",
+  "theme_color": "#12163a",
+  "categories": ["education"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

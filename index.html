@@ -4,8 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Тренажер з української мови: фонетика, орфографія, лексика. Теорія та 100 завдань з кожної теми.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<meta name="apple-mobile-web-app-title" content="Дослівно">
+<meta name="theme-color" content="#2b37d3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12163a" media="(prefers-color-scheme: dark)">
 <title>Дослівно — тренажер з української мови</title>
-<script src="theme.js?v=79"></script>
+<script src="theme.js?v=80"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=Onest:wght@400;500;600;700;800&display=swap">
@@ -1739,6 +1745,8 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
   .cst-v small { max-width: 74px; margin-left: auto; white-space: normal; line-height: 1.15; }
   .cst-go { grid-column: 3; grid-row: 1 / 3; margin-top: 0; min-width: 118px; min-height: 44px; padding: 8px 12px; }
   .cst-gi { display: none; }
+  .cst-k { white-space: nowrap; gap: 6px; } .cst-v small { max-width: 62px; }
+  .cst-go { min-width: 108px; padding: 8px 8px; }
   .td-acts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .td-acts .btn { padding: 8px 12px; font-size: 14px; }
   .section-h h2 { font-size: 18px; }
@@ -1755,11 +1763,14 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
   .cards > .card > .meta, .cards > .card.topic > .meta { gap: 2px 10px; flex-wrap: wrap; font-size: 13px; }
   .bn .nv-dot { left: calc(50% + 7px); right: auto; top: -5px; }
 }
+.app-card { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 0 0 14px; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); }
+.app-card p { margin: 0; flex: 1 1 220px; } .app-card div { display: flex; gap: 6px; }
+.ins-box { padding: 16px 20px; } .ins { display: grid; gap: 10px; padding-left: 22px; } .dr-it:disabled { opacity: .75; }
 </style>
 
 </head>
 <body>
-<script src="splash.js?v=79"></script>
+<script src="splash.js?v=80"></script>
 <header class="hero">
   <div class="wrap">
     <div class="brand">
@@ -1801,6 +1812,8 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
       <button class="dr-it" type="button" data-dr="stats"><span class="nv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg></span><span>Моя статистика</span></button>
       <button class="dr-it" type="button" data-dr="dict"><span class="nv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5.5c3-1 5.8-.7 8.5 1 2.7-1.7 5.5-2 8.5-1v13c-3-1-5.8-.7-8.5 1-2.7-1.7-5.5-2-8.5-1z M12 6.5v13"/></svg></span><span>Тлумачний словник</span></button>
       <button class="dr-it" type="button" data-dr="profile"><span class="nv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg></span><span>Профіль</span></button>
+      <button class="dr-it" type="button" data-dr="install" id="dr-install" hidden><span class="nv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3.5h8a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 19V5A1.5 1.5 0 0 1 8 3.5z M12 8v6M9.5 11.8L12 14.3l2.5-2.5"/></svg></span><span>Додати на екран телефона</span></button>
+      <button class="dr-it" type="button" data-dr="offline" id="dr-offline" hidden><span class="nv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10.5l4 4 4-4M5 19h14"/></svg></span><span>Завантажити для роботи без інтернету</span></button>
     </div>
   </aside>
 </div>
@@ -1824,28 +1837,29 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
 </div>
 
 <script src="config.js"></script>
-<script src="data.js?v=79"></script>
-<script src="data-extra.js?v=79"></script>
-<script src="data-morph.js?v=79"></script>
-<script src="data-adj.js?v=79"></script>
-<script src="data-num.js?v=79"></script>
-<script src="data-pron.js?v=79"></script>
-<script src="data-syntax.js?v=79"></script>
-<script src="data-synt2.js?v=79"></script>
-<script src="data-more.js?v=79"></script>
-<script src="engine.js?v=79"></script>
-<script src="zno-app.js?v=79"></script>
-<script src="nmt-app.js?v=79"></script>
-<script src="fix-app.js?v=79"></script>
-<script src="data-x.js?v=79"></script>
-<script src="theory-app.js?v=79"></script>
-<script src="game-app.js?v=79"></script>
-<script src="moto-game.js?v=79"></script>
-<script src="data-exc.js?v=79"></script>
-<script src="exc-app.js?v=79"></script>
-<script src="plus-app.js?v=79"></script>
-<script src="exam-app.js?v=79"></script>
-<script src="show-app.js?v=79"></script>
+<script src="data.js?v=80"></script>
+<script src="data-extra.js?v=80"></script>
+<script src="data-morph.js?v=80"></script>
+<script src="data-adj.js?v=80"></script>
+<script src="data-num.js?v=80"></script>
+<script src="data-pron.js?v=80"></script>
+<script src="data-syntax.js?v=80"></script>
+<script src="data-synt2.js?v=80"></script>
+<script src="data-more.js?v=80"></script>
+<script src="engine.js?v=80"></script>
+<script src="zno-app.js?v=80"></script>
+<script src="nmt-app.js?v=80"></script>
+<script src="fix-app.js?v=80"></script>
+<script src="data-x.js?v=80"></script>
+<script src="theory-app.js?v=80"></script>
+<script src="game-app.js?v=80"></script>
+<script src="moto-game.js?v=80"></script>
+<script src="data-exc.js?v=80"></script>
+<script src="exc-app.js?v=80"></script>
+<script src="plus-app.js?v=80"></script>
+<script src="exam-app.js?v=80"></script>
+<script src="show-app.js?v=80"></script>
+<script src="app-install.js?v=80"></script>
 <script>
 (function () {
   const T = window.TOPICS, S = window.SECTIONS, E = window.MGEngine, N = E.TOTAL;
@@ -1896,7 +1910,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
   const topicStats = id => { const s = me(); return statsOf(s && s.topics[id] ? s.topics[id].r : EMPTY); };
 
   /* ───── Теорія тем тренажера: theory/<id>.html, завантажуємо під час першого відкриття ───── */
-  const VER = "79", THEORY = {}, theoryLoading = {};
+  const VER = "80", THEORY = {}, theoryLoading = {};
   function loadTheoryFile(id) {
     if (THEORY[id] != null) return Promise.resolve(THEORY[id]);
     if (!theoryLoading[id]) theoryLoading[id] = fetch("theory/" + id + ".html?v=" + VER).then(r => r.ok ? r.text() : Promise.reject(r.status))
@@ -2109,6 +2123,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
     for (const id in topics || {}) {
       if (resetIds.has(id)) continue;
       const lt = rec.topics[id] || (rec.topics[id] = { r: EMPTY, ch: {} });
+      if ((lt.att || 1) > (Number(topics[id].att) || 1)) { resetIds.add(id); continue; } // тему почато заново без зв’язку: старі відповіді не повертаємо
       lt.r = mergeR(lt.r, topics[id].r);
       lt.att = Math.max(lt.att || 1, Number(topics[id].att) || 1);
     }
@@ -2265,6 +2280,16 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
     if (syncAgain) { syncAgain = false; scheduleSync(true); }
   }
   function mergeR(a, b) { let o = ""; for (let i = 0; i < N; i++) { const x = (a || EMPTY)[i] || ".", y = (b || EMPTY)[i] || "."; o += x !== "." ? x : y; } return o; }
+  let pullTimer = null, pulling = false, hiddenAt = 0;
+  async function pull() { if (pulling || pulledFor === store.current) return; clearTimeout(pullTimer); pulling = true; try { await initSync(); } finally { pulling = false; } }
+  window.addEventListener("online", () => { if (pulledFor === store.current) scheduleSync(true); else pull(); });
+  /* Додаток живе в пам’яті днями: після довгої перерви звіряємо прогрес із профілем і беремо нову версію сайту. */
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (!hiddenAt || Date.now() - hiddenAt < 1800000 || NM.inExam() || ui.view === "ctl" || ui.view === "show") return;
+    if (ui.view === "home" && APP.standalone()) { location.reload(); return; }
+    if (!syncing) { pulledFor = null; pull(); }
+  });
   async function initSync() {
     if (!RESULTS_URL) { setSync("local"); return; }
     setSync("ready");
@@ -2274,7 +2299,8 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
     const d = await api({ action: "load", key, token: s.token });
     if (d && d.ok) { serverV = Number(d.v) || serverV; mergeTopics(s, d.topics); Z.merge(s, d.zno); NM.merge(s, d.nmt); FX.merge(s, d.fix); if (d.plus) s.plus = mergePlus(s.plus, d.plus); if (d.act) s.act = d.act; applyExtras(s, d); saveLocal(); setTimeout(maybeShowImportant, 400); pulledFor = key; render(); scheduleSync(true); }
     else if (d && d.error === "auth") { delete s.token; saveLocal(); renderProfile(); render(); }
-    else { setSync("error"); pulledFor = key; }
+    else { // без зв’язку нічого не надсилаємо, доки не звіримося з профілем: інакше старіший стан міг би стерти новіший з іншого пристрою
+      setSync("error"); clearTimeout(pullTimer); pullTimer = setTimeout(pull, 15000); }
   }
 
   /* ───── Повідомлення та призначення від учителя ───── */
@@ -2539,7 +2565,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
     h += assignHtml();
     if (home === "zno") { app.innerHTML = h + Z.homeHtml() + reportSection() + "</main>"; applyTf(); return; }
     if (home === "nmt") { app.innerHTML = h + NM.homeHtml() + reportSection() + "</main>"; return; }
-    h += EX.bannerHtml() + PL.todayHtml() + toolsHtml();
+    h += EX.bannerHtml() + PL.todayHtml() + APP.cardHtml() + toolsHtml();
     const ctlT = EX.topics(), curT = T.find(x => x.id === (me() || {}).lastT) || T[0];
     S.forEach(sec => {
       let sub = "", b = "", done = 0;
@@ -3049,6 +3075,8 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
     const k = b.dataset.dr; if (!k) return;
     closeDrawer();
     if (k === "dict") openDict("");
+    else if (k === "install") APP.install();
+    else if (k === "offline") { APP.downloadAll(); toast("Завантажую завдання. Хід видно в меню."); }
     else if (k === "profile") $("#who-change").click();
     else if (k === "stats") { if (NM.inExam()) return; if (ui.view !== "home") { ui.view = "home"; render(); } const o = $(loggedIn() ? "#overall" : "#profilebox"); if (o) o.scrollIntoView({ block: "start", behavior: "smooth" }); }
   });
@@ -3109,13 +3137,14 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
     box.querySelectorAll(".wl section").forEach(sec => { sec.hidden = !sec.querySelector("[data-w]:not([hidden])"); });
     const em = box.querySelector(".wl-empty"); if (em) em.hidden = shown > 0;
   });
+  const APP = window.MGApp({ $, ver: VER, toast: m => toast(m), loggedIn: () => loggedIn(), sheet: (title, html) => { openSheet(title); $("#sheet-search").hidden = true; sheetBody.innerHTML = `<div class="ins-box">${html}</div>`; } });
   NM.bindDrag(app);
   { const run = loggedIn() && NM.activeRun(); if (run) Object.assign(ui, { view: "nmt", ntest: run, nstage: "exam" }); }
   renderProfile();
   if (location.hash === "#show") ui.view = "show";
   window.addEventListener("hashchange", () => { if (location.hash === "#show" && ui.view !== "show") { ui.view = "show"; render(); window.scrollTo(0, 0); } });
   render();
-  initSync();
+  pull();
   SH.start();
 })();
 </script>
