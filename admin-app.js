@@ -19,7 +19,7 @@
 
   let D = null, ZI = null, NI = null, loading = false, loadErr = "";
   let S = [];                       // учні з обчисленою статистикою (з урахуванням фільтра класу)
-  const ui = { cls: "", sorts: {}, q: "", topicSrc: "t", taskSrc: "all", taskTopic: "", taskMin: 3, sel: null, stuTab: "t" };
+  const ui = { tblAll: {}, stuAll: false, stuAtt: false, cls: "", sorts: {}, q: "", topicSrc: "t", taskSrc: "all", taskTopic: "", taskMin: 3, sel: null, stuTab: "t" };
   const compose = { type: "all", classes: new Set(), keys: new Set(), q: "", title: "", text: "", imp: false, busy: false };
   const asg = { id: "", title: "", items: new Set(), type: "class", classes: new Set(), keys: new Set(), q: "", due: "", note: "", iq: "", busy: false, open: false };
   const znoCache = {}, nmtCache = {}, taskCache = {}, AV = {};
@@ -234,13 +234,14 @@
     if (so) { const c = cols.find(x => x.k === so.k); if (c) rows = rows.slice().sort((a, b) => { const x = c.v(a), y = c.v(b); if (x == null || y == null) return (x == null) - (y == null); /* порожні — завжди внизу */ return so.d * (typeof x === "string" ? x.localeCompare(y, "uk") : x - y); }); }
     let h = `<div class="tbl-wrap"><table class="t" data-tbl="${id}"><thead><tr>${cols.map(c => `<th ${c.v ? `data-sort="${c.k}"` : ""} class="${so && so.k === c.k ? (so.d > 0 ? "asc" : "desc") : ""} ${c.num ? "num" : ""}">${c.t}</th>`).join("")}</tr></thead><tbody>`;
     if (!rows.length) h += `<tr><td colspan="${cols.length}" class="empty">${opt.empty || "Немає даних."}</td></tr>`;
-    rows.slice(0, opt.limit || 1000).forEach((r, i) => { h += `<tr ${opt.link ? `class="click" data-href="${esc(opt.link(r))}"` : ""}>${cols.map(c => `<td class="${c.num ? "num" : ""} ${c.wrap ? "wrapcell" : ""}">${c.h ? c.h(r, i) : esc(c.v(r))}</td>`).join("")}</tr>`; });
-    return h + "</tbody></table></div>";
+    const lim = ui.tblAll[id] ? 1e9 : opt.limit || 1000;
+    rows.slice(0, lim).forEach((r, i) => { h += `<tr ${opt.link ? `class="click" data-href="${esc(opt.link(r))}"` : ""}>${cols.map(c => `<td class="${c.num ? "num" : ""} ${c.wrap ? "wrapcell" : ""}">${c.h ? c.h(r, i) : esc(c.v(r))}</td>`).join("")}</tr>`; });
+    return h + "</tbody></table></div>" + (rows.length > lim ? `<div><button class="btn sm" data-tblall="${id}">Показати всі: ${rows.length}</button></div>` : "");
   }
 
   function chartDays(days, n, opts) {
     opts = opts || {};
-    const W = 720, H = 220, pad = 40, list = [];
+    const wide = window.innerWidth > 900, W = wide ? 1080 : 720, H = wide ? 170 : 240, pad = 40, list = [];
     for (let i = n - 1; i >= 0; i--) { const k = dayKey(D.now - i * DAY); list.push({ k, v: days[k] || 0, v2: opts.second ? opts.second[k] || 0 : 0 }); }
     const max = Math.max(1, ...list.map(x => x.v)), bw = (W - pad) / n;
     let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.label || "Активність по днях")}">`;
@@ -328,14 +329,19 @@
 
   /* ───── Маршрути й шапка ───── */
   const route = () => (location.hash.slice(1) || "overview").split("/").map(decodeURIComponent);
-  const NAV = [["overview", "Огляд"], ["live", "Урок наживо"], ["students", "Учні"], ["topics", "Теми"], ["tasks", "Аналіз завдань"], ["rules", "Правила"], ["classes", "Класи"], ["tests", "Моніторингові роботи"], ["messages", "Повідомлення"], ["assign", "Призначення"], ["settings", "Налаштування"]];
+  /* Сім розділів замість одинадцяти вкладок; споріднені сторінки — другим рядком. */
+  const NAV = [["overview", "Огляд"], ["live", "Урок наживо"], ["students", "Учні й класи", [["students", "Учні"], ["classes", "Класи"]]],
+    ["topics", "Теми й завдання", [["topics", "Теми"], ["tasks", "Аналіз завдань"], ["rules", "Правила"]]],
+    ["assign", "Роботи для учнів", [["assign", "Призначення"], ["tests", "Моніторингові роботи"]]], ["messages", "Повідомлення"], ["settings", "Налаштування"]];
   function shell(body) {
     const r = route()[0], unread = D ? D.replies.filter(x => !x.seen).length : 0, bugs = D ? TK.openBugs().length : 0;
     const cur = { student: "students", topic: "topics", test: "tests" }[r] || r;
+    const bugB = `<span class="badge" title="Повідомлення про помилки в завданнях">${bugs}</span>`, grp = NAV.find(x => x[2] && x[2].some(y => y[0] === cur));
+    const subnav = grp ? `<nav class="seg subnav" aria-label="${grp[1]}">${grp[2].map(([k, l]) => `<a href="#${k}" class="${k === cur ? "on" : ""}"${k === cur ? ' aria-current="page"' : ""}>${l}${k === "tasks" && bugs ? bugB : ""}</a>`).join("")}</nav>` : "";
     return `<header class="top"><div class="wrap"><div class="top-row"><a class="logo wordmark" href="#overview" aria-label="Дослівно — до огляду">Досл<span class="wm-st">і</span>вно</a><h1>Адмін-панель</h1><span class="spacer"></span>${window.MGTheme ? MGTheme.btn() : ""}
       <button class="btn sm" data-act="refresh" title="Оновити дані" ${loading ? "disabled" : ""}>↻<span class="small"> ${loading ? "Оновлюю…" : "Оновити"}</span></button></div>
-      <nav class="nav" aria-label="Розділи">${NAV.map(([k, l]) => `<a href="#${k}" class="${cur === k ? "on" : ""}">${l}${k === "messages" && unread ? `<span class="badge">${unread}</span>` : k === "tasks" && bugs ? `<span class="badge" title="Повідомлення про помилки в завданнях">${bugs}</span>` : ""}</a>`).join("")}<a href="./#show" target="_blank" rel="noopener" title="Показ теми й завдань на уроці, пауза для учнів">Показ на уроці ↗</a></nav>
-      ${D ? `<div class="filters"><label class="row small"><span class="muted">Клас:</span><select class="input" id="clsf"><option value="">усі класи</option>${classes().map(c => `<option ${ui.cls === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></label>
+      <nav class="nav" aria-label="Розділи">${NAV.map(([k, l, subs]) => { const on = k === cur || !!(subs && subs.some(x => x[0] === cur)); return `<a href="#${k}" class="${on ? "on" : ""}"${on ? ' aria-current="true"' : ""}>${l}${k === "messages" && unread ? `<span class="badge">${unread}</span>` : k === "topics" && bugs ? bugB : ""}</a>`; }).join("")}<a href="./#show" target="_blank" rel="noopener" title="Показ теми й завдань на уроці, пауза для учнів">Показ на уроці ↗</a></nav>
+      ${D ? `<div class="filters">${subnav}<label class="row small"><span class="muted">Клас:</span><select class="input" id="clsf"><option value="">усі класи</option>${classes().map(c => `<option ${ui.cls === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></label>
       <span class="hint">${loading ? '<span class="upd">Оновлюю…</span> дані від ' + fmtDT(D.now) : (D.partial ? "Журнал ще рахується · " : "Оновлено ") + fmtDT(D.now)} · учнів: ${S.length}</span></div>` : ""}</div></header><main class="wrap">${body}</main>`;
   }
 
@@ -349,7 +355,10 @@
     const y = window.scrollY, rp = r === "report" ? AR.page(a1) : r === "reports" ? AR.classPage(a1) : null;
     const who = r === "report" && all().find(x => x.key === a1);
     document.title = who ? "Звіт. " + who.name + ", " + who.cls : r === "reports" ? "Звіти, клас " + a1 : docTitle; // назва файлу під час збереження в PDF
+    const oldNav = root.querySelector(".nav"), nx = oldNav ? oldNav.scrollLeft : 0;
     root.innerHTML = rp || shell(V());
+    { const nv = root.querySelector(".nav"), on = nv && nv.querySelector(".on"); // активну вкладку завжди видно на телефоні
+      if (on) { nv.scrollLeft = nx; const l = on.offsetLeft - nv.offsetLeft; if (l < nv.scrollLeft || l + on.offsetWidth > nv.scrollLeft + nv.clientWidth) nv.scrollLeft = Math.max(0, l - 24); } }
     const avBox = document.getElementById("av-box");
     if (avBox) { const k = avBox.dataset.key; (AV[k] || (AV[k] = MGAnswers(src => api({ action: "admin_answers", key: k, src })))).mount(avBox); }
     if (render.keepScroll) window.scrollTo(0, y);
@@ -361,53 +370,58 @@
     const tot = S.reduce((o, s) => { o.a += s.tr.a; o.c += s.tr.c; o.za += s.zn.a; o.zc += s.zn.c; o.m += s.act.mins || 0; if (s.fx) { o.fd += s.fx.done || 0; o.ft += (s.fx.done || 0) + (s.fx.open || 0); } if (s.nm.best) { o.nb += s.nm.best; o.nn++; } return o; }, { a: 0, c: 0, za: 0, zc: 0, m: 0, fd: 0, ft: 0, nb: 0, nn: 0 });
     const active = S.filter(s => s.seen >= D.now - 7 * DAY).length;
     const days = {}; S.forEach(s => { for (const k in s.act.days) days[k] = (days[k] || 0) + s.act.days[k]; });
-    let h = `<div class="stack"><div class="kpis">
-      ${kpi(S.length, "учнів" + (ui.cls ? " у класі " + esc(ui.cls) : ""), "активні за 7 днів: " + active)}
-      ${kpi(tot.a + tot.za, "відповідей", "тренажер " + tot.a + " · ЗНО " + tot.za)}
-      ${kpi(pctTxt(tot.a ? tot.c / tot.a : null), "точність у тренажері", tot.c + " правильних")}
-      ${kpi(pctTxt(tot.za ? tot.zc / tot.za : null), "точність у ЗНО", tot.za + " завдань")}
-      ${kpi(tot.nn ? Math.round(tot.nb / tot.nn) : "—", "середній найкращий бал НМТ", tot.nn + " учнів проходили")}
-      ${kpi(tot.ft ? tot.fd + " / " + tot.ft : "—", "виправлено помилок", tot.ft ? pctTxt(tot.fd / tot.ft) : "")}
-      ${kpi(hours(tot.m), "час у тренажері", "орієнтовно, за журналом")}
-      ${(() => { const l = S.filter(x => x.fo); if (!l.length) return ""; const fs = l.reduce((a, x) => a + x.fo.focus, 0) / l.length, ds = S.filter(distracted).length; return kpi(pctTxt(fs), "середня зосередженість", ds ? `<a href="#students">часто відволікаються: ${ds}</a>` : "часу на сторінці під час завдань"); })()}
-      ${kpi(D.replies.filter(x => !x.seen).length, "нових відповідей учнів", `<a href="#messages">відкрити</a>`)}
+    const fl = S.filter(x => x.fo), foc = fl.length ? fl.reduce((x, y) => x + y.fo.focus, 0) / fl.length : null, nrep = D.replies.filter(x => !x.seen).length;
+    let h = `<div class="stack"><div class="kpis main-kpis">
+      ${kpi(active + " з " + S.length, "активні за 7 днів" + (ui.cls ? ", клас " + esc(ui.cls) : ""))}
+      ${kpi(pctTxt(tot.a ? tot.c / tot.a : null), "точність у тренажері")}
+      ${kpi(pctTxt(tot.za ? tot.zc / tot.za : null), "точність у ЗНО")}
+      ${kpi(tot.nn ? Math.round(tot.nb / tot.nn) : "—", "середній найкращий бал НМТ")}
     </div>
-    <div class="card"><h3>Активність за 30 днів</h3>${chartDays(days, 30, { label: "Відповіді учнів по днях" })}<div class="legend"><span><i style="background:color-mix(in srgb, var(--violet) 55%, transparent)"></i>відповіді в тренажері й ЗНО</span></div></div>
-    ${AP.dynamicsCard(S, "Цей тиждень порівняно з минулим")}${AP.suggestionsHtml(3)}${AP.topRulesHtml(5)}`;
+    <div class="row quick"><a class="btn primary" href="#assign">Призначити роботу</a><a class="btn" href="#messages">${nrep ? "Відповіді учнів: " + nrep : "Написати учням"}</a><a class="btn" href="#live">Урок наживо</a></div>`;
     const ts = topicStats(S).filter(x => x.a >= 20).sort((a, b) => a.acc - b.acc).slice(0, 6);
     const need = S.filter(s => s.seen < D.now - 7 * DAY).sort((a, b) => a.seen - b.seen);
     const weak = S.filter(s => s.tr.a >= 30 && s.tr.acc < .6).sort((a, b) => a.tr.acc - b.tr.acc);
     const topW = S.slice().sort((a, b) => b.week - a.week).filter(s => s.week).slice(0, 6);
+    const chip = (s, txt, red) => `<a class="tag ${red ? "red" : ""}" href="#student/${encodeURIComponent(s.key)}">${esc(s.name)} · ${txt}</a>`;
+    const att = (title, l, f, red) => l.length ? `<div class="att"><h4>${title}: ${l.length}</h4><div class="chips">${l.slice(0, 12).map(s => chip(s, f(s), red)).join("")}${l.length > 12 ? `<a class="tag violet" href="#students" data-att="1">ще ${l.length - 12}</a>` : ""}</div></div>` : "";
+    const attn = att("Не заходили понад 7 днів", need, s => esc(s.cls) + " · " + ago(s.seen)) + att("Точність нижча за 60 %", weak, s => pctTxt(s.tr.acc), true)
+      + att("Часто виходять зі сторінки під час завдань", S.filter(distracted).sort((a, b) => b.fo.exShare - a.fo.exShare), s => "у " + pctTxt(s.fo.exShare) + " відповідей", true)
+      + att("Відповідають швидше ніж за 3 с", S.filter(guessing).sort((a, b) => b.fo.fastShare - a.fo.fastShare), s => pctTxt(s.fo.fastShare) + " відповідей", true) + overdueHtml();
+    h += `<div class="card"><h3>Потребують уваги</h3>${attn ? `<div class="atts">${attn}</div>` : '<p class="empty">Усе гаразд: немає ні неактивних учнів, ні прострочених робіт.</p>'}</div>`;
     h += `<div class="grid2">
       <div class="card"><h3>Найскладніші теми тренажера</h3>${ts.length ? table("ov-t", [
-        { k: "t", t: "Тема", h: r => `<a href="#topic/t:${r.id}">${esc(r.t.title)}</a>` },
+        { k: "t", t: "Тема", wrap: 1, h: r => `<a href="#topic/t:${r.id}">${esc(r.t.title)}</a>` },
         { k: "acc", t: "Точність", h: r => cellBar(r.acc) },
         { k: "s", t: "Учнів", num: 1, h: r => r.started }], ts) : '<p class="empty">Ще замало відповідей (потрібно від 20 на тему).</p>'}</div>
       <div class="card"><h3>Найскладніші завдання</h3>${hardList(8, true)}<div><a class="btn sm" href="#tasks">Усі складні завдання →</a></div></div>
-      <div class="card"><h3>Потребують уваги</h3>
-        <h4>Не заходили понад 7 днів (${need.length})</h4>${need.length ? `<div class="chips">${need.slice(0, 20).map(s => `<a class="tag" href="#student/${encodeURIComponent(s.key)}">${esc(s.name)} · ${esc(s.cls)} · ${ago(s.seen)}</a>`).join("")}</div>` : '<p class="empty">Усі активні.</p>'}
-        <h4>Низька точність (нижче 60 %)</h4>${weak.length ? `<div class="chips">${weak.slice(0, 20).map(s => `<a class="tag red" href="#student/${encodeURIComponent(s.key)}">${esc(s.name)} · ${pctTxt(s.tr.acc)}</a>`).join("")}</div>` : '<p class="empty">Немає.</p>'}
-        <h4>Часто відволікаються під час завдань</h4>${(() => { const l = S.filter(distracted).sort((a, b) => b.fo.exShare - a.fo.exShare); return l.length ? `<div class="chips">${l.slice(0, 20).map(s => `<a class="tag red" href="#student/${encodeURIComponent(s.key)}">${esc(s.name)} · виходи у ${pctTxt(s.fo.exShare)} відповідей</a>`).join("")}</div>` : '<p class="empty">Немає.</p>'; })()}
-        <h4>Відповідають надто швидко (менше 3 с)</h4>${(() => { const l = S.filter(guessing).sort((a, b) => b.fo.fastShare - a.fo.fastShare); return l.length ? `<div class="chips">${l.slice(0, 20).map(s => `<a class="tag red" href="#student/${encodeURIComponent(s.key)}">${esc(s.name)} · ${pctTxt(s.fo.fastShare)} відповідей</a>`).join("")}</div>` : '<p class="empty">Немає.</p>'; })()}
-        ${overdueHtml()}</div>
       <div class="card"><h3>Найактивніші за 7 днів</h3>${topW.length ? table("ov-a", [
         { k: "n", t: "Учень", h: r => nameLink(r) + ` <span class="muted">${esc(r.cls)}</span>` },
         { k: "w", t: "Відповідей", num: 1, h: r => r.week }], topW) : '<p class="empty">Цього тижня ще ніхто не працював.</p>'}</div>
     </div>`;
+    h += `<div class="card"><h3>Активність за 30 днів</h3>${chartDays(days, 30, { label: "Відповіді учнів по днях" })}<p class="hint" style="margin:0">Відповіді в тренажері й ЗНО по днях.</p></div>
+    ${AP.dynamicsCard(S, "Цей тиждень порівняно з минулим")}${AP.suggestionsHtml(3)}${AP.topRulesHtml(5)}`;
     if (!ui.cls && classes().length > 1) h += `<div class="card"><h3>Класи</h3>${classTable()}</div>`;
+    h += `<details class="more card"><summary>Більше показників</summary><div class="kpis">
+      ${kpi(tot.a + tot.za, "відповідей", "тренажер " + tot.a + " · ЗНО " + tot.za)}
+      ${kpi(tot.ft ? tot.fd + " / " + tot.ft : "—", "виправлено помилок", tot.ft ? pctTxt(tot.fd / tot.ft) : "")}
+      ${kpi(hours(tot.m), "час у тренажері", "орієнтовно, за журналом")}
+      ${foc == null ? "" : kpi(pctTxt(foc), "середня зосередженість", "часу на сторінці під час завдань")}</div></details>`;
     return h + "</div>";
   }
   function overdueHtml() {
     const list = D.assign.filter(a => a.due && a.due < D.now).map(a => ({ a, st: assignStats(a) })).filter(x => x.st.avg < 1);
     if (!list.length) return "";
-    return `<h4>Прострочені призначення</h4><div class="chips">${list.map(x => `<a class="tag red" href="#assign">${esc(x.a.title)} · виконано ${pctTxt(x.st.avg)}</a>`).join("")}</div>`;
+    return `<div class="att"><h4>Прострочені призначення: ${list.length}</h4><div class="chips">${list.map(x => `<a class="tag red" href="#assign">${esc(x.a.title)} · виконано ${pctTxt(x.st.avg)}</a>`).join("")}</div></div>`;
   }
 
   /* ───── Учні ───── */
+  const needsAtt = s => s.seen < D.now - 7 * DAY || (s.tr.a >= 30 && s.tr.acc < .6) || distracted(s) || guessing(s);
+  const STU_MAIN = ["name", "cls", "seen", "week", "prog", "acc", "nmt", "foc", "rep"];
   function students() {
-    const q = ui.q.toLowerCase(), rows = S.filter(s => !q || (s.name + " " + s.cls).toLowerCase().includes(q));
+    const q = ui.q.toLowerCase(), rows = S.filter(s => (!ui.stuAtt || needsAtt(s)) && (!q || (s.name + " " + s.cls).toLowerCase().includes(q)));
     return `<div class="stack"><div class="row"><input class="input" style="flex:1 1 240px" id="sq" placeholder="Пошук за ім’ям або класом" value="${esc(ui.q)}">
-      <button class="btn sm" data-act="csv-students">⬇ CSV</button></div>
+      <div class="seg" role="group" aria-label="Кого показати"><button data-stuatt="" class="${ui.stuAtt ? "" : "on"}">Усі ${S.length}</button><button data-stuatt="1" class="${ui.stuAtt ? "on" : ""}">Потребують уваги ${S.filter(needsAtt).length}</button></div>
+      <button class="btn sm" data-act="stu-cols" aria-pressed="${!!ui.stuAll}">${ui.stuAll ? "Лише основне" : "Усі показники"}</button><button class="btn sm" data-act="csv-students">⬇ CSV</button></div>
       ${table("students", [
         { k: "name", t: "Учень", v: r => r.name, h: r => nameLink(r) },
         { k: "cls", t: "Клас", v: r => r.cls },
@@ -425,7 +439,7 @@
         { k: "avg", t: "Сер. час на завдання", v: r => r.fo ? r.fo.avgSec : null, num: 1, h: r => r.fo ? `<span class="${guessing(r) ? "err" : ""}">${secTxt(r.fo.avgSec)}</span>` : "—" },
         { k: "week", t: "За 7 днів", v: r => r.week, num: 1, h: r => r.week },
         { k: "mins", t: "Час", v: r => r.act.mins || 0, num: 1, h: r => hours(r.act.mins || 0) }
-      ], rows, { sort: { k: "name", d: 1 }, link: r => "#student/" + encodeURIComponent(r.key), empty: "Учнів ще немає." })}</div>`;
+      ].filter(c => ui.stuAll || STU_MAIN.includes(c.k)).sort((a, b) => ui.stuAll ? 0 : STU_MAIN.indexOf(a.k) - STU_MAIN.indexOf(b.k)), rows, { sort: { k: "name", d: 1 }, link: r => "#student/" + encodeURIComponent(r.key), empty: S.length ? "Нікого не знайдено." : "Учнів ще немає." })}</div>`;
   }
 
   function studentPage(key) {
@@ -830,13 +844,17 @@
     if (tr && !e.target.closest("a, button")) { location.hash = tr.dataset.href.slice(1); return; }
     const th = e.target.closest("th[data-sort]");
     if (th) { const id = th.closest("table").dataset.tbl, k = th.dataset.sort, cur = ui.sorts[id]; ui.sorts[id] = { k, d: cur && cur.k === k ? -cur.d : 1 }; render.keepScroll = true; render(); return; }
-    const b = e.target.closest("button, a[data-pickcls]"); if (!b) return;
+    const b = e.target.closest("button, a[data-pickcls], a[data-att]"); if (!b) return;
     const d = b.dataset;
     if (await AR.onClick(b) || await TK.onClick(b) || await AP.onClick(b)) return;
+    if (d.att) { ui.stuAtt = true; return; }
     if (d.pickcls) { ui.cls = d.pickcls; derive(); return; }
     if (d.act === "refresh") { refresh(); return; }
     if (d.act === "logout") { logout(); return; }
     if (d.act === "print") { window.print(); return; }
+    if (d.stuatt !== undefined) { ui.stuAtt = !!d.stuatt; render.keepScroll = true; render(); return; }
+    if (d.act === "stu-cols") { ui.stuAll = !ui.stuAll; render.keepScroll = true; render(); return; }
+    if (d.tblall) { ui.tblAll[d.tblall] = true; render.keepScroll = true; render(); return; }
     if (CSV[d.act]) { CSV[d.act](); return; }
     if (d.stab) { ui.stuTab = d.stab; render.keepScroll = true; render(); return; }
     if (d.tsrc) { ui.topicSrc = d.tsrc; render(); return; }

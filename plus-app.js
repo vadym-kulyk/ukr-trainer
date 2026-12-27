@@ -229,11 +229,11 @@
           cells += `<i class="l${lv}"${out ? "" : ` title="${new Date(t).toLocaleDateString("uk-UA")}: ${n}"`}></i>`;
         }
       }
-      return `<div class="heat-wrap"><div class="heat-scroll"><div class="heat-grid" style="--w:${weeks}">
+      return `<details class="heat-box" data-ds="heat"><summary>Календар занять, днів із 1 жовтня: ${act}</summary><div class="heat-wrap"><div class="heat-scroll"><div class="heat-grid" style="--w:${weeks}">
           <div class="heat-m" aria-hidden="true"><span></span>${months}</div>
           <div class="heat-d" aria-hidden="true"><span>пн</span><span></span><span>ср</span><span></span><span>пт</span><span></span><span>нд</span></div>
           <div class="heatmap" role="img" aria-label="Календар занять з 1 жовтня: днів із заняттями ${act}">${cells}</div></div></div>
-        <div class="heat-foot"><span class="hint">Днів із заняттями з 1 жовтня: <b>${act}</b></span><span class="heat-key" aria-hidden="true">менше <i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i> більше</span></div></div>`;
+        <div class="heat-foot"><span></span><span class="heat-key" aria-hidden="true">менше <i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i> більше</span></div></div></details>`;
     }
 
     /* ── Сторінки ── */

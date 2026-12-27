@@ -103,18 +103,20 @@
         <span>Правильно: <b class="mono">${o.ok}</b> · <b class="mono">${o.total ? (o.ok / o.total * 100).toFixed(1) : "0.0"}%</b></span></div>
         <div class="bar" aria-hidden="true"><b style="width:${o.total ? o.done / o.total * 100 : 0}%"></b><i style="width:${o.total ? o.ok / o.total * 100 : 0}%"></i></div>
         <p class="hint" style="margin:0">Справжні завдання ЗНО з поясненнями. У кожній темі максимум 100 %: усі завдання теми правильно.</p><p class="hint" style="margin:0">Завдання: Український центр оцінювання якості освіти, <a href="https://testportal.gov.ua/" target="_blank" rel="noopener">testportal.gov.ua</a></p></section>`;
+      h += host.toolsHtml();
       index.sections.forEach(sec => {
         const list = index.topics.filter(t => t.sec === sec.id);
         if (!list.length) return;
-        h += `<section class="section"><div class="section-h"><span class="mono">${esc(sec.id)}</span><h2>${esc(sec.title)}</h2></div><div class="cards">`;
+        let b = "", done = 0, all = 0;
         list.forEach(t => {
-          const st = topicStat(t), aw = t.n ? st.a / t.n * 100 : 0;
-          h += `<article class="card"><h3>${esc(t.title)}</h3>
+          const st = topicStat(t), aw = t.n ? st.a / t.n * 100 : 0; done += st.a; all += t.n;
+          b += `<article class="card" data-st="${host.cardState(st.a, t.n)}"><h3>${esc(t.title)}</h3>
             <div class="bar" aria-hidden="true"><b style="width:${aw}%"></b><i style="width:${st.pct}%"></i></div>
             <div class="meta"><span>Виконано <b class="mono">${st.a}</b>/${t.n}</span><span>Результат <b class="mono">${st.pct}%</b> ${st.pct === 100 ? '<span class="badge100">100%</span>' : ""}</span></div>
             <div class="acts"><button class="btn small" data-zopen="${t.id}" data-tab="theory">Теорія</button><button class="btn small primary" data-zopen="${t.id}" data-tab="tasks">${st.a ? (st.a === t.n ? "Переглянути" : "Продовжити") : "Почати"}</button></div></article>`;
         });
-        h += "</div></section>";
+        const cur = index.topics.find(t => t.id === (host.me() || {}).lastZ) || index.topics[0];
+        h += host.secOpen("z" + sec.id, `<span class="mono">${esc(sec.id)}</span><h2>${esc(sec.title)}</h2><span class="sec-p">${done ? `<b>${Math.floor(done / all * 100)}%</b>` : `тем: ${list.length}`}</span>`, `<div class="cards">${b}</div>`, cur && cur.sec === sec.id);
       });
       return h;
     }

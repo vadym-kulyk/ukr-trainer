@@ -35,7 +35,7 @@
     function dynamicsCard(list, title) {
       const dn = mergeDn(list), w0 = weekSum(dn, 0), w1 = weekSum(dn, 1);
       const weeks = []; for (let i = 7; i >= 0; i--) weeks.push(Object.assign({ i, st: weekStart(D().now) - i * 7 * DAY }, weekSum(dn, i)));
-      const W = 720, H = 180, pad = 34, bw = (W - pad) / weeks.length, maxN = Math.max(1, ...weeks.map(w => w.n));
+      const wide = window.innerWidth > 900, W = wide ? 1080 : 720, H = 180, pad = 34, bw = (W - pad) / weeks.length, maxN = Math.max(1, ...weeks.map(w => w.n));
       let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Відповіді й точність по тижнях">`;
       weeks.forEach((w, k) => {
         const x = pad + k * bw, hh = (H - 46) * w.n / maxN;
@@ -114,7 +114,7 @@
           { k: "t", t: "Тема", v: r => r.t.title, h: r => `<a href="#topic/t:${r.t.id}">${esc(r.t.title)}</a>` },
           { k: "r", t: "Правило", v: r => r.rule, wrap: 1, h: r => esc(r.rule) + (r.cat ? ` <span class="tag violet">${esc(r.cat)}</span>` : "") + (r.ex.size ? `<div class="hint">приклади: ${[...r.ex].map(esc).join(", ")}</div>` : "") },
           { k: "a", t: "Відповідей", num: 1, v: r => Math.round(r.a), h: r => Math.round(r.a) },
-          { k: "e", t: "Помилок", v: r => r.e, h: r => h.cellBar(1 - r.e, h.pctTxt(r.e)) }], list, { sort: { k: "e", d: -1 }, empty: "Ще замало відповідей." })}
+          { k: "e", t: "Помилок", v: r => r.e, h: r => h.cellBar(1 - r.e, h.pctTxt(r.e)) }], list, { sort: { k: "e", d: -1 }, limit: 25, empty: "Ще замало відповідей." })}
         <p class="hint">Теми без поділу на правила (наголос, звуки, лексика) показано в розділі «Аналіз завдань».</p></div>`;
     }
     function topRulesHtml(n) {

@@ -269,28 +269,52 @@ h1, h2, h3, h4 { font-weight: 700; letter-spacing: -0.018em; }
 .live { border-radius: var(--r-sm); }
 .toast { border-radius: var(--r-sm); }
 a.wordmark { text-decoration: none; }
+/* ── Зручність ── */
+.card { align-content: start; } .grid2 { align-items: start; } p.empty { margin: 0; padding: 4px 0; }
+.subnav a { padding: 6px 12px; border-radius: 6px; font-weight: 600; font-size: 14px; text-decoration: none; color: var(--muted); white-space: nowrap; }
+.subnav a:hover { color: var(--text); }
+.subnav a.on { background: var(--bg); color: var(--text); box-shadow: 0 0 0 1px var(--line); }
+.main-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.kpi { align-content: start; }
+.main-kpis .kpi b { font-size: 28px; }
+.atts { display: grid; gap: 14px 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
+.att { display: grid; gap: 8px; align-content: start; min-width: 0; }
+a.tag { padding: 5px 10px; font-size: 13px; text-decoration: none; color: inherit; } a.tag.red { color: var(--wrong); } a.tag.violet { color: var(--violet-ink); }
+a.tag:hover { text-decoration: underline; }
+.t[data-tbl="students"] th:first-child, .t[data-tbl="students"] td:first-child { position: sticky; left: 0; z-index: 1; background: var(--bg); box-shadow: 1px 0 0 var(--line); }
+.t[data-tbl="students"] th:first-child { z-index: 2; background: var(--surface-2); }
+.t[data-tbl="students"] tr.click:hover td:first-child { background: var(--surface); }
+@media (min-width: 901px) { .chart text { font-size: 13px; } }
+@media (max-width: 700px) {
+  .main-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .subnav { width: 100%; flex-wrap: nowrap; overflow-x: auto; } .subnav a { flex: 1 0 auto; text-align: center; }
+  .quick .btn { flex: 1 1 auto; }
+  .t[data-tbl="ov-t"] td.wrapcell { min-width: 130px; } .t[data-tbl="ov-t"] .cellbar { min-width: 90px; } .t[data-tbl="ov-t"] .pbar { min-width: 30px; }
+  .top .wrap { gap: 6px; padding-block: 8px 6px; }
+  .filters .hint { font-size: 12px; }
+}
 </style>
 </head>
 <body>
 <div id="root"><div class="loading">Завантаження…</div></div>
 <div class="toast" id="toast" hidden></div>
 <script src="config.js"></script>
-<script src="data.js?v=78"></script>
-<script src="data-extra.js?v=78"></script>
-<script src="data-morph.js?v=78"></script>
-<script src="data-adj.js?v=78"></script>
-<script src="data-num.js?v=78"></script>
-<script src="data-pron.js?v=78"></script>
-<script src="data-syntax.js?v=78"></script>
-<script src="data-synt2.js?v=78"></script>
-<script src="data-more.js?v=78"></script>
-<script src="data-x.js?v=78"></script>
-<script src="engine.js?v=78"></script>
-<script src="admin-plus.js?v=78"></script>
-<script src="admin-tasks.js?v=78"></script>
-<script src="answers-view.js?v=78"></script>
-<script src="report-view.js?v=78"></script>
-<script src="admin-report.js?v=78"></script>
-<script src="admin-app.js?v=78"></script>
+<script src="data.js?v=79"></script>
+<script src="data-extra.js?v=79"></script>
+<script src="data-morph.js?v=79"></script>
+<script src="data-adj.js?v=79"></script>
+<script src="data-num.js?v=79"></script>
+<script src="data-pron.js?v=79"></script>
+<script src="data-syntax.js?v=79"></script>
+<script src="data-synt2.js?v=79"></script>
+<script src="data-more.js?v=79"></script>
+<script src="data-x.js?v=79"></script>
+<script src="engine.js?v=79"></script>
+<script src="admin-plus.js?v=79"></script>
+<script src="admin-tasks.js?v=79"></script>
+<script src="answers-view.js?v=79"></script>
+<script src="report-view.js?v=79"></script>
+<script src="admin-report.js?v=79"></script>
+<script src="admin-app.js?v=79"></script>
 </body>
 </html>
