@@ -81,3 +81,20 @@ async function font(q) {
   const c = await caches.open(FONTS), old = await c.match(q.url); if (old) return old;
   const r = await fetch(q); if (r.ok) c.put(q.url, r.clone()).catch(() => {}); return r;
 }
+
+/* Нагадування на Android: телефон сам вирішує, коли розбудити цей код. Показуємо не частіше ніж раз на день, з 9 до 21 години й лише якщо сьогодні ще не займалися. */
+const dayNum = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); };
+async function remind() {
+  const c = await caches.open("dl-state"), r = await c.match(ROOT + "__state"); if (!r) return;
+  const st = await r.json(), d0 = dayNum(), h = new Date().getHours();
+  const shown = await c.match(ROOT + "__shown"), last = shown ? +(await shown.text()) : 0;
+  if (h < 9 || h >= 21 || st.last === d0 || last === d0) return;
+  const n = Object.keys(st.rep || {}).reduce((a, k) => a + (+k <= d0 ? st.rep[k] : 0), 0);
+  await c.put(ROOT + "__shown", new Response(String(d0)));
+  await self.registration.showNotification("Час для української", { body: n ? "Помилок на повторення: " + n + "." : "Щоденна розминка: 10 завдань.", icon: "icons/icon-192.png", tag: "dl-remind", lang: "uk" });
+}
+self.addEventListener("periodicsync", e => { if (e.tag === "dl-remind") e.waitUntil(remind()); });
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(l => { const w = l.find(x => x.url.startsWith(ROOT)); return w ? w.focus() : self.clients.openWindow(ROOT); }));
+});

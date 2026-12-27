@@ -44,11 +44,39 @@
     }
     const SRC = { t: "Тренажер", z: "Завдання ЗНО", n: "Симуляція НМТ" };
 
+    /* ── Повторення виправлених помилок: через 1, 3 і 7 днів ──
+       s.plus.rv = { ключ помилки: [скільки повторень пройдено 0–3, день наступного] }. Доки запису немає, перше повторення — наступного дня після виправлення.
+       Невдале повторення починає відлік знову; сама помилка лишається виправленою, тож результати й звіти не змінюються. */
+    const GAPS = [1, 3, 7], RV_MAX = 700; // межа, щоб дані учня вміщалися в клітинку таблиці
+    const dnum = t => { const d = new Date(t); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); };
+    function rvStore() { const s = host.me(); if (!s) return {}; s.plus = s.plus || {}; return s.plus.rv || (s.plus.rv = {}); }
+    function rvOf(key) { const r = rvStore()[key], d = (fixStore() || {})[key]; return r ? { n: r[0], day: r[1] } : { n: 0, day: dnum((d && d.d) || Date.now()) + 1 }; }
+    function repeats() {
+      const rv = rvStore(), full = Object.keys(rv).length >= RV_MAX;
+      return all().filter(m => isDone(m.key) && (!full || rv[m.key])).map(m => Object.assign({ m }, rvOf(m.key)));
+    }
+    const repDue = () => { const d0 = dnum(Date.now()); return repeats().filter(x => x.n < GAPS.length && x.day <= d0); };
+    /* Для нагадувань: { день: скільки помилок повторити }. */
+    function repDays() { const o = {}; repeats().forEach(x => { if (x.n < GAPS.length) o[x.day] = (o[x.day] || 0) + 1; }); return o; }
+    function repHtml() {
+      const r = repeats(); if (!r.length) return "";
+      const d0 = dnum(Date.now()), due = r.filter(x => x.n < GAPS.length && x.day <= d0).length, firm = r.filter(x => x.n >= GAPS.length).length;
+      const next = r.filter(x => x.n < GAPS.length && x.day > d0).map(x => x.day).sort((a, b) => a - b)[0];
+      const when = next === undefined ? "" : next === d0 + 1 ? "Наступне повторення завтра." : "Наступне повторення " + new Date(next * 86400000).toLocaleDateString("uk-UA", { day: "numeric", month: "long", timeZone: "UTC" }) + ".";
+      return `<section class="fx-sum"><div class="overall-top"><span>На повторення сьогодні: <b class="mono">${due}</b></span><span>Закріплено: <b class="mono">${firm}</b> з ${r.length}</span></div>
+        <p class="hint" style="margin:0">Виправлена помилка повертається через 1, 3 і 7 днів, щоб правило запам’яталося надовго.${due ? "" : " " + when}</p>
+        ${due ? `<div><button class="btn primary" data-fixstart="rep">Повторити (${Math.min(LIMIT, due)})</button></div>` : ""}</section>`;
+    }
+
     /* Кроки ланцюжка для помилки. null — дані ще завантажуються. */
     function stepsOf(m) {
       const f = fstate(m.key), seed = m.key + ":" + (f.t || 0);
       if (m.src === "t") {
         const topic = host.T.find(x => x.id === m.topic), task = host.tasksOf(m.topic)[m.n];
+        if (sess && sess.rep) {
+          const sd = m.key + ":rv" + dnum(sess.at), sim = host.E.similar(topic, task, m.resp, sd, 1)[0];
+          return { orig: task, steps: [sim ? { kind: "sim", task: sim } : { kind: "same", task: host.E.reshuffle(task, sd) }] };
+        }
         const steps = [{ kind: "same", task: host.E.reshuffle(task, seed) }]
           .concat(host.E.similar(topic, task, m.resp, seed, 2).map(t => ({ kind: "sim", task: t })));
         return { orig: task, steps };
@@ -75,11 +103,13 @@
         <div class="bar" aria-hidden="true"><b style="width:100%"></b><i style="width:${list.length ? done / list.length * 100 : 0}%"></i></div>`;
       if (open.length) h += `<div><button class="btn primary" data-fixstart="all">Почати роботу над помилками (${Math.min(LIMIT, open.length)})</button></div>`;
       h += `</section>`;
+      h += repHtml();
       h += `<details class="fx-how"${list.length ? "" : " open"}><summary>Як працює робота над помилками</summary><ol class="algo">
         <li><b>Розбір</b><span>Бачиш своє завдання, свою відповідь, правильну відповідь і пояснення правила. Теорія — одним дотиком.</span></li>
         <li><b>Те саме завдання</b><span>Розв’язуєш його ще раз; варіанти відповідей переставлено.</span></li>
         <li><b>Два схожі завдання</b><span>На те саме правило, але з іншими словами (для тренажера). Так перевіряємо, що правило зрозуміле.</span></li>
         <li><b>Помилку виправлено</b><span>Коли всі кроки правильні поспіль. Якщо знову помилка — розбір повториться з новими завданнями.</span></li>
+        <li><b>Повторення</b><span>Через 1, 3 і 7 днів виправлена помилка повертається одним завданням. Три правильні повторення — правило закріплено.</span></li>
       </ol><p class="hint" style="margin:0">Перший результат теми не змінюється: учитель бачить і його, і скільки помилок ти виправив.</p></details>`;
       if (!list.length) {
         h += `<div class="fx-empty"><b>${pendingNmt ? "Завантажую помилки…" : "Помилок поки немає"}</b><span>${pendingNmt ? "" : "Виконуй завдання тренажера, ЗНО чи симуляції НМТ — помилки автоматично з’являться тут, і ти зможеш над ними попрацювати."}</span></div>`;
@@ -106,10 +136,11 @@
 
     /* ── Заняття ── */
     function start(scope) {
-      const list = openOf(all()).filter(m => scope === "all" || m.group === scope);
-      if (!list.length) { host.toast("Відкритих помилок тут немає"); return; }
-      sess = { list: list.slice(0, LIMIT), pos: 0, phase: "review", last: null, fixed: 0, requeued: new Set(),
-        title: scope === "all" ? "Усі помилки" : groupTitle(scope), scope };
+      const isRep = scope === "rep";
+      const list = isRep ? repDue().sort((a, b) => a.day - b.day).map(x => x.m) : openOf(all()).filter(m => scope === "all" || m.group === scope);
+      if (!list.length) { host.toast(isRep ? "На сьогодні повторень немає" : "Відкритих помилок тут немає"); return; }
+      sess = { list: list.slice(0, LIMIT), pos: 0, rep: isRep, at: Date.now(), phase: isRep ? "task" : "review", last: null, fixed: 0, requeued: new Set(),
+        title: isRep ? "Повторення" : scope === "all" ? "Усі помилки" : groupTitle(scope), scope };
       p = null;
       Object.assign(host.ui, { view: "fix" });
       host.render(); window.scrollTo(0, 0);
@@ -122,11 +153,11 @@
       const m = cur();
       if (!m) return h + summaryHtml() + "</section></main>";
       const ch = stepsOf(m);
-      h += `<div class="fx-head"><span class="mono">Помилка ${sess.pos + 1} з ${sess.list.length}</span><span>${SRC[m.src]} · ${esc(groupTitle(m.group))}</span></div>`;
+      h += `<div class="fx-head"><span class="mono">${sess.rep ? "Завдання" : "Помилка"} ${sess.pos + 1} з ${sess.list.length}</span><span>${SRC[m.src]} · ${esc(groupTitle(m.group))}</span></div>`;
       if (!ch) return h + '<p class="empty">Завантажую завдання…</p></section></main>';
       if (ch.error) return h + `<p class="empty">Не вдалося завантажити це завдання.</p><div class="task-nav"><button class="btn primary grow" data-act="fixskip">Наступна помилка →</button></div></section></main>`;
       const f = fstate(m.key);
-      h += stepper(ch.steps, f.s || 0);
+      if (!sess.rep) h += stepper(ch.steps, f.s || 0);
       if (sess.phase === "review") h += reviewHtml(m, ch);
       else h += stepHtml(m, ch, f);
       return h + "</section></main>";
@@ -185,23 +216,23 @@
 
     function stepHtml(m, ch, f) {
       const answered = sess.phase === "fb" && sess.last;
-      const k = answered ? sess.last.k : Math.min(f.s || 0, ch.steps.length - 1), step = ch.steps[k], task = answered ? sess.last.task : step.task;
+      const k = answered ? sess.last.k : sess.rep ? 0 : Math.min(f.s || 0, ch.steps.length - 1), step = ch.steps[k], task = answered ? sess.last.task : step.task;
       if (!answered && (!p || p.key !== m.key + ":" + k + ":" + (f.t || 0))) {
         p = m.src === "t" ? host.trainerNewPend(task, "fix" + m.key) : host.Z.newPend(task);
         p.key = m.key + ":" + k + ":" + (f.t || 0);
         p.f = host.focusMark();
       }
       const v = viewTask(m, task, !!answered, answered ? sess.last.resp : undefined, answered ? null : p);
-      const label = step.kind === "same" ? "Те саме завдання" : "Схоже завдання " + k + " з " + (ch.steps.length - 1);
+      const label = sess.rep ? "Повторення " + ((answered ? sess.last.n : rvOf(m.key).n) + 1) + " з " + GAPS.length : step.kind === "same" ? "Те саме завдання" : "Схоже завдання " + k + " з " + (ch.steps.length - 1);
       let h = `<article class="task" aria-live="polite"><div class="task-head"><span class="kind">${label}</span><span>${v.kind}</span></div>
         <h3 class="task-q">${v.q}</h3>${v.big ? `<div class="big">${v.big}</div>` : ""}${v.body}`;
       if (answered) {
         const ok = sess.last.ok, fixedNow = ok && sess.last.fixed;
-        h += `<div class="fb ${ok ? "good" : "bad"}"><span class="verdict">${fixedNow ? "Правильно! Помилку виправлено ✓" : ok ? "Правильно!" : "Знову помилка — розберімо ще раз"}</span>${ok ? "" : rightLine(m, task)}${m.src === "t" ? explainHtml(m, task) : ""}</div>`;
+        h += `<div class="fb ${ok ? "good" : "bad"}"><span class="verdict">${sess.rep ? sess.last.msg : fixedNow ? "Правильно! Помилку виправлено ✓" : ok ? "Правильно!" : "Знову помилка — розберімо ще раз"}</span>${ok ? "" : rightLine(m, task)}${m.src === "t" ? explainHtml(m, task) : ""}</div>`;
         if (m.src !== "t" && !ok) h += explainHtml(m, task);
         if (!ok) h += theoryBtns(m, task);
         h += '<div class="task-nav">';
-        if (fixedNow) h += `<button class="btn primary grow" data-act="fixnext">${sess.pos + 1 < sess.list.length ? "Наступна помилка →" : "Завершити"}</button>`;
+        if (fixedNow || sess.rep) h += `<button class="btn primary grow" data-act="fixnext">${sess.pos + 1 < sess.list.length ? (sess.rep ? "Наступне завдання →" : "Наступна помилка →") : "Завершити"}</button>`;
         else if (ok) h += `<button class="btn primary grow" data-act="fixcont">Далі →</button>`;
         else h += `<button class="btn primary grow" data-act="fixagain">Розібрати ще раз</button><button class="btn" data-act="fixskip">Пропустити</button>`;
         h += "</div>";
@@ -213,6 +244,12 @@
     }
 
     function summaryHtml() {
+      if (sess.rep) {
+        const more = repDue().length;
+        return `<div class="done-card"><h3 style="font-size:18px">Повторення завершено</h3>
+          <p style="margin:0">Правильно: <b>${sess.fixed}</b> з ${sess.answered || 0}.${more ? " Ще на сьогодні: " + more + "." : " На сьогодні все повторено."}</p>
+          <div class="task-nav">${more ? `<button class="btn primary" data-fixstart="rep">Повторити ще (${Math.min(LIMIT, more)})</button>` : ""}<button class="btn" data-act="fixhome">До розділу «Мої помилки»</button></div></div>`;
+      }
       const left = counts().open;
       return `<div class="done-card"><h3 style="font-size:18px">Заняття завершено</h3>
         <p style="margin:0">Виправлено помилок: <b>${sess.fixed}</b> з ${new Set(sess.list.map(m => m.key)).size}.${sess.requeued.size ? " Відкладено на потім: " + [...sess.requeued].filter(k => !isDone(k)).length + "." : ""}</p>
@@ -223,10 +260,21 @@
     /* ── Відповідь ── */
     function answer() {
       const m = cur(), ch = stepsOf(m); if (!ch || ch.error) return;
-      const f = fstate(m.key), k = Math.min(f.s || 0, ch.steps.length - 1), task = ch.steps[k].task;
+      const f = fstate(m.key), k = sess.rep ? 0 : Math.min(f.s || 0, ch.steps.length - 1), task = ch.steps[k].task;
       const resp = m.src === "t" ? host.trainerResp(task, p) : host.Z.respOf(task, p);
       const ok = m.src === "t" ? host.E.check(task, resp) : host.Z.check(task, resp), fo = host.focusSince(p && p.f);
       let fixed = false;
+      if (sess.rep) {
+        const r = rvOf(m.key), d0 = dnum(Date.now()), n = ok ? r.n + 1 : 0;
+        rvStore()[m.key] = [n, d0 + (n < GAPS.length ? GAPS[n] : 0)];
+        sess.answered = (sess.answered || 0) + 1; if (ok) sess.fixed++;
+        const again = ["завтра", "через 3 дні", "через 7 днів"][n];
+        sess.last = { ok, resp, fixed: false, task, k, n: r.n, msg: !ok ? "Помилка. Повторимо завтра" : n >= GAPS.length ? "Правильно! Правило закріплено ✓" : "Правильно! Наступне повторення " + again };
+        sess.phase = "fb";
+        logEvent(m, task, resp, ok, r.n, GAPS.length, false, fo);
+        host.saveLocal(); host.scheduleSync(); host.render();
+        return;
+      }
       if (ok) {
         f.s = (f.s || 0) + 1;
         if (f.s >= ch.steps.length) { f.d = Date.now(); f.s = 0; fixed = true; sess.fixed++; }
@@ -248,13 +296,13 @@
       if (st === "t") { q = host.plain(task.q) + (task.big ? " — " + host.plain(task.big) : ""); ans = host.answerText(task, resp); right = host.rightText(task); }
       else { q = host.plain(m.src === "z" ? host.Z.md(task.q) : task.q).slice(0, 400); ans = typeof resp === "object" ? Object.keys(resp || {}).map(x => x + "–" + resp[x]).join(", ") : String(resp || ""); right = host.Z.answerText(task); }
       (s.queue = s.queue || []).push({ id: m.key + "|fix|" + (f.t || 0) + "|" + k + "|" + Date.now(), topic, att: 1, n: (m.src === "t" ? m.n : m.src === "n" ? m.i : 0) + 1,
-        type: "fix", ok, at: Date.now(), q: "[Робота над помилками, крок " + (k + 1) + " з " + total + (fixed ? ", виправлено" : "") + "] " + q, ans, right, sec: fo.sec, away: fo.away, ex: fo.ex });
+        type: "fix", ok, at: Date.now(), q: (sess.rep ? "[Повторення помилки, " : "[Робота над помилками, крок ") + (k + 1) + " з " + total + (fixed ? ", виправлено" : "") + "] " + q, ans, right, sec: fo.sec, away: fo.away, ex: fo.ex });
     }
     function next(skipped) {
       const m = cur();
       /* Пропущену помилку один раз повертаємо в кінець заняття. */
-      if (skipped && m && !sess.requeued.has(m.key)) { sess.requeued.add(m.key); if (sess.list.length > 1) sess.list.push(m); }
-      sess.pos++; sess.phase = "review"; sess.last = null; p = null;
+      if (skipped && m && !sess.rep && !sess.requeued.has(m.key)) { sess.requeued.add(m.key); if (sess.list.length > 1) sess.list.push(m); }
+      sess.pos++; sess.phase = sess.rep ? "task" : "review"; sess.last = null; p = null;
       host.render(); window.scrollTo(0, 0);
     }
 
@@ -306,6 +354,6 @@
     const openCount = group => counts(group).open;
     const quit = () => { sess = null; p = null; };
 
-    return { homeHtml, pageHtml, onClick, payload, merge, reportLines, openCount, start, quit };
+    return { homeHtml, pageHtml, onClick, payload, merge, reportLines, openCount, start, quit, repDue: () => repDue().length, repDays };
   };
 })();

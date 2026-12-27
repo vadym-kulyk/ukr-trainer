@@ -194,6 +194,7 @@
       const nb = BADGES.filter(b => e[b[0]]).length, f = forecast(); loadNmt();
       const wuDone = w.doneToday >= WU_N;
       const diagDone = x.diag && x.diag.done, diagRun = x.diag && !x.diag.done && x.diag.res && Object.keys(x.diag.res).length;
+      const rep = host.repDue ? host.repDue() : 0;
       let fc = "Прогноз НМТ";
       if (f && f.enough && f.sc(f.pts) != null) fc = "Прогноз НМТ: ~" + (f.sc(f.pts) || "< поріг");
       return `<section class="today" aria-label="Сьогодні">
@@ -203,6 +204,7 @@
         </div>
         ${heatHtml(x)}
         <div class="td-acts">
+          ${rep ? `<button class="btn primary td-wide" data-fixstart="rep">Повторити виправлені помилки · ${rep}</button>` : ""}
           <button class="btn ${wuDone ? "" : "primary"}" data-pl="wu">${wuDone ? "✓ Розминку виконано · ще 10" : "Щоденна розминка · " + WU_N + " завдань"}</button>
           <button class="btn" data-pl="${diagDone ? "plan" : "diag"}">${diagDone ? "Мій план" : diagRun ? "Продовжити діагностику" : "Діагностика · " + DIAG_MIN + " хв"}</button>
           <button class="btn" data-pl="forecast">${esc(fc)}</button>
@@ -473,6 +475,6 @@
       return false;
     }
 
-    return { todayHtml, pageHtml, onClick, countEvents, badgeCheck, streak, weekCount, forecast };
+    return { studiedToday: () => { const x = plus(); return !!(x && x.days[dk(Date.now())]); }, todayHtml, pageHtml, onClick, countEvents, badgeCheck, streak, weekCount, forecast };
   };
 })();
