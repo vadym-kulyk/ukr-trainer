@@ -1763,6 +1763,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
   .cards > .card > .meta, .cards > .card.topic > .meta { gap: 2px 10px; flex-wrap: wrap; font-size: 13px; }
   .bn .nv-dot { left: calc(50% + 7px); right: auto; top: -5px; }
 }
+#acc-del { display: grid; gap: 10px; max-width: 280px; margin-top: 12px; } #acc-del label { display: grid; gap: 6px; font-size: 14px; color: var(--muted); } #acc-del input { min-height: 46px; padding: 8px 14px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--text); font: inherit; }
 .app-card { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 0 0 14px; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); }
 .app-card p { margin: 0; flex: 1 1 220px; } .app-card div { display: flex; gap: 6px; }
 .ins-box { padding: 16px 20px; } .ins-box h3 { margin: 0 0 6px; } .ins-box .btn + h3, .ins-box p + h3 { margin-top: 22px; } .rem-h { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; } .rem-h .btn { min-width: 72px; justify-content: center; } .td-acts .td-wide { grid-column: 1 / -1; } .ins { display: grid; gap: 10px; padding-left: 22px; } .dr-it:disabled { opacity: .75; }
@@ -1813,6 +1814,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
       <button class="dr-it" type="button" data-dr="dict"><span class="nv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5.5c3-1 5.8-.7 8.5 1 2.7-1.7 5.5-2 8.5-1v13c-3-1-5.8-.7-8.5 1-2.7-1.7-5.5-2-8.5-1z M12 6.5v13"/></svg></span><span>Тлумачний словник</span></button>
       <button class="dr-it" type="button" data-dr="profile"><span class="nv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg></span><span>Профіль</span></button>
       <button class="dr-it" type="button" data-dr="remind"><span class="nv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.5V12l3 2M12 20.5a8.5 8.5 0 1 1 0-17 8.5 8.5 0 0 1 0 17z"/></svg></span><span>Нагадування</span></button>
+      <button class="dr-it" type="button" data-dr="account" hidden><span class="nv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5.5 11h13v9h-13z"/></svg></span><span>Дані профілю</span></button>
       <button class="dr-it" type="button" data-dr="install" id="dr-install" hidden><span class="nv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3.5h8a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 19V5A1.5 1.5 0 0 1 8 3.5z M12 8v6M9.5 11.8L12 14.3l2.5-2.5"/></svg></span><span>Додати на екран телефона</span></button>
       <button class="dr-it" type="button" data-dr="offline" id="dr-offline" hidden><span class="nv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10.5l4 4 4-4M5 19h14"/></svg></span><span>Завантажити для роботи без інтернету</span></button>
     </div>
@@ -1838,6 +1840,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
 </div>
 
 <script src="config.js"></script>
+<script src="auth-teacher.js?v=81"></script>
 <script src="data.js?v=81"></script>
 <script src="data-extra.js?v=81"></script>
 <script src="data-morph.js?v=81"></script>
@@ -2066,6 +2069,9 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
     bad_name: "Впишіть ім’я, прізвище й клас.",
     bad_pin_format: "PIN-код — від 4 до 6 цифр."
   };
+  const SB = !!window.MG_SB; // сервер із кодами класів (config.js → server: "supabase")
+  if (SB) Object.assign(ERR, { bad_code: "Немає класу з таким кодом. Перевірте код або запитайте в учителя.", class_closed: "Реєстрацію в цьому класі закрито. Зверніться до вчителя.", class_full: "У класі вже забагато учнів. Зверніться до вчителя.",
+    not_found: "У цьому класі немає такого профілю. Перевірте ім’я й прізвище або створіть профіль.", bad_name: "Впишіть ім’я та прізвище." });
   let pmode = "login", pbusy = false, pmsg = "", pmsgBad = false;
   function readForm() {
     const g = id => { const el = $("#" + id); return el ? el.value : ""; };
@@ -2100,7 +2106,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
         <div class="pgrid">
           <label>Ім’я<input id="p-first" autocomplete="given-name" maxlength="40"></label>
           <label>Прізвище<input id="p-last" autocomplete="family-name" maxlength="40"></label>
-          <label>Клас<input id="p-cls" maxlength="12" placeholder="напр. 7-А" autocomplete="off"></label>
+          ${SB ? '<label>Код класу<input id="p-cls" maxlength="8" placeholder="дає вчитель" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>' : '<label>Клас<input id="p-cls" maxlength="12" placeholder="напр. 7-А" autocomplete="off"></label>'}
           ${RESULTS_URL ? `<label>PIN-код<input id="p-pin" type="password" inputmode="numeric" maxlength="6" placeholder="4–6 цифр" autocomplete="${reg ? "new-password" : "current-password"}"></label>` : ""}
           ${RESULTS_URL && reg ? `<label>Повторіть PIN<input id="p-pin2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>` : ""}
         </div>
@@ -2153,7 +2159,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
     const v = readForm();
     const first = cleanPart(v.first), last = cleanPart(v.last), cls = cleanPart(v.cls).toUpperCase().slice(0, 12);
     if (!first || !last) return profileFail("Впишіть ім’я та прізвище.", v);
-    if (!cls) return profileFail("Вкажіть клас, наприклад 7-А.", v);
+    if (!cls) return profileFail(SB ? "Впишіть код класу. Його дає вчитель." : "Вкажіть клас, наприклад 7-А.", v);
     const name = first + " " + last;
     if (!RESULTS_URL) {
       const key = slugOf(name + " " + cls);
@@ -2164,7 +2170,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
     if (!/^\d{4,6}$/.test(v.pin)) return profileFail(ERR.bad_pin_format, v);
     if (pmode === "register" && v.pin !== v.pin2) return profileFail("PIN-коди не збігаються.", v);
     pbusy = true; pmsg = ""; pmsgBad = false; renderProfile(); fillForm(v);
-    const d = await api({ action: pmode, first, last, cls, pin: v.pin });
+    const d = await api(SB ? { action: pmode, first, last, code: cls, pin: v.pin } : { action: pmode, first, last, cls, pin: v.pin });
     if (!d) return profileFail("Немає зв’язку з сервером. Перевірте інтернет і спробуйте ще раз.", v);
     if (!d.ok) return profileFail(ERR[d.error] || "Не вдалося. Спробуйте ще раз.", Object.assign(v, { pin: "", pin2: "" }));
     pbusy = false;
@@ -2189,7 +2195,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
   }
   async function logout() {
     const s = me();
-    if (s && s.token && RESULTS_URL) { clearTimeout(syncTimer); await pushNow(); }
+    if (s && s.token && RESULTS_URL) { clearTimeout(syncTimer); await pushNow(); if (SB) api({ action: "logout", token: s.token }); }
     if (s) {
       delete s.token;
       // На спільному пристрої не лишаємо чужий прогрес, якщо все вже надіслано.
@@ -2198,6 +2204,32 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
     FX.quit(); store.current = ""; pulledFor = null; saveLocal();
     ui.view = "home"; pend = null; renderProfile(); render(); window.scrollTo(0, 0);
     toast("Ви вийшли з профілю");
+  }
+  /* Дані профілю: копія й видалення акаунта (лише на сервері з кодами класів). */
+  function accountSheet() {
+    openSheet("Дані профілю"); $("#sheet-search").hidden = true;
+    sheetBody.innerHTML = `<div class="ins-box"><h3>Копія даних</h3><p>Файл із прогресом, відповідями й результатами робіт.</p><button class="btn" type="button" data-acc="copy">Завантажити копію</button>
+      <h3>Видалити акаунт</h3><p>Профіль, прогрес, відповіді й оцінки зникнуть назавжди, зокрема з кабінету вчителя. Повернути їх буде неможливо.</p>
+      <form id="acc-del"><label>PIN-код<input id="acc-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label> <button class="btn" type="submit">Видалити акаунт</button></form><p class="hint" id="acc-msg" role="status"></p></div>`;
+  }
+  if (SB) {
+    $('[data-dr="account"]').hidden = false;
+    document.addEventListener("click", async e => {
+      const b = e.target.closest && e.target.closest('[data-acc="copy"]'), s = me(); if (!b || !s || !s.token) return;
+      b.disabled = true; const d = await api({ action: "export_me", key: store.current, token: s.token }); b.disabled = false;
+      if (!d || !d.ok) { toast("Не вдалося завантажити. Перевірте інтернет."); return; }
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: "application/json" })); a.download = "doslivno-moi-dani.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+    document.addEventListener("submit", async e => {
+      if (e.target.id !== "acc-del") return; e.preventDefault();
+      const s = me(), pin = $("#acc-pin").value, say = m => { $("#acc-msg").textContent = m; }; if (!s || !s.token) return;
+      if (!/^\d{4,6}$/.test(pin)) return say(ERR.bad_pin_format);
+      if (!confirm("Видалити акаунт і всі результати назавжди?")) return;
+      say("Видаляю…"); clearTimeout(syncTimer);
+      const d = await api({ action: "delete_me", key: store.current, token: s.token, pin });
+      if (!d || !d.ok) return say(d ? ERR[d.error] || "Не вдалося. Спробуйте ще раз." : "Немає зв’язку з сервером. Нічого не видалено.");
+      FX.quit(); delete store.students[store.current]; store.current = ""; pulledFor = null; saveLocal(); closeSheet(); ui.view = "home"; pend = null; renderProfile(); render(); toast("Акаунт видалено");
+    });
   }
   const pbox = $("#profilebox");
   pbox.addEventListener("submit", e => { e.preventDefault(); submitProfile(); });
@@ -2301,7 +2333,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
     if (!s || !s.token) return;
     const key = store.current;
     const d = await api({ action: "load", key, token: s.token });
-    if (d && d.ok) { serverV = Number(d.v) || serverV; mergeTopics(s, d.topics); Z.merge(s, d.zno); NM.merge(s, d.nmt); FX.merge(s, d.fix); if (d.plus) s.plus = mergePlus(s.plus, d.plus); if (d.act) s.act = d.act; applyExtras(s, d); saveLocal(); setTimeout(maybeShowImportant, 400); pulledFor = key; render(); scheduleSync(true); }
+    if (d && d.ok) { serverV = Number(d.v) || serverV; mergeTopics(s, d.topics); Z.merge(s, d.zno); NM.merge(s, d.nmt); FX.merge(s, d.fix); if (d.plus) s.plus = mergePlus(s.plus, d.plus); if (d.act) s.act = d.act; if (d.cls && d.cls !== s.cls) { s.cls = d.cls; renderProfile(); } applyExtras(s, d); saveLocal(); setTimeout(maybeShowImportant, 400); pulledFor = key; render(); scheduleSync(true); }
     else if (d && d.error === "auth") { delete s.token; saveLocal(); renderProfile(); render(); }
     else { // без зв’язку нічого не надсилаємо, доки не звіримося з профілем: інакше старіший стан міг би стерти новіший з іншого пристрою
       setSync("error"); clearTimeout(pullTimer); pullTimer = setTimeout(pull, 15000); }
@@ -3078,6 +3110,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.nav) { closeDrawer(); goSection(b.dataset.nav); return; }
     const k = b.dataset.dr; if (!k) return;
+    if (k === "account") { closeDrawer(); if (loggedIn()) accountSheet(); else { ui.view = "home"; render(); window.scrollTo(0, 0); toast("Спершу ввійдіть у профіль"); } return; }
     closeDrawer();
     if (k === "dict") openDict("");
     else if (k === "remind") APP.reminders();

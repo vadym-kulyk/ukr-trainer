@@ -184,7 +184,7 @@
     async function call(body) {
       const a = admin(); if (!a || !API) return null;
       try {
-        const r = await fetch(API, { method: "POST", credentials: "omit", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign(body, { atoken: a.atoken, aexp: a.aexp })) });
+        const r = await fetch(API, { method: "POST", credentials: "omit", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign(body, window.MGAuth ? { jwt: await window.MGAuth.token() } : { atoken: a.atoken, aexp: a.aexp })) });
         return JSON.parse(await r.text());
       } catch (e) { return null; }
     }
@@ -396,7 +396,7 @@
       if (ov.busy) return; ov.busy = true;
       let d = null;
       try {
-        const s = host.me(), r = await fetch(API, { method: "POST", credentials: "omit", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "class_state", key: host.currentKey(), cls: s && s.cls || "", v: ov.v }) });
+        const s = host.me(), r = await fetch(API, { method: "POST", credentials: "omit", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "class_state", key: host.currentKey(), token: window.MG_SB && s ? s.token : undefined, cls: s && s.cls || "", v: ov.v }) });
         d = JSON.parse(await r.text());
       } catch (e) { d = null; }
       ov.busy = false;

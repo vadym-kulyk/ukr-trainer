@@ -27,7 +27,12 @@
   function toast(m) { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => { t.hidden = true; }, 2800); }
 
   async function api(body) {
-    if (session) Object.assign(body, { atoken: session.atoken, aexp: session.aexp });
+    if (window.MGAuth && session) {
+      const jwt = await window.MGAuth.token();
+      if (jwt === "") { logout("Сесія завершилась. Увійдіть знову."); return null; }
+      if (!jwt) return null;
+      body.jwt = jwt;
+    } else if (session) Object.assign(body, { atoken: session.atoken, aexp: session.aexp });
     for (let i = 0; i < 3; i++) {
       try {
         const r = await fetch(API, { method: "POST", credentials: "omit", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
@@ -43,6 +48,12 @@
   /* ───── Вхід ───── */
   let loginMsg = "";
   function loginHtml() {
+    if (window.MGAuth) return `<form class="login" id="login"><span class="logo wordmark" aria-label="Дослівно">Досл<span class="wm-st">і</span>вно</span><h2>Кабінет учителя</h2>
+      <label class="field"><span>Електронна пошта</span><input class="input" id="em" type="email" autocomplete="username" required></label>
+      <label class="field"><span>Пароль</span><input class="input" id="pw" type="password" autocomplete="current-password" required></label>
+      <button class="btn primary" type="submit">Увійти</button>
+      <p class="hint" id="lmsg" role="status">${esc(loginMsg)}</p>
+      <a class="hint" href="./">← На сайт тренажера</a></form>`;
     return `<form class="login" id="login"><span class="logo wordmark" aria-label="Дослівно">Досл<span class="wm-st">і</span>вно</span><h2>Адмін-панель</h2>
       ${API ? `<label class="field"><span>Пароль адміністратора</span><input class="input" id="pw" type="password" autocomplete="current-password" required></label>
       <button class="btn primary" type="submit">Увійти</button>` : '<p class="err">На сайті не підключено таблицю результатів (config.js → resultsUrl).</p>'}
@@ -51,6 +62,11 @@
   }
   async function doLogin(pw) {
     $("#lmsg").textContent = "Перевіряю…";
+    if (window.MGAuth) {
+      const r = await window.MGAuth.signIn($("#em").value, pw);
+      if (r.error) { $("#lmsg").textContent = { bad: "Неправильна пошта або пароль.", locked: "Забагато спроб. Зачекайте кілька хвилин.", unconfirmed: "Пошту ще не підтверджено." }[r.error] || "Немає зв’язку з сервером."; return; }
+      session = r.session; loginMsg = ""; refresh(); return;
+    }
     const d = await api({ action: "admin_login", password: pw });
     if (!d) { $("#lmsg").textContent = "Немає зв’язку з сервером."; return; }
     if (!d.ok) {
@@ -63,6 +79,7 @@
     loginMsg = ""; refresh();
   }
   function logout(msg) {
+    if (window.MGAuth) window.MGAuth.signOut();
     session = null; D = null; loginMsg = msg || "";
     try { localStorage.removeItem(LS); localStorage.removeItem(SNAP); } catch (e) {}
     render();
@@ -82,7 +99,7 @@
     if (!session) return;
     if (!d || !d.ok) {
       if (D) { toast("Не вдалося оновити. Показано дані від " + fmtDT(D.now)); render.keepScroll = true; render(); return; }
-      loadErr = d && d.error === "unknown" ? "Оновіть Code.gs у таблиці до версії 8." : "Не вдалося завантажити дані. Перевірте інтернет і спробуйте ще раз."; render(); return;
+      loadErr = d && d.error === "not_approved" ? "Ваш кабінет створено. Він запрацює, щойно власник сайту його схвалить." : d && d.error === "unknown" ? "Оновіть Code.gs у таблиці до версії 8." : "Не вдалося завантажити дані. Перевірте інтернет і спробуйте ще раз."; render(); return;
     }
     accept(d); render.keepScroll = true; render();
   }
@@ -138,7 +155,7 @@
     if (k === "z") { const t = znoTopic(id); return "ЗНО: " + (t ? t.title : id); }
     const t = nmtTest(id); return "НМТ: " + (t ? t.title : id);
   };
-  const classes = () => [...new Set((D ? D.students : []).map(s => s.cls))].sort((a, b) => a.localeCompare(b, "uk", { numeric: true }));
+  const classes = () => [...new Set((D ? (D.classes || []).map(c => c.name) : []).concat((D ? D.students : []).map(s => s.cls)))].sort((a, b) => a.localeCompare(b, "uk", { numeric: true }));
 
   function enrich(s) {
     const o = Object.assign({}, s);
@@ -348,7 +365,7 @@
   const docTitle = document.title;
   function render() {
     if (!session) { root.innerHTML = loginHtml(); const pw = $("#pw"); if (pw) pw.focus(); return; }
-    if (!D) { root.innerHTML = shell(loading ? '<div class="loading">Завантажую статистику…</div>' : `<div class="card"><p class="err">${esc(loadErr || "Немає даних.")}</p><div><button class="btn primary" data-act="refresh">Спробувати ще раз</button></div></div>`); return; }
+    if (!D) { root.innerHTML = shell(loading ? '<div class="loading">Завантажую статистику…</div>' : `<div class="card"><p class="err">${esc(loadErr || "Немає даних.")}</p><div><button class="btn primary" data-act="refresh">Спробувати ще раз</button>${window.MGAuth ? ' <button class="btn" data-act="logout">Вийти</button>' : ""}</div></div>`); return; }
     const [r, a1] = route();
     const V = { overview, students, student: () => studentPage(a1), topics, topic: () => topicPage(a1), tasks, classes: classesPage, messages, assign, settings,
       live: AP.routes.live, tests: AP.routes.tests, test: () => AP.routes.test(a1), rules: AP.routes.rules }[r] || overview;
@@ -451,7 +468,7 @@
     let h = `<div class="stack"><div class="crumbs"><a href="#students">← Учні</a></div>
       <div class="card"><div class="row"><h2>${esc(s.name)}</h2><span class="tag violet">${esc(s.cls)}</span><span class="spacer"></span>
         <a class="btn sm primary noprint" href="#report/${encodeURIComponent(s.key)}">Звіт для батьків</a><button class="btn sm noprint" data-msgto="${esc(s.key)}">Написати</button><button class="btn sm noprint" data-act="print">Друк</button>
-        <button class="btn sm noprint" data-resetpin="${esc(s.key)}">Скинути PIN</button><button class="btn sm danger noprint" data-delstu="${esc(s.key)}">Видалити</button></div>
+        ${CL ? CL.moveHtml(s) : ""}<button class="btn sm noprint" data-resetpin="${esc(s.key)}">Скинути PIN</button><button class="btn sm danger noprint" data-delstu="${esc(s.key)}">Видалити</button></div>
         <div class="hint">Профіль створено ${fmtDate(s.created)} · останній вхід ${fmtDT(s.lastLogin)} · остання активність ${ago(s.seen)}${s.pin ? "" : " · <b>PIN скинуто — учень задасть новий під час входу</b>"}</div>
         <div class="kpis">${kpi(s.tr.a + "/" + T.length * N, "виконано в тренажері", pctTxt(s.tr.prog))}${kpi(pctTxt(s.tr.acc), "точність у тренажері")}${kpi(s.zn.a ? pctTxt(s.zn.acc) : "—", "точність у ЗНО", s.zn.a + " завдань")}
           ${kpi(s.nm.sims, "симуляцій НМТ пройдено", s.nm.sims ? "найкращий бал " + (s.nm.best || "—") + " · тестів " + s.nm.tests : "")}${kpi(s.fx && (s.fx.done + s.fx.open) ? s.fx.done + "/" + (s.fx.done + s.fx.open) : "—", "виправлено помилок")}${kpi(hours(s.act.mins || 0), "час у тренажері", "за 7 днів: " + s.week + " відповідей")}</div></div>
@@ -693,8 +710,8 @@
       { k: "m", t: "Час", v: r => r.m, num: 1, h: r => hours(r.m) }], classStats());
   }
   function classesPage() {
-    if (!classes().length) return '<div class="card"><p class="empty">Учнів ще немає.</p></div>';
-    return `<div class="stack"><div class="card"><div class="row"><h3>Порівняння класів</h3><span class="spacer"></span><button class="btn sm" data-act="csv-classes">⬇ CSV</button></div>${classTable()}<p class="hint">Натисніть клас, щоб відфільтрувати всю панель за ним.</p></div>
+    if (!classes().length) return CL ? `<div class="stack">${CL.cardHtml()}</div>` : '<div class="card"><p class="empty">Учнів ще немає.</p></div>';
+    return `<div class="stack">${CL ? CL.cardHtml() : ""}<div class="card"><div class="row"><h3>Порівняння класів</h3><span class="spacer"></span><button class="btn sm" data-act="csv-classes">⬇ CSV</button></div>${classTable()}<p class="hint">Натисніть клас, щоб відфільтрувати всю панель за ним.</p></div>
       <div class="card"><h3>Звіти для батьків</h3><p class="hint">Усі звіти класу поспіль, щоб роздрукувати або зберегти в PDF до батьківських зборів.</p><div class="row">${classes().map(c => `<a class="btn sm" href="#reports/${encodeURIComponent(c)}">${esc(c)}</a>`).join("")}</div></div>
       ${classes().map(c => AP.dynamicsCard(all().filter(s => s.cls === c), "Динаміка: " + c)).join("")}</div>`;
   }
@@ -773,12 +790,12 @@
   /* ───── Налаштування ───── */
   function settings() {
     return `<div class="stack"><div class="card"><h3>Дані</h3><div class="row">
-      <a class="btn" href="${esc(D.sheetUrl)}" target="_blank" rel="noopener">Відкрити Google Таблицю ↗</a>
+      ${CL ? "" : `<a class="btn" href="${esc(D.sheetUrl)}" target="_blank" rel="noopener">Відкрити Google Таблицю ↗</a>`}
       <button class="btn" data-act="csv-students">⬇ Учні (CSV)</button><button class="btn" data-act="csv-topics">⬇ Теми (CSV)</button>
       <button class="btn" data-act="csv-tasks">⬇ Складні завдання (CSV)</button><button class="btn" data-act="csv-classes">⬇ Класи (CSV)</button></div>
       <p class="hint">CSV відкривається в Excel чи Google Таблицях. Фільтр класу враховується.</p></div>
-      <div class="card"><h3>Сесія</h3><p class="hint">Вхід дійсний до ${fmtDT(session.aexp)}. Змінити пароль: у Google Таблиці меню «Тренажер» → «Задати пароль адміністратора» (усі входи в панель після цього завершаться).</p>
-      <div><button class="btn danger" data-act="logout">Вийти з панелі</button></div></div>
+      ${CL ? CL.accountHtml() : `<div class="card"><h3>Сесія</h3><p class="hint">Вхід дійсний до ${fmtDT(session.aexp)}. Змінити пароль: у Google Таблиці меню «Тренажер» → «Задати пароль адміністратора» (усі входи в панель після цього завершаться).</p>
+      <div><button class="btn danger" data-act="logout">Вийти з панелі</button></div></div>`}
       <div class="card"><h3>Довідка</h3><ul class="small">
         <li><b>Точність</b> — частка правильних серед виконаних завдань (тренажер — поточна спроба теми).</li>
         <li><b>Час у тренажері</b> — орієнтовний: сума проміжків між відповідями до 5 хвилин.</li>
@@ -888,7 +905,7 @@
     if (d.resetpin) { const s = D.students.find(x => x.key === d.resetpin); if (!confirm("Скинути PIN-код учня " + s.name + "? Під час наступного входу учень задасть новий.")) return; const r = await api({ action: "admin_reset_pin", key: d.resetpin }); toast(r && r.ok ? "PIN скинуто" : "Не вдалося"); await refreshQuiet(); return; }
     if (d.delstu) {
       const s = D.students.find(x => x.key === d.delstu);
-      const typed = prompt("Буде видалено профіль і весь прогрес учня «" + s.name + "» (журнал «Спроби» лишиться). Це не можна скасувати.\nЩоб підтвердити, впишіть прізвище учня:");
+      const typed = prompt("Буде видалено профіль і весь прогрес учня «" + s.name + "»" + (CL ? " разом із журналом відповідей і оцінками" : " (журнал «Спроби» лишиться)") + ". Це не можна скасувати.\nЩоб підтвердити, впишіть прізвище учня:");
       if (!typed || !s.name.toLowerCase().includes(typed.trim().toLowerCase()) || typed.trim().length < 2) { if (typed !== null) toast("Прізвище не збігається — нічого не видалено"); return; }
       const r = await api({ action: "admin_delete_student", key: d.delstu }); toast(r && r.ok ? "Учня видалено" : "Не вдалося"); location.hash = "students"; await refreshQuiet(); return;
     }
@@ -929,6 +946,7 @@
     topicTitle, recipientsHtml, toPayload, api, toast, refreshQuiet, dayKey, fmtDate, fmtDT, pctTxt, kpi, cellBar, table, nameLink, ago
   });
 
+  const CL = window.MGAuth ? window.MGAdminClasses({ esc, toast, api, refreshQuiet, logout, D: () => D, rerender: () => { render.keepScroll = true; render(); } }) : null;
   const AR = window.MGAdminReport({ esc, T, SECS, N, D: () => D, all, addressed, itemsProgress, trainerTasks, trainerTaskHtml, znoTopics, znoUnique: () => ZI && ZI.unique, nmtTests: () => NI ? NI.tests : [], nmtArch, api, toast,
     rerender: () => { render.keepScroll = true; render(); } });
   const TK = window.MGAdminTasks({ znoOld, esc, T, ui, D: () => D, S: () => S, hardRows, trainerTaskStats, trainerTasks, trainerTaskHtml, znoTopics, znoData, znoTaskHtml, taskPreview, nameLink, table, fmtDT, api, toast, refreshQuiet,
