@@ -905,7 +905,7 @@
     if (d.resetpin) { const s = D.students.find(x => x.key === d.resetpin); if (!confirm("Скинути PIN-код учня " + s.name + "? Під час наступного входу учень задасть новий.")) return; const r = await api({ action: "admin_reset_pin", key: d.resetpin }); toast(r && r.ok ? "PIN скинуто" : "Не вдалося"); await refreshQuiet(); return; }
     if (d.delstu) {
       const s = D.students.find(x => x.key === d.delstu);
-      const typed = prompt("Буде видалено профіль і весь прогрес учня «" + s.name + "»" + (CL ? " разом із журналом відповідей і оцінками" : " (журнал «Спроби» лишиться)") + ". Це не можна скасувати.\nЩоб підтвердити, впишіть прізвище учня:");
+      const typed = prompt("Буде видалено профіль і весь прогрес учня «" + s.name + "»" + (CL ? " разом із журналом відповідей і оцінками" : ", а в журналі «Спроби» зникне ім’я (потрібен Code.gs версії 26)") + ". Це не можна скасувати.\nЩоб підтвердити, впишіть прізвище учня:");
       if (!typed || !s.name.toLowerCase().includes(typed.trim().toLowerCase()) || typed.trim().length < 2) { if (typed !== null) toast("Прізвище не збігається — нічого не видалено"); return; }
       const r = await api({ action: "admin_delete_student", key: d.delstu }); toast(r && r.ok ? "Учня видалено" : "Не вдалося"); location.hash = "students"; await refreshQuiet(); return;
     }
