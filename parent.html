@@ -7,9 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Звіт про навчання · Дослівно</title>
 <script src="theme.js?v=35"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 :root {
   --lime: #2445c7; --on-lime: #ffffff; --violet: #0d7a85; --yellow: #e5b33a; --stress: #b0245f; --stress-bg: #fbe3ee; --wrong: #c2382b; --right: #1e7f4f; --warn: #a86400; --bg: #ffffff; --surface: #f5f7fb; --surface-2: #eaeef6; --line: #d9e0ec; --text: #18223a; --muted: color-mix(in srgb, var(--text) 64%, transparent); --lime-ink: #2445c7; --violet-ink: #0a6670; --marker: #ffe58a; --right-bg: color-mix(in srgb, var(--right) 11%, transparent); --wrong-bg: color-mix(in srgb, var(--wrong) 10%, transparent); --f-display: 'Onest', 'Segoe UI', system-ui, sans-serif; --f-text: 'Onest', 'Segoe UI', system-ui, sans-serif; --f-mono: 'Onest', 'Segoe UI', system-ui, sans-serif; --r: 12px; --r-sm: 8px; color-scheme: light;
@@ -84,16 +82,16 @@ a.wordmark { text-decoration: none; }
 <body>
 <div class="wrap" id="root"><p class="hint">Завантажую звіт…</p></div>
 <script src="config.js"></script>
-<script src="data.js?v=81"></script>
-<script src="data-extra.js?v=81"></script>
-<script src="data-morph.js?v=81"></script>
-<script src="data-adj.js?v=81"></script>
-<script src="data-num.js?v=81"></script>
-<script src="data-pron.js?v=81"></script>
-<script src="data-syntax.js?v=81"></script>
-<script src="data-synt2.js?v=81"></script>
-<script src="report-view.js?v=81"></script>
-<script src="answers-view.js?v=81"></script>
+<script src="data.js?v=82"></script>
+<script src="data-extra.js?v=82"></script>
+<script src="data-morph.js?v=82"></script>
+<script src="data-adj.js?v=82"></script>
+<script src="data-num.js?v=82"></script>
+<script src="data-pron.js?v=82"></script>
+<script src="data-syntax.js?v=82"></script>
+<script src="data-synt2.js?v=82"></script>
+<script src="report-view.js?v=82"></script>
+<script src="answers-view.js?v=82"></script>
 <script>
 (function () {
   "use strict";
@@ -137,7 +135,7 @@ a.wordmark { text-decoration: none; }
         assign: (d.assign || []).map(x => ({ title: x.title, due: x.due, p: prog(x) })) })}
       <div class="card noprint"><h2>Відповіді учня</h2><p class="hint">Кожне виконане завдання: що запитали, яку відповідь обрано і яка правильна. Згруповано за темою та спробою, найновіші вгорі.</p><div id="av-box"></div></div>
       <p class="hint noprint">Посилання особисте: воно відкриває звіт лише цього учня. Не пересилайте його стороннім. Якщо посилання потрапило до чужих рук, попросіть учителя створити нове — старе перестане працювати.</p>
-      <footer class="site-foot">Створено Вадимом Куликом</footer>`;
+      <footer class="site-foot">Створено Вадимом Куликом · <a href="privacy.html" style="color:inherit">Політика конфіденційності</a></footer>`;
     MGAnswers(src => load({ action: "parent_answers", t: r, src })).mount(document.getElementById("av-box"));
   });
 })();

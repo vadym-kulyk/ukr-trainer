@@ -11,10 +11,8 @@
 <meta name="theme-color" content="#2b37d3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12163a" media="(prefers-color-scheme: dark)">
 <title>Дослівно — тренажер з української мови</title>
-<script src="theme.js?v=81"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=Onest:wght@400;500;600;700;800&display=swap">
+<script src="theme.js?v=82"></script>
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 [hidden] { display: none !important; }
 /* Layout: одна центральна колонка (макс. 860px) — шапка з ім’ям, картки тем, екран теми з вкладками «Теорія / Завдання». */
@@ -81,6 +79,9 @@ button { cursor: pointer; }
 .pgrid input { width: 100%; min-width: 0; border: 2px solid var(--line); border-radius: var(--r-sm); padding: 10px 12px; background: var(--surface); font-size: 18px; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--text); }
 .pgrid input:focus { border-color: var(--lime); outline: none; }
 .pname { font-weight: 800; font-size: 18px; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.pagree { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.45; cursor: pointer; }
+.pagree input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--lime); }
+.pagree a, .site-foot a { color: var(--lime-ink); }
 .hint.bad { color: var(--wrong); font-weight: 700; }
 .hint { font-size: 14px; color: var(--muted); }
 .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; padding: 5px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); white-space: normal; }
@@ -1770,7 +1771,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
 
 </head>
 <body>
-<script src="splash.js?v=81"></script>
+<script src="splash.js?v=82"></script>
 <header class="hero">
   <div class="wrap">
     <div class="brand">
@@ -1818,7 +1819,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
     </div>
   </aside>
 </div>
-<footer class="site-foot">Створено Вадимом Куликом</footer>
+<footer class="site-foot">Створено Вадимом Куликом · <a href="privacy.html">Політика конфіденційності</a></footer>
 <div class="toast" id="toast" hidden></div>
 <button class="fab" id="fab-theory" type="button" hidden>Теорія</button>
 <button class="selchip" id="selchip" type="button" hidden></button>
@@ -1838,29 +1839,29 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
 </div>
 
 <script src="config.js"></script>
-<script src="data.js?v=81"></script>
-<script src="data-extra.js?v=81"></script>
-<script src="data-morph.js?v=81"></script>
-<script src="data-adj.js?v=81"></script>
-<script src="data-num.js?v=81"></script>
-<script src="data-pron.js?v=81"></script>
-<script src="data-syntax.js?v=81"></script>
-<script src="data-synt2.js?v=81"></script>
-<script src="data-more.js?v=81"></script>
-<script src="engine.js?v=81"></script>
-<script src="zno-app.js?v=81"></script>
-<script src="nmt-app.js?v=81"></script>
-<script src="fix-app.js?v=81"></script>
-<script src="data-x.js?v=81"></script>
-<script src="theory-app.js?v=81"></script>
-<script src="game-app.js?v=81"></script>
-<script src="moto-game.js?v=81"></script>
-<script src="data-exc.js?v=81"></script>
-<script src="exc-app.js?v=81"></script>
-<script src="plus-app.js?v=81"></script>
-<script src="exam-app.js?v=81"></script>
-<script src="show-app.js?v=81"></script>
-<script src="app-install.js?v=81"></script>
+<script src="data.js?v=82"></script>
+<script src="data-extra.js?v=82"></script>
+<script src="data-morph.js?v=82"></script>
+<script src="data-adj.js?v=82"></script>
+<script src="data-num.js?v=82"></script>
+<script src="data-pron.js?v=82"></script>
+<script src="data-syntax.js?v=82"></script>
+<script src="data-synt2.js?v=82"></script>
+<script src="data-more.js?v=82"></script>
+<script src="engine.js?v=82"></script>
+<script src="zno-app.js?v=82"></script>
+<script src="nmt-app.js?v=82"></script>
+<script src="fix-app.js?v=82"></script>
+<script src="data-x.js?v=82"></script>
+<script src="theory-app.js?v=82"></script>
+<script src="game-app.js?v=82"></script>
+<script src="moto-game.js?v=82"></script>
+<script src="data-exc.js?v=82"></script>
+<script src="exc-app.js?v=82"></script>
+<script src="plus-app.js?v=82"></script>
+<script src="exam-app.js?v=82"></script>
+<script src="show-app.js?v=82"></script>
+<script src="app-install.js?v=82"></script>
 <script>
 (function () {
   const T = window.TOPICS, S = window.SECTIONS, E = window.MGEngine, N = E.TOTAL;
@@ -2069,9 +2070,10 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
   let pmode = "login", pbusy = false, pmsg = "", pmsgBad = false;
   function readForm() {
     const g = id => { const el = $("#" + id); return el ? el.value : ""; };
-    return { first: g("p-first"), last: g("p-last"), cls: g("p-cls"), pin: g("p-pin"), pin2: g("p-pin2") };
+    return { first: g("p-first"), last: g("p-last"), cls: g("p-cls"), pin: g("p-pin"), pin2: g("p-pin2"), ok: !!($("#p-ok") && $("#p-ok").checked) };
   }
   function fillForm(v) {
+    if ($("#p-ok")) $("#p-ok").checked = !!v.ok;
     if (!v) return;
     ["first", "last", "cls", "pin", "pin2"].forEach(k => { const el = $("#p-" + k); if (el && v[k]) el.value = v[k]; });
   }
@@ -2104,6 +2106,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
           ${RESULTS_URL ? `<label>PIN-код<input id="p-pin" type="password" inputmode="numeric" maxlength="6" placeholder="4–6 цифр" autocomplete="${reg ? "new-password" : "current-password"}"></label>` : ""}
           ${RESULTS_URL && reg ? `<label>Повторіть PIN<input id="p-pin2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>` : ""}
         </div>
+        ${RESULTS_URL && reg ? `<label class="pagree"><input id="p-ok" type="checkbox"><span>Мені є 18 років або мої батьки прочитали <a href="privacy.html" target="_blank" rel="noopener">політику конфіденційності</a> й дозволили створити профіль.</span></label>` : ""}
         <div class="namerow"><button class="btn primary" id="p-submit" type="submit" ${pbusy ? "disabled" : ""}>${pbusy ? "Зачекайте…" : reg ? "Створити профіль" : "Увійти"}</button></div>
         <span class="hint ${pmsgBad ? "bad" : ""}" id="p-msg"></span>
       </form>`;
@@ -2163,8 +2166,9 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
     }
     if (!/^\d{4,6}$/.test(v.pin)) return profileFail(ERR.bad_pin_format, v);
     if (pmode === "register" && v.pin !== v.pin2) return profileFail("PIN-коди не збігаються.", v);
+    if (pmode === "register" && !v.ok) return profileFail("Щоб створити профіль, потрібен дозвіл батьків. Поставте позначку, коли він є.", v);
     pbusy = true; pmsg = ""; pmsgBad = false; renderProfile(); fillForm(v);
-    const d = await api({ action: pmode, first, last, cls, pin: v.pin });
+    const d = await api({ action: pmode, first, last, cls, pin: v.pin, consent: pmode === "register" ? "1.0" : undefined });
     if (!d) return profileFail("Немає зв’язку з сервером. Перевірте інтернет і спробуйте ще раз.", v);
     if (!d.ok) return profileFail(ERR[d.error] || "Не вдалося. Спробуйте ще раз.", Object.assign(v, { pin: "", pin2: "" }));
     pbusy = false;

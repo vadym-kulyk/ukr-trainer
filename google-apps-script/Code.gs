@@ -21,7 +21,7 @@
 
 const SHEET_NAME = 'Результати';
 const LOG_SHEET = 'Спроби';
-const SERVICE_VERSION = 25;
+const SERVICE_VERSION = 26;
 const ZNO_SHEET = 'ЗНО';
 const NMT_SHEET = 'НМТ';
 const PROFILE_SHEET = 'Профілі';
@@ -653,6 +653,7 @@ function register_(d) {
   if (findRow_(ps, key) > 0) return { ok: false, error: 'exists' };
   const salt = Utilities.getUuid();
   ps.appendRow([key, name, cls, hash_(salt + '|' + pin), salt, new Date(), new Date()]);
+  if (d.consent) simpleSheet_(CONSENT_SHEET, CONSENT_HEADER).appendRow([new Date(), key, name, cls, txt_(d.consent, 10), 'Учень позначив: є 18 років або батьки дозволили']);
 
   // Переносимо прогрес, збережений раніше лише за ім’ям (до появи профілів).
   const rs = sheet_();
@@ -1115,10 +1116,25 @@ function adminResetPin_(d) {
 function adminDeleteStudent_(d) {
   const key = String(d.key || '');
   if (!key) return { ok: false, error: 'not_found' };
+  const pr = findRow_(profileSheet_(), key), pv = pr > 0 ? profileSheet_().getRange(pr, 2, 1, 2).getValues()[0] : null, who = pv ? pv[0] + ' (' + pv[1] + ')' : '';
   [profileSheet_(), sheet_(), znoSheet_(), nmtSheet_(), plusSheet_()].forEach(sh => { const r = findRow_(sh, key); if (r > 0) sh.deleteRow(r); });
   const ts = simpleSheet_(TRES_SHEET, TRES_HEADER), tr = rows_(ts, 2);
   for (let i = tr.length - 1; i >= 0; i--) if (String(tr[i][1]) === key) ts.deleteRow(i + 2);
+  [[simpleSheet_(REPLY_SHEET, REPLY_HEADER), 2], [simpleSheet_(BUG_SHEET, BUG_HEADER), 2], [simpleSheet_(CONSENT_SHEET, CONSENT_HEADER), 1]].forEach(([sh, col]) => {
+    const l = rows_(sh, 3); for (let i = l.length - 1; i >= 0; i--) if (String(l[i][col]) === key) sh.deleteRow(i + 2);
+  });
+  if (who) forgetInLog_(who);
   return { ok: true };
+}
+
+/** Прибирає ім’я видаленого учня з журналу «Спроби»; самі відповіді лишаються без імені. */
+function forgetInLog_(who) {
+  const sh = logSheet_(), last = sh.getLastRow(); if (last < 2) return;
+  const r = sh.getRange(2, 2, last - 1, 1), v = r.getValues(); let n = 0;
+  v.forEach(x => { if (String(x[0]) === who) { x[0] = 'Видалений учень'; n++; } });
+  if (!n) return;
+  r.setValues(v);
+  const agg = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(AGG_SHEET); if (agg) agg.clearContents();
 }
 
 /** Повний знімок для адмін-панелі: профілі, прогрес, активність із журналу, повідомлення, призначення. */
@@ -1728,6 +1744,8 @@ function parentAnswers_(d) {
 /* ═════════════════════════ «Помилка в завданні» ═════════════════════════
    Учень натискає кнопку біля завдання й пише, що не так. Повідомлення приходять разом зі збереженням прогресу
    (поле bugs), тож не губляться без інтернету. Повтор того самого повідомлення впізнаємо за його ID. */
+const CONSENT_SHEET = 'Згоди';
+const CONSENT_HEADER = ['Час', 'Ключ', 'Учень', 'Клас', 'Версія політики', 'Що підтверджено'];
 const BUG_SHEET = 'Помилки в завданнях';
 const BUG_HEADER = ['ID', 'Час', 'Ключ', 'Учень', 'Код завдання', 'Тема', 'Завдання №', 'Запитання', 'Правильна відповідь на сайті', 'Відповідь учня', 'Що не так', 'Коментар учня', 'Стан'];
 const BUG_OPEN_MAX = 30; // скільки нерозглянутих повідомлень приймаємо від одного учня
