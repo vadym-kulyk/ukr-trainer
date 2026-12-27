@@ -391,7 +391,7 @@
     const ov = { v: "", st: null, el: null, timer: null, busy: false, fy: -1, shown: false };
     async function poll() {
       clearTimeout(ov.timer); ov.timer = null;
-      if (!API || host.ui.view === "show" || !host.loggedIn()) return schedule(20000);
+      if (!API || host.ui.view === "show" || !host.loggedIn() || host.me().open) return schedule(20000);
       if (document.hidden) return; // повернення на сторінку знову запускає перевірку
       if (ov.busy) return; ov.busy = true;
       let d = null;
