@@ -82,16 +82,16 @@ a.wordmark { text-decoration: none; }
 <body>
 <div class="wrap" id="root"><p class="hint">Завантажую звіт…</p></div>
 <script src="config.js"></script>
-<script src="data.js?v=82"></script>
-<script src="data-extra.js?v=82"></script>
-<script src="data-morph.js?v=82"></script>
-<script src="data-adj.js?v=82"></script>
-<script src="data-num.js?v=82"></script>
-<script src="data-pron.js?v=82"></script>
-<script src="data-syntax.js?v=82"></script>
-<script src="data-synt2.js?v=82"></script>
-<script src="report-view.js?v=82"></script>
-<script src="answers-view.js?v=82"></script>
+<script src="data.js?v=84"></script>
+<script src="data-extra.js?v=84"></script>
+<script src="data-morph.js?v=84"></script>
+<script src="data-adj.js?v=84"></script>
+<script src="data-num.js?v=84"></script>
+<script src="data-pron.js?v=84"></script>
+<script src="data-syntax.js?v=84"></script>
+<script src="data-synt2.js?v=84"></script>
+<script src="report-view.js?v=84"></script>
+<script src="answers-view.js?v=84"></script>
 <script>
 (function () {
   "use strict";
@@ -104,7 +104,7 @@ a.wordmark { text-decoration: none; }
   const r = new URLSearchParams(location.search).get("r") || "";
   // Підпис посилання не передаємо іншим сайтам (meta referrer = no-referrer).
   const fail = msg => { root.innerHTML = `<div class="card"><h1>Звіт про навчання</h1><p class="err">${esc(msg)}</p><p class="hint">Попросіть учителя надіслати нове посилання.</p></div>`; };
-  if (!API) return fail("Сайт не підключено до таблиці результатів.");
+  if (!API) return fail("Сайт не підключено до сервера.");
   if (!r) return fail("У посиланні немає підпису.");
 
   async function load(body) {
