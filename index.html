@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#2b37d3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12163a" media="(prefers-color-scheme: dark)">
 <title>Дослівно — тренажер з української мови</title>
-<script src="theme.js?v=94"></script>
+<script src="theme.js?v=95"></script>
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
 [hidden] { display: none !important; }
@@ -1534,10 +1534,9 @@ body { line-height: 1.55; }
 
 /* Комп'ютер: зміст теорії збоку, текст починається одразу */
 .tp-main { min-width: 0; }
-@media (min-width: 641px) and (max-width: 1119px) { .tp-nav { flex-wrap: nowrap; overflow-x: auto; padding: 4px 4px 10px; scrollbar-width: thin; } .tp-chip { flex: none; white-space: nowrap; } }
-@media (min-width: 1120px) {
-  main.wrap:has(.tp-lay) { max-width: 1100px; } /* текст лишається тієї самої ширини, що й був */
-  .tp-lay { display: grid; grid-template-columns: 216px minmax(0, 1fr); gap: 24px; align-items: start; margin-top: 18px; }
+@media (min-width: 641px) and (max-width: 1274px) { .tp-nav { flex-wrap: nowrap; overflow-x: auto; padding: 4px 4px 10px; scrollbar-width: thin; } .tp-chip { flex: none; white-space: nowrap; } }
+@media (min-width: 1275px) { /* зміст стоїть на лівому полі, а текст — урівень із шапкою */
+  .tp-lay { display: grid; grid-template-columns: 188px minmax(0, 1fr); gap: 20px; margin-left: -208px; align-items: start; margin-top: 18px; }
   .tp-lay .tp-bar { position: sticky; top: 116px; max-height: calc(100vh - 132px); margin: 0; grid-template-rows: minmax(0, 1fr) auto; }
   .tp-lay .tp-nav { position: relative; flex-direction: column; flex-wrap: nowrap; gap: 2px; min-height: 0; overflow-y: auto; }
   .tp-lay .tp-chip { flex: none; width: 100%; padding: 6px 8px 6px 6px; border-color: transparent; border-radius: 10px; background: none; }
@@ -1860,11 +1859,40 @@ body.insec .hero-grid { display: none; }
   .cst-go { grid-column: 2 !important; grid-row: 1 / 4 !important; }
 }
 @media (max-width: 350px) { #home-link { font-size: 16px; } .brand-tools .chip, .brand-tools .theme-btn { width: 34px; } .brand-tools #sync-chip { display: none; } }
+.about-try { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 14px; color: var(--cobalt-soft); } .about-try[hidden] { display: none; }
+.about-try .btn { background: #fff; border-color: #fff; color: #12163a; border-radius: 999px; padding: 12px 22px; font-weight: 700; } .about-try .btn:hover { background: #dfe2ff; border-color: #dfe2ff; }
+.g-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 16px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); font-size: 14px; }
+details.subsec > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 2px; border-bottom: 1px solid var(--line); }
+details.subsec > summary::-webkit-details-marker { display: none; }
+details.subsec > summary h3 { flex: 1 1 auto; min-width: 0; margin: 0; font: 700 17px/1.3 var(--f-text); letter-spacing: 0; color: var(--sc, var(--text)); }
+details.subsec > summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: 0 7px 4px 2px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+details.subsec[open] > summary::after { transform: rotate(-135deg); margin-bottom: -4px; }
+details.subsec > summary:hover h3 { text-decoration: underline 1px; text-underline-offset: 4px; }
+details.subsec > summary:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+details.subsec[open] { margin-bottom: 14px; }
+.site-foot { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: baseline; }
+@media (min-width: 901px) {
+  .hero-grid:not(.in) .about h1 { font-size: 38px; line-height: 1.12; } .hero-grid:not(.in) .about .sub { font-size: 18px; } .hero-grid:not(.in) .about { gap: 18px; }
+}
+@media (max-width: 640px) {
+  .hero-grid:not(.in) .about-try { margin: 0 -8px; flex-wrap: nowrap; gap: 10px; } .hero-grid:not(.in) .about-try .btn { padding: 10px 16px; font-size: 15px; white-space: nowrap; }
+  .g-line { padding: 0; border: 0; background: none; } .g-line span { display: none; } .g-line .btn { width: 100%; justify-content: center; } .hero-grid:not(.in) .about-try[hidden] { display: none; }
+  /* Рядок теми: дотик будь-де відкриває завдання, «Теорія» — окрема кнопка */
+  .cards > .card.topic { position: relative; min-height: 64px; padding-right: 20px; }
+  .cards > .card.topic::after { content: ""; position: absolute; right: 5px; top: 50%; width: 8px; height: 8px; margin-top: -5px; border: solid var(--muted); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+  .cards > .card.topic:active { background: var(--surface); }
+  .cards > .card.topic > .acts { position: static; }
+  .cards > .card.topic > .acts .btn[data-tab="theory"] { position: relative; z-index: 1; min-width: 0; padding-inline: 12px; }
+  .cards > .card.topic > .acts .btn[data-tab="tasks"], .cards > .card.topic > .acts .btn.primary[data-tab="tasks"] { position: absolute; inset: 0; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  .cards > .card.topic > .acts .btn[data-tab="tasks"] > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .cards > .card.topic > .acts .btn[data-tab="tasks"]:focus-visible { outline: 2px solid var(--lime); outline-offset: -2px; }
+  .cards > .card.topic:has(.primary) { background: color-mix(in srgb, var(--lime) 8%, transparent); }
+}
 </style>
 
 </head>
 <body>
-<script src="splash.js?v=94"></script>
+<script src="splash.js?v=95"></script>
 <header class="hero">
   <div class="wrap">
     <div class="brand">
@@ -1879,8 +1907,9 @@ body.insec .hero-grid { display: none; }
     </div>
     <div class="hero-grid">
       <section class="about" aria-labelledby="hero-h">
-        <h1 id="hero-h">Українська — від літери до тексту</h1>
+        <h1 id="hero-h">Українська&nbsp;— від літери до тексту</h1>
         <p class="sub">Тренажер для ЗНО і НМТ: теорія з прикладами, по 100 завдань у темі, банк ЗНО з поясненнями.</p>
+        <div class="about-try" id="about-try" hidden><button class="btn" type="button" data-try="1">Спробувати 5 завдань</button><span>Без реєстрації</span></div>
         <dl class="stats"><div><dt>108</dt><dd>тем із теорією</dd></div><div><dt>10 800</dt><dd>завдань</dd></div><div><dt>НМТ</dt><dd>симуляція з таймером</dd></div></dl>
       </section>
       <section class="login" aria-label="Профіль учня">
@@ -1913,7 +1942,7 @@ body.insec .hero-grid { display: none; }
     </div>
   </aside>
 </div>
-<footer class="site-foot">Створено Вадимом Куликом · <a href="privacy.html">Політика конфіденційності</a></footer>
+<footer class="site-foot"><span>Створено Вадимом Куликом</span><a href="privacy.html">Політика конфіденційності</a><a href="admin.html">Для вчителя</a></footer>
 <div class="toast" id="toast" hidden></div>
 <button class="fab" id="fab-theory" type="button" hidden>Теорія</button>
 <button class="selchip" id="selchip" type="button" hidden></button>
@@ -1932,34 +1961,34 @@ body.insec .hero-grid { display: none; }
   </section>
 </div>
 
-<script src="config.js?v=94"></script>
-<script src="auth-teacher.js?v=94"></script>
-<script src="data.js?v=94"></script>
-<script src="data-extra.js?v=94"></script>
-<script src="data-morph.js?v=94"></script>
-<script src="data-adj.js?v=94"></script>
-<script src="data-num.js?v=94"></script>
-<script src="data-pron.js?v=94"></script>
-<script src="data-syntax.js?v=94"></script>
-<script src="data-synt2.js?v=94"></script>
-<script src="data-more.js?v=94"></script>
-<script src="data-nmt1.js?v=94"></script>
-<script src="data-nmt2.js?v=94"></script>
-<script src="data-nmt3.js?v=94"></script>
-<script src="engine.js?v=94"></script>
-<script src="zno-app.js?v=94"></script>
-<script src="nmt-app.js?v=94"></script>
-<script src="fix-app.js?v=94"></script>
-<script src="data-x.js?v=94"></script>
-<script src="theory-app.js?v=94"></script>
-<script src="game-app.js?v=94"></script>
-<script src="moto-game.js?v=94"></script>
-<script src="data-exc.js?v=94"></script>
-<script src="exc-app.js?v=94"></script>
-<script src="plus-app.js?v=94"></script>
-<script src="exam-app.js?v=94"></script>
-<script src="show-app.js?v=94"></script>
-<script src="app-install.js?v=94"></script>
+<script src="config.js?v=95"></script>
+<script src="auth-teacher.js?v=95"></script>
+<script src="data.js?v=95"></script>
+<script src="data-extra.js?v=95"></script>
+<script src="data-morph.js?v=95"></script>
+<script src="data-adj.js?v=95"></script>
+<script src="data-num.js?v=95"></script>
+<script src="data-pron.js?v=95"></script>
+<script src="data-syntax.js?v=95"></script>
+<script src="data-synt2.js?v=95"></script>
+<script src="data-more.js?v=95"></script>
+<script src="data-nmt1.js?v=95"></script>
+<script src="data-nmt2.js?v=95"></script>
+<script src="data-nmt3.js?v=95"></script>
+<script src="engine.js?v=95"></script>
+<script src="zno-app.js?v=95"></script>
+<script src="nmt-app.js?v=95"></script>
+<script src="fix-app.js?v=95"></script>
+<script src="data-x.js?v=95"></script>
+<script src="theory-app.js?v=95"></script>
+<script src="game-app.js?v=95"></script>
+<script src="moto-game.js?v=95"></script>
+<script src="data-exc.js?v=95"></script>
+<script src="exc-app.js?v=95"></script>
+<script src="plus-app.js?v=95"></script>
+<script src="exam-app.js?v=95"></script>
+<script src="show-app.js?v=95"></script>
+<script src="app-install.js?v=95"></script>
 <script>
 (function () {
   const T = window.TOPICS, S = window.SECTIONS, E = window.MGEngine, N = E.TOTAL;
@@ -2213,6 +2242,7 @@ body.insec .hero-grid { display: none; }
   const meHint = $("#me-hint"), heroGrid = $(".hero-grid");
   function renderProfile() {
     const box = $("#profilebox"), s = me(), acc = $('[data-dr="account"]'); if (acc) acc.hidden = !(loggedIn() && (s.open || SB));
+    $("#about-try").hidden = loggedIn() || !isOpen();
     if (loggedIn()) {
       box.classList.remove("need");
       const parts = String(s.name || "").trim().split(/\s+/), first = parts.shift() || "", rest = parts.join(" ");
@@ -2241,7 +2271,7 @@ body.insec .hero-grid { display: none; }
         </div>
         <label class="pagree"><input id="p-show" type="checkbox"><span>Показати пароль</span></label>
         ${reg ? agree : ""}
-        <div class="namerow"><button class="btn primary" id="p-submit" type="submit" ${pbusy ? "disabled" : ""}>${pbusy ? "Зачекайте…" : reg ? "Створити профіль" : rcv ? "Змінити пароль" : "Увійти"}</button>${reg ? '<button class="btn" type="button" data-try="1">Спершу спробувати</button>' : ""}</div>
+        <div class="namerow"><button class="btn primary" id="p-submit" type="submit" ${pbusy ? "disabled" : ""}>${pbusy ? "Зачекайте…" : reg ? "Створити профіль" : rcv ? "Змінити пароль" : "Увійти"}</button></div>
         <span class="hint ${pmsgBad ? "bad" : ""}" id="p-msg" role="status"></span>
         ${reg ? "" : rcv ? '<button class="pswitch" type="button" data-pmode="login">Повернутися до входу</button>' : '<button class="pswitch" type="button" data-pmode="recover">Забули пароль?</button>'}
         <button class="pswitch" type="button" data-pkind="class">Я навчаюся в класі, де вчитель користується «Дослівно»</button>
@@ -2456,11 +2486,11 @@ body.insec .hero-grid { display: none; }
     const kb = e.target.closest("[data-pkind]"); if (kb && !pbusy) { if (kb.dataset.pkind === "class" && !pmodeSet) pmode = "login"; /* учень класу здебільшого вже має профіль */ keepKind(kb.dataset.pkind); pmsg = ""; pmsgBad = false; renderProfile(); const f = $("#p-login") || $("#p-first") || $("#p-pin"); if (f) f.focus(); return; }
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.who) { if (pbusy) return; whoOff = true; pmsg = ""; pmsgBad = false; renderProfile(); $("#p-first").focus(); return; }
-    if (b.dataset.try) { openTopic(T[0].id, "tasks"); return; }
     if (b.dataset.pmode) { const v = readForm(); pmode = b.dataset.pmode; pmodeSet = true; pmsg = ""; pmsgBad = false; renderProfile(); fillForm(v); }
     if (b.id === "p-logout") logout();
   });
-  $("#who-change").addEventListener("click", () => { ui.view = "home"; render(); window.scrollTo(0, 0); });
+  $("#about-try").addEventListener("click", e => { if (e.target.closest("[data-try]")) openTopic(T[0].id, "tasks"); });
+  $("#who-change").addEventListener("click", () => { store.home = "trainer"; saveLocal(); ui.view = "home"; render(); window.scrollTo(0, 0); });
 
   /* ───── Збереження прогресу в таблиці вчителя ───── */
   let syncTimer = null, syncing = false, syncAgain = false, pulledFor = null, serverV = 0;
@@ -2706,7 +2736,7 @@ body.insec .hero-grid { display: none; }
     else if (ui.view === "plus") { const h = PL.pageHtml(); if (h === null) renderHome(); else app.innerHTML = h; }
     else if (ui.view === "nmt") { const h = NM.pageHtml(); if (h === null) renderHome(); else app.innerHTML = h; document.body.classList.toggle("exam", NM.inExam()); }
     else renderHome();
-    document.body.classList.toggle("insec", ui.view === "home" && loggedIn() && (store.home || "trainer") !== "trainer"); // профіль і загальна статистика — лише на головній
+    document.body.classList.toggle("insec", ui.view === "home" && (store.home || "trainer") !== "trainer"); // профіль, вхід і загальна статистика — лише на головній
     updateFab();
     updateNav();
     { const c = app.querySelector(".tp-nav .tp-chip[aria-current]"), v = c && c.parentNode; if (v) { v.scrollLeft = c.offsetLeft - v.offsetLeft - 40; v.scrollTop = c.offsetTop - v.offsetTop - v.clientHeight / 2; } } // поточна частина видна у змісті
@@ -2793,17 +2823,39 @@ body.insec .hero-grid { display: none; }
   const secOpen = (key, sum, body, def, attrs) => `<details class="section" data-ds="${key}" ${attrs || ""} ${(uiMem[key] === undefined ? def : uiMem[key]) ? "open" : ""}><summary class="section-h">${sum}</summary>${body}</details>`;
   const toolsHtml = () => `<div class="tools" role="search"><input type="search" id="tf-q" placeholder="Знайти тему" aria-label="Знайти тему" autocomplete="off" value="${esc(tf.q)}">
     <div class="tl-seg" role="group" aria-label="Які теми показати">${[["", "Усі"], ["run", "Почато"], ["new", "Не почато"], ["done", "Завершено"]].map(([k, l]) => `<button type="button" data-tf="${k}" aria-pressed="${tf.f === k}">${l}</button>`).join("")}</div></div><p class="empty tl-none" id="tf-none" hidden>Таких тем немає. Змініть пошук або фільтр.</p>`;
+  /* Слова, за якими шукають тему, хоч їх і немає в назві. */
+  const TKW = { stress: "наголоси наголошений", sounds: "звук буква фонетика транскрипція", assim_place: "асиміляція вимова", assim_manner: "асиміляція вимова", alt_vowels: "чергування о і е", alt_cons: "чергування г ж з к ч ц х ш с", unst_ph: "вимова голосні",
+    eio: "голосні", prefix: "префікс пре- при- прі- з- с- роз- без-", simpl: "спрощення стн здн", change: "ськ зьк цьк ство", apos: "апострофа", soft: "мякий знак ь", yo: "йо ьо", double: "подвоєння подовження подвоєні літери", nn_adj: "нн", nn_part: "нн", foreign: "іншомовні слова правило девятки и і", caps: "велика літера лапки власні назви", compound: "разом дефіс окремо пів", comp_tog: "разом", comp_hyph: "дефіс", ne: "не разом окремо", hyph: "переноси", ne_verb: "не разом окремо", ne_noun: "не разом окремо", ne_part: "не разом окремо", ne_adv: "не ні разом окремо", uv: "у в і й милозвучність евфонія",
+    meaning: "тлумачення", poly: "омонім багатозначність переносне", syn: "синонім", antonym: "антонім", paro: "паронім", lexgr: "архаїзми історизми неологізми діалектизми запозичені застарілі терміни професіоналізми", lexerr: "русизми калька слововживання помилки", phraseo: "фразеологізми фразеологізм вислови",
+    cr_base: "підмет присудок головні члени речення", cr_pred: "присудок простий складений іменний дієслівний", cr_attr: "означення прикладка другорядні члени", cr_obj: "додаток другорядні члени", cr_adv: "обставина другорядні члени", cr_all: "синтаксичний розбір підкреслення",
+    sx_kind: "розповідне питальне спонукальне окличне просте складне", sx_phr: "словосполучення звязок узгодження керування прилягання", sx_one: "означено-особове неозначено-особове безособове називне", dash_sp: "тире", sx_inc: "тире неповне", sx_homo: "кома коми однорідні", sx_gen: "двокрапка тире кома коми однорідні узагальнювальне", sx_voc: "кома коми знак оклику", sx_ins: "кома коми вставні словосполучення", sep_attr: "кома коми дієприкметниковий зворот прикладка", sep_adv: "кома коми дієприслівниковий зворот", sep_obj: "кома коми крім окрім замість",
+    cx_ssr: "кома коми сурядні сполучники", cx_spr: "кома коми підрядне підрядні головне", cx_bsr: "кома коми двокрапка тире крапка з комою", cx_mix: "кома коми сурядність підрядність", cx_dir: "лапки двокрапка тире цитати слова автора репліка",
+    wb_parts: "корінь суфікс префікс закінчення основа", wb_form: "словотвір абревіатура складання суфіксальний префіксальний", wc_all: "частина мови морфологія", n_pos: "іменники", n_gender: "незмінювані спільний рід", n_number: "однина множина", n_cases: "відмінок відміна відміни група", n_decl1: "відмінок перша відміна закінчення", n_decl2: "відмінок друга відміна закінчення", n_gen_au: "родовий відмінок закінчення", n_decl34: "відмінок третя четверта відміна орудний", n_voc: "кличний відмінок звертання", n_patr: "прізвище побатькові", n_suff: "суфікс", n_ne: "не разом окремо", n_comp: "складні іменники дефіс разом",
+    aj_pos: "прикметники", aj_degree: "вищий найвищий ступінь порівняння", aj_decl: "відмінок закінчення", aj_suff: "суфікс", nu_pos: "числівники", nu_decl: "відмінок закінчення", nu_decl2: "відмінок дріб дроби", nu_agree: "узгодження", nu_spell: "разом окремо мякий знак", nu_time: "година дата котра година", pn_pos: "займенники", pn_kinds: "розряд особові присвійні зворотний вказівні", pn_decl: "відмінок", pn_spell: "разом окремо дефіс ні будь", pn_use: "їхній їх",
+    vb_pos: "дієслова вид доконаний недоконаний", vb_mood: "наказовий умовний дійсний спосіб час", vb_conj: "дієвідміна закінчення", vb_part: "дієприкметники безособові форми", vb_adv: "дієприслівники", av_pos: "прислівники ступінь порівняння", av_spell: "прислівники разом окремо дефіс", pr_use: "прийменники по", cj_all: "сполучники разом окремо", pc_all: "частки не ні разом окремо дефіс", ij_all: "вигуки кома коми знак оклику", st_style: "стиль науковий художній публіцистичний розмовний офіційно-діловий", st_link: "повтор займенник тема основна думка" };
+  const ZKW = [[/однорідні|звертання|відокремлен|складносурядне|складнопідрядне|безсполучникове|різними видами/i, "кома коми"], [/безсполучникове|однорідні/i, "двокрапка тире"], [/головні члени/i, "підмет присудок тире"], [/другорядні/i, "означення додаток обставина прикладка"], [/чуже мовлення/i, "пряма мова непряма діалог цитата лапки кома коми двокрапка тире"], [/не з різними|складні слова|прислівник|сполучник$|частка/i, "разом окремо дефіс"], [/міжфразової/i, "текст звязок речень"]];
+  const zkw = t => ZKW.filter(x => x[0].test(t)).map(x => x[1]).join(" ");
+  /* Кожне слово запиту має бути початком якогось слова в назві, розділі або ключових словах; відмінкове закінчення не заважає. */
+  const nq = x => x.toLowerCase().replace(/[’ʼ`']/g, "");
+  const stem = w => { const x = w.length > 5 ? w.replace(/(ами|ями|ого|ому|ими|ів|ах|ях|ам|ям|ою|ею|єю|ий|[аеиіоуюяєїй])$/, "") : w; return x.length > 3 ? x : w; };
+  function topicHit(title, extra, q) {
+    if (!q || nq(title).includes(q)) return true;
+    const ws = nq(title + " " + extra).split(/[^a-zа-яіїєґ]+/), qs = q.split(/[^a-zа-яіїєґ]+/).filter(Boolean);
+    return qs.length > 0 && qs.every((w, i) => ws.some(x => w.length < 3 && i < qs.length - 1 ? x === w : x.startsWith(stem(w))));
+  }
   const cardState = (a, n) => !a ? "new" : a >= n ? "done" : "run";
   function applyTf() {
     if (!$("#tf-q")) return;
-    const nq = x => x.toLowerCase().replace(/[’ʼ`]/g, "'"), q = nq(tf.q.trim()), on = !!(q || tf.f); let shown = 0;
+    const q = nq(tf.q.trim()), on = !!(q || tf.f); let shown = 0;
     app.querySelectorAll("details.section[data-ds]").forEach(d => {
-      let k = 0;
-      d.querySelectorAll(".card").forEach(c => { const hit = (!q || nq(c.querySelector("h3").textContent).includes(q)) && (!tf.f || c.dataset.st === tf.f); c.hidden = !hit; if (hit) k++; });
-      d.querySelectorAll(".sub-h").forEach(x => { let n = x.nextElementSibling, any = false; while (n && !n.classList.contains("sub-h")) { if (!n.hidden) any = true; n = n.nextElementSibling; } x.hidden = !any; });
+      let k = 0; const sn = (d.querySelector("summary h2") || {}).textContent || "", sx = sn.includes("Пунктуація") ? sn + " розділові знаки" : sn;
+      d.querySelectorAll(".card").forEach(c => { const tt = c.querySelector("h3").textContent, hit = topicHit(tt, sx + " " + (c.dataset.k === undefined ? zkw(tt) : c.dataset.k), q) && (!tf.f || c.dataset.st === tf.f); c.hidden = !hit; if (hit) k++; });
       d.hidden = !k; shown += k;
-      if (on) { if (d.dataset.was === undefined) d.dataset.was = d.open ? "1" : ""; d.open = true; }
-      else if (d.dataset.was !== undefined) { d.open = !!d.dataset.was; delete d.dataset.was; }
+      [d, ...d.querySelectorAll("details.subsec")].forEach(x => {
+        if (x !== d) x.hidden = !x.querySelector(".card:not([hidden])");
+        if (on) { if (x.dataset.was === undefined) x.dataset.was = x.open ? "1" : ""; x.open = true; }
+        else if (x.dataset.was !== undefined) { x.open = !!x.dataset.was; delete x.dataset.was; }
+      });
     });
     $("#tf-none").hidden = shown > 0;
   }
@@ -2827,6 +2879,7 @@ body.insec .hero-grid { display: none; }
     let h = `<main class="wrap">`;
     if (home === "fix") { app.innerHTML = h + '<h2 class="sec-t">Мої помилки</h2>' + FX.homeHtml() + "</main>"; return; }
     if (home === "exc") { app.innerHTML = h + XC.pageHtml() + "</main>"; return; }
+    if (home !== "trainer" && !loggedIn()) h += '<div class="g-line"><span>Прогрес зберігається у профілі.</span><button class="btn small" type="button" data-act="focus-name">Увійти або створити профіль</button></div>';
     h += assignHtml();
     if (home === "zno") { app.innerHTML = h + '<h2 class="sec-t">Завдання ЗНО</h2>' + Z.homeHtml() + reportSection() + "</main>"; applyTf(); return; }
     if (home === "nmt") { app.innerHTML = h + NM.homeHtml() + reportSection() + "</main>"; return; }
@@ -2834,24 +2887,28 @@ body.insec .hero-grid { display: none; }
     const nx = loggedIn() ? (PL.starting() ? null : trainerNext(me())) : { t: T[0] }, hot = nx ? nx.t.id : ""; // яскрава кнопка в списку лише одна
     const ctlT = EX.topics(), ctlP = EX.past(), curT = T.find(x => x.id === (me() || {}).lastT) || T[0];
     S.forEach(sec => {
-      let sub = "", b = "", done = 0;
+      let b = "", done = 0; const subs = new Map();
       const list = T.filter(t => t.sec === sec.id);
       list.forEach(t => {
         const st = topicStats(t.id); done += st.a;
-        if (t.sub && t.sub !== sub) { sub = t.sub; b += `<h3 class="sub-h">${esc(sub)}</h3>`; }
-        b += `<article class="card topic${st.a ? "" : " fresh"}${ctlT[t.id] ? " has-ctl" : ""}" data-st="${cardState(st.a, N)}">${glyphHtml(t)}<h3>${esc(t.title)}${ctlT[t.id] ? ' <span class="ctl-tag">Моніторингова робота</span>' : ctlP[t.id] ? ` <span class="ctl-tag past">${esc(ctlP[t.id])}</span>` : ""}</h3>
+        const c = `<article class="card topic${st.a ? "" : " fresh"}${ctlT[t.id] ? " has-ctl" : ""}" data-st="${cardState(st.a, N)}" data-k="${esc((t.sub || "") + " " + (TKW[t.id] || ""))}">${glyphHtml(t)}<h3>${esc(t.title)}${ctlT[t.id] ? ' <span class="ctl-tag">Моніторингова робота</span>' : ctlP[t.id] ? ` <span class="ctl-tag past">${esc(ctlP[t.id])}</span>` : ""}</h3>
           ${st.a ? `${miniMap(t.id)}
           <div class="meta"><span>Виконано <b class="mono">${st.a}</b>/100</span><span>Результат <b class="mono">${st.c}%</b> ${st.c === 100 ? '<span class="badge100">100%</span>' : ""}</span></div>` : ""}
-          <div class="acts"><button class="btn small" data-open="${t.id}" data-tab="theory">Теорія</button><button class="btn small${t.id === hot ? " primary" : ""}" data-open="${t.id}" data-tab="tasks">${st.a ? (st.a === 100 ? "Переглянути" : "Продовжити") : "Почати"}</button></div></article>`;
+          <div class="acts"><button class="btn small" data-open="${t.id}" data-tab="theory">Теорія</button><button class="btn small${t.id === hot ? " primary" : ""}" data-open="${t.id}" data-tab="tasks"><span>${st.a ? (st.a === 100 ? "Переглянути" : "Продовжити") : "Почати"}</span></button></div></article>`;
+        if (!t.sub) { b += c; return; }
+        const x = subs.get(t.sub) || { h: "", n: 0, a: 0, open: false }; subs.set(t.sub, x);
+        x.h += c; x.n++; x.a += st.a; if (t.id === hot || t === curT || ctlT[t.id]) x.open = true;
       });
-      h += secOpen("t" + sec.id, `<span class="mono">${sec.id}</span><h2>${esc(sec.title)}</h2><span class="sec-p">${done ? `<b>${Math.floor(done / (list.length * N) * 100)}%</b>` : `тем: ${list.length}`}</span>`, `<div class="cards">${b}</div>`, sec.id === curT.sec || list.some(t => ctlT[t.id]), `data-sec="${sec.id}"`);
+      b = b ? `<div class="cards">${b}</div>` : "";
+      subs.forEach((x, name) => { const key = "s" + sec.id + name; b += `<details class="subsec" data-ds="${esc(key)}" ${(uiMem[key] === undefined ? x.open : uiMem[key]) ? "open" : ""}><summary><h3>${esc(name)}</h3><span class="sec-p">${x.a ? `<b>${Math.max(1, Math.floor(x.a / (x.n * N) * 100))}%</b> · ` : ""}тем: ${x.n}</span></summary><div class="cards">${x.h}</div></details>`; });
+      h += secOpen("t" + sec.id, `<span class="mono">${sec.id}</span><h2>${esc(sec.title)}</h2><span class="sec-p">${done ? `<b>${Math.floor(done / (list.length * N) * 100)}%</b>` : `тем: ${list.length}`}</span>`, b, sec.id === curT.sec || list.some(t => ctlT[t.id]), `data-sec="${sec.id}"`);
     });
     h += reportSection() + "</main>";
     app.innerHTML = h; applyTf();
     { const hb = app.querySelector(".heat-box"); if (hb) hb.open = !!uiMem.heat; }
   }
   function reportSection() {
-    if (me() && me().open) return "";
+    if (!loggedIn() || me().open) return ""; // звіт потрібен лише учням класів
     return `<section class="report"><h2 style="font-size:16px">Звіт для вчителя</h2>
       <p class="hint" style="margin:0">Результати надходять у кабінет учителя автоматично. Якщо немає інтернету, скопіюйте звіт і надішліть учителю.</p>
       <div><button class="btn small" id="copy-report" ${me() ? "" : "disabled"}>Скопіювати звіт</button></div>
@@ -2983,7 +3040,7 @@ body.insec .hero-grid { display: none; }
     return k;
   }
   function toForm() {
-    ui.view = "home"; render(); window.scrollTo(0, 0);
+    store.home = "trainer"; saveLocal(); ui.view = "home"; render(); window.scrollTo(0, 0);
     const f = $("#p-login") || $("#p-first") || $("#p-pin"); if (!f) return;
     f.focus({ preventScroll: true }); if (f.getBoundingClientRect().bottom > innerHeight * 0.6) $("#profilebox").scrollIntoView({ block: "start" });
   }
@@ -3405,7 +3462,7 @@ body.insec .hero-grid { display: none; }
     else if (k === "install") APP.install();
     else if (k === "offline") { APP.downloadAll(); toast("Завантажую завдання. Хід видно в меню."); }
     else if (k === "profile") $("#who-change").click();
-    else if (k === "stats") { if (NM.inExam()) return; if (ui.view !== "home") { ui.view = "home"; render(); } const o = $(loggedIn() ? "#overall" : "#profilebox"); if (o) o.scrollIntoView({ block: "start", behavior: "smooth" }); }
+    else if (k === "stats") { if (NM.inExam()) return; if (ui.view !== "home" || (store.home || "trainer") !== "trainer") { store.home = "trainer"; saveLocal(); ui.view = "home"; render(); } const o = $(loggedIn() ? "#overall" : "#profilebox"); if (o) o.scrollIntoView({ block: "start", behavior: "smooth" }); }
   });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !drawer.hidden) closeDrawer(true); });
   $("#bnav").addEventListener("click", e => { const b = e.target.closest("[data-nav]"); if (b) goSection(b.dataset.nav); });
