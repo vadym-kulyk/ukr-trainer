@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#2b37d3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12163a" media="(prefers-color-scheme: dark)">
 <title>Дослівно — тренажер з української мови</title>
-<script src="theme.js?v=89"></script>
+<script src="theme.js?v=90"></script>
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
 [hidden] { display: none !important; }
@@ -76,6 +76,7 @@ button { cursor: pointer; }
 .pform { display: grid; gap: 10px; margin: 0; }
 .p-user { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; border: 0 !important; overflow: hidden; opacity: 0; pointer-events: none; }
 .who-card { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); overflow-wrap: anywhere; }
+.login .who-card + .pgrid { grid-template-columns: minmax(0, 1fr); } /* одне поле — на всю ширину картки */
 .who-card b { font-size: 18px; color: var(--text); } .who-card span { font-size: 14px; color: var(--muted); }
 .pgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 10px; }
 .pgrid label { display: grid; gap: 4px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); min-width: 0; }
@@ -1829,7 +1830,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
 
 </head>
 <body>
-<script src="splash.js?v=89"></script>
+<script src="splash.js?v=90"></script>
 <header class="hero">
   <div class="wrap">
     <div class="brand">
@@ -1897,31 +1898,31 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
   </section>
 </div>
 
-<script src="config.js?v=89"></script>
-<script src="auth-teacher.js?v=89"></script>
-<script src="data.js?v=89"></script>
-<script src="data-extra.js?v=89"></script>
-<script src="data-morph.js?v=89"></script>
-<script src="data-adj.js?v=89"></script>
-<script src="data-num.js?v=89"></script>
-<script src="data-pron.js?v=89"></script>
-<script src="data-syntax.js?v=89"></script>
-<script src="data-synt2.js?v=89"></script>
-<script src="data-more.js?v=89"></script>
-<script src="engine.js?v=89"></script>
-<script src="zno-app.js?v=89"></script>
-<script src="nmt-app.js?v=89"></script>
-<script src="fix-app.js?v=89"></script>
-<script src="data-x.js?v=89"></script>
-<script src="theory-app.js?v=89"></script>
-<script src="game-app.js?v=89"></script>
-<script src="moto-game.js?v=89"></script>
-<script src="data-exc.js?v=89"></script>
-<script src="exc-app.js?v=89"></script>
-<script src="plus-app.js?v=89"></script>
-<script src="exam-app.js?v=89"></script>
-<script src="show-app.js?v=89"></script>
-<script src="app-install.js?v=89"></script>
+<script src="config.js?v=90"></script>
+<script src="auth-teacher.js?v=90"></script>
+<script src="data.js?v=90"></script>
+<script src="data-extra.js?v=90"></script>
+<script src="data-morph.js?v=90"></script>
+<script src="data-adj.js?v=90"></script>
+<script src="data-num.js?v=90"></script>
+<script src="data-pron.js?v=90"></script>
+<script src="data-syntax.js?v=90"></script>
+<script src="data-synt2.js?v=90"></script>
+<script src="data-more.js?v=90"></script>
+<script src="engine.js?v=90"></script>
+<script src="zno-app.js?v=90"></script>
+<script src="nmt-app.js?v=90"></script>
+<script src="fix-app.js?v=90"></script>
+<script src="data-x.js?v=90"></script>
+<script src="theory-app.js?v=90"></script>
+<script src="game-app.js?v=90"></script>
+<script src="moto-game.js?v=90"></script>
+<script src="data-exc.js?v=90"></script>
+<script src="exc-app.js?v=90"></script>
+<script src="plus-app.js?v=90"></script>
+<script src="exam-app.js?v=90"></script>
+<script src="show-app.js?v=90"></script>
+<script src="app-install.js?v=90"></script>
 <script>
 (function () {
   const T = window.TOPICS, S = window.SECTIONS, E = window.MGEngine, N = E.TOTAL;
