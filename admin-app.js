@@ -20,6 +20,11 @@
   let D = null, ZI = null, NI = null, loading = false, loadErr = "";
   let S = [];                       // учні з обчисленою статистикою (з урахуванням фільтра класу)
   const ui = { open: false, tblAll: {}, stuAll: false, stuAtt: false, cls: "", sorts: {}, q: "", topicSrc: "t", taskSrc: "all", taskTopic: "", taskMin: 3, sel: null, stuTab: "t" };
+  /* Що пам’ятаємо на цьому пристрої: вибраний клас і розгорнуті блоки огляду. */
+  const MEMK = "mg-admin-ui"; let mem = { cls: "", fold: {} }; try { mem = Object.assign(mem, JSON.parse(localStorage.getItem(MEMK) || "{}")); } catch (e) {}
+  const saveMem = () => { try { localStorage.setItem(MEMK, JSON.stringify(mem)); } catch (e) {} };
+  ui.cls = mem.cls || "";
+  const pickOpen = new Set(); // розгорнуті розділи в переліку тем призначення
   const compose = { type: "all", classes: new Set(), keys: new Set(), q: "", title: "", text: "", imp: false, busy: false };
   const asg = { id: "", title: "", items: new Set(), type: "class", classes: new Set(), keys: new Set(), q: "", due: "", note: "", iq: "", busy: false, open: false };
   const znoCache = {}, nmtCache = {}, taskCache = {}, AV = {};
@@ -82,8 +87,8 @@
   function logout(msg) {
     if (window.MGAuth) window.MGAuth.signOut();
     session = null; D = null; ui.open = false; loginMsg = msg || "";
-    try { localStorage.removeItem(LS); localStorage.removeItem(SNAP); } catch (e) {}
-    render();
+    try { localStorage.removeItem(LS); localStorage.removeItem(SNAP); localStorage.removeItem(MEMK); } catch (e) {}
+    mem = { cls: "", fold: {} }; ui.cls = ""; ui.more = false; render();
   }
 
   /* ───── Завантаження даних ───── */
@@ -193,6 +198,7 @@
   const dayKey = t => { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
   function derive() {
     znoNumbers(D);
+    if (!ui.open) { if (ui.cls && !classes().includes(ui.cls)) ui.cls = ""; if (mem.cls !== ui.cls) { mem.cls = ui.cls; saveMem(); } }
     S = D.students.map(enrich).filter(s => !ui.cls || s.cls === ui.cls);
     if (!D.open) try { localStorage.setItem("mg-show-classes", JSON.stringify(classes())); } catch (e) {} // для сторінки показу на уроці (./#show)
   }
@@ -355,7 +361,7 @@
   const NAV_OPEN = [["overview", "Огляд"], ["live", "Зараз на сайті"], ["students", "Профілі"], NAV[3]], OPEN_ROUTES = ["overview", "live", "students", "student", "topics", "topic", "tasks", "rules"];
   function setOpen(on) {
     if (ui.open === on) return;
-    Object.assign(ui, { open: on, cls: "", q: "", stuAtt: false, sel: null }); D = null; S = []; for (const k in AV) delete AV[k];
+    Object.assign(ui, { open: on, cls: on ? "" : mem.cls, q: "", stuAtt: false, sel: null }); D = null; S = []; for (const k in AV) delete AV[k];
     AP.reset(); TK.reset(); if (route()[0] !== "overview") location.hash = "overview"; if (loading) render(); else refresh();
   }
   function shell(body) {
@@ -363,12 +369,27 @@
     const cur = { student: "students", topic: "topics", test: "tests" }[r] || r;
     const bugB = `<span class="badge" title="Повідомлення про помилки в завданнях">${bugs}</span>`, nav = ui.open ? NAV_OPEN : NAV, grp = nav.find(x => x[2] && x[2].some(y => y[0] === cur));
     const subnav = grp ? `<nav class="seg subnav" aria-label="${grp[1]}">${grp[2].map(([k, l]) => `<a href="#${k}" class="${k === cur ? "on" : ""}"${k === cur ? ' aria-current="page"' : ""}>${l}${k === "tasks" && bugs ? bugB : ""}</a>`).join("")}</nav>` : "";
-    return `<header class="top"><div class="wrap"><div class="top-row"><a class="logo wordmark" href="#overview" aria-label="Дослівно — до огляду">Досл<span class="wm-st">і</span>вно</a><h1>Адмін-панель</h1><span class="spacer"></span>${window.MGTheme ? MGTheme.btn() : ""}
+    return `<header class="top"><div class="wrap"><div class="top-row"><a class="logo wordmark" href="#overview" aria-label="Дослівно — до огляду">Досл<span class="wm-st">і</span>вно</a><h1>Адмін-панель</h1>${D ? `<span class="hint fresh"><span>${loading ? '<span class="upd">Оновлюю…</span> дані від ' + fmtDT(D.now) : (D.partial ? "Журнал ще рахується · " : "Оновлено ") + fmtDT(D.now)}</span> <span>${ui.open ? "профілів" : "учнів"}: ${S.length}</span></span>` : ""}<span class="spacer"></span>${window.MGTheme ? MGTheme.btn() : ""}
       <button class="btn sm" data-act="refresh" title="Оновити дані" ${loading ? "disabled" : ""}>↻<span class="small"> ${loading ? "Оновлюю…" : "Оновити"}</span></button></div>
       <nav class="nav" aria-label="Розділи">${nav.map(([k, l, subs]) => { const on = k === cur || !!(subs && subs.some(x => x[0] === cur)); return `<a href="#${k}" class="${on ? "on" : ""}"${on ? ' aria-current="true"' : ""}>${l}${k === "messages" && unread ? `<span class="badge">${unread}</span>` : k === "topics" && bugs ? bugB : ""}</a>`; }).join("")}${ui.open ? "" : '<a href="./#show" target="_blank" rel="noopener" title="Показ теми й завдань на уроці, пауза для учнів">Показ на уроці ↗</a>'}</nav>
-      ${ui.owner ? `<div class="seg scope" role="group" aria-label="Чиї дані показати"><button data-scope="" class="${ui.open ? "" : "on"}" aria-pressed="${!ui.open}">Мої класи</button><button data-scope="1" class="${ui.open ? "on" : ""}" aria-pressed="${ui.open}">Вільні профілі</button></div>` : ""}
-      ${D ? `<div class="filters">${subnav}<label class="row small" ${ui.open ? "hidden" : ""}><span class="muted">Клас:</span><select class="input" id="clsf"><option value="">усі класи</option>${classes().map(c => `<option ${ui.cls === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></label>
-      <span class="hint">${loading ? '<span class="upd">Оновлюю…</span> дані від ' + fmtDT(D.now) : (D.partial ? "Журнал ще рахується · " : "Оновлено ") + fmtDT(D.now)} · ${ui.open ? "профілів" : "учнів"}: ${S.length}</span></div>` : ""}</div></header><main class="wrap">${body}</main>`;
+      <div class="filters">${ui.owner ? `<div class="seg scope" role="group" aria-label="Чиї дані показати"><button data-scope="" class="${ui.open ? "" : "on"}" aria-pressed="${!ui.open}">Мої класи</button><button data-scope="1" class="${ui.open ? "on" : ""}" aria-pressed="${ui.open}">Вільні профілі</button></div>` : ""}
+      ${D ? `${subnav}<label class="row small" ${ui.open ? "hidden" : ""}><span class="muted">Клас:</span><select class="input ${ui.cls ? "picked" : ""}" id="clsf"><option value="">усі класи</option>${classes().map(c => `<option ${ui.cls === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></label>` : ""}</div></div></header><main class="wrap">${body}</main>${bottomNav(cur, unread, bugs)}`;
+  }
+
+  /* Телефон: нижня панель замість довгого ряду вкладок; рідші розділи — у «Ще». */
+  const ic = p => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const BN = {
+    overview: ["Огляд", ic('<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>')], live: ["Урок", ic('<circle cx="12" cy="12" r="3"/><path d="M6 6a8.5 8.5 0 0 0 0 12M18 6a8.5 8.5 0 0 1 0 12"/>')],
+    students: ["Учні", ic('<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5c2 .8 3 2.800 3 5.500"/>')],
+    assign: ["Роботи", ic('<path d="M6 3h9l4 4v14H6zM9 12l2 2 4-4M9 18h6"/>')], topics: ["Теми", ic('<path d="M4 5h7v15H4zM13 5h7v15h-7z"/>')], more: ["Ще", ic('<path d="M4 7h16M4 12h16M4 17h16"/>')]
+  };
+  function bottomNav(cur, unread, bugs) {
+    const main = ui.open ? ["overview", "live", "students", "topics"] : ["overview", "live", "students", "assign"];
+    const grp = { classes: "students", tests: "assign", tasks: "topics", rules: "topics" }[cur] || cur, inMain = main.includes(grp), rest = unread + bugs;
+    const b = n => n ? `<span class="badge">${n}</span>` : "";
+    const it = k => `<a href="#${k}" class="bn-it${grp === k ? " on" : ""}"${grp === k ? ' aria-current="page"' : ""}>${BN[k][1]}<span>${ui.open && k === "students" ? "Профілі" : BN[k][0]}</span></a>`;
+    return `${ui.more && !ui.open ? `<div class="bn-back" data-act="more"></div><nav class="bn-sheet" id="bn-sheet" aria-label="Інші розділи"><a href="#topics">Теми й завдання ${b(bugs)}</a><a href="#messages">Повідомлення ${b(unread)}</a><a href="#settings">Налаштування</a><a href="./#show" target="_blank" rel="noopener">Показ на уроці ↗</a></nav>` : ""}
+      <nav class="bn" aria-label="Розділи">${main.map(it).join("")}${ui.open ? "" : `<button type="button" class="bn-it${inMain ? "" : " on"}" data-act="more" aria-expanded="${!!ui.more}" aria-controls="bn-sheet">${BN.more[1]}<span>Ще</span>${b(rest)}</button>`}</nav>`;
   }
 
   const docTitle = document.title;
@@ -382,7 +403,9 @@
     const who = r === "report" && all().find(x => x.key === a1);
     document.title = who ? "Звіт. " + who.name + ", " + who.cls : r === "reports" ? "Звіти, клас " + a1 : docTitle; // назва файлу під час збереження в PDF
     const oldNav = root.querySelector(".nav"), nx = oldNav ? oldNav.scrollLeft : 0;
+    const pk = [...root.querySelectorAll(".picker")].map(x => x.scrollTop);
     root.innerHTML = rp || shell(V());
+    if (render.keepScroll) root.querySelectorAll(".picker").forEach((x, i) => { if (pk[i]) x.scrollTop = pk[i]; }); // перелік не стрибає вгору після кожної позначки
     { const nv = root.querySelector(".nav"), on = nv && nv.querySelector(".on"); // активну вкладку завжди видно на телефоні
       if (on) { nv.scrollLeft = nx; const l = on.offsetLeft - nv.offsetLeft; if (l < nv.scrollLeft || l + on.offsetWidth > nv.scrollLeft + nv.clientWidth) nv.scrollLeft = Math.max(0, l - 24); } }
     const avBox = document.getElementById("av-box");
@@ -405,34 +428,49 @@
     </div>
     ${ui.open ? "" : `<div class="row quick"><a class="btn primary" href="#assign">Призначити роботу</a><a class="btn" href="#messages">${nrep ? "Відповіді учнів: " + nrep : "Написати учням"}</a><a class="btn" href="#live">Урок наживо</a></div>`}`;
     const ts = topicStats(S).filter(x => x.a >= 20).sort((a, b) => a.acc - b.acc).slice(0, 6);
-    const need = S.filter(s => s.seen < D.now - 7 * DAY).sort((a, b) => a.seen - b.seen);
-    const weak = S.filter(s => s.tr.a >= 30 && s.tr.acc < .6).sort((a, b) => a.tr.acc - b.tr.acc);
+    const need = attGroup("need"), weak = attGroup("weak");
     const topW = S.slice().sort((a, b) => b.week - a.week).filter(s => s.week).slice(0, 6);
     const chip = (s, txt, red) => `<a class="tag ${red ? "red" : ""}" href="#student/${encodeURIComponent(s.key)}">${esc(s.name)} · ${txt}</a>`;
-    const att = (title, l, f, red) => l.length ? `<div class="att"><h4>${title}: ${l.length}</h4><div class="chips">${l.slice(0, 12).map(s => chip(s, f(s), red)).join("")}${l.length > 12 ? `<a class="tag violet" href="#students" data-att="1">ще ${l.length - 12}</a>` : ""}</div></div>` : "";
-    const attn = att("Не заходили понад 7 днів", need, s => esc(s.cls) + " · " + ago(s.seen)) + att("Точність нижча за 60 %", weak, s => pctTxt(s.tr.acc), true)
-      + att("Часто виходять зі сторінки під час завдань", S.filter(distracted).sort((a, b) => b.fo.exShare - a.fo.exShare), s => "у " + pctTxt(s.fo.exShare) + " відповідей", true)
-      + att("Відповідають швидше ніж за 3 с", S.filter(guessing).sort((a, b) => b.fo.fastShare - a.fo.fastShare), s => pctTxt(s.fo.fastShare) + " відповідей", true) + overdueHtml();
+    const acts = g => ui.open ? "" : `<div class="row att-do"><button class="btn sm" data-gmsg="${g}">Написати всім</button>${g === "weak" ? `<button class="btn sm primary" data-gasg="${g}">Призначити роботу</button>` : ""}</div>`;
+    const att = (title, l, f, red, g) => l.length ? `<div class="att"><h4>${title}: ${l.length}</h4><div class="chips">${l.slice(0, 12).map(s => chip(s, f(s), red)).join("")}${l.length > 12 ? `<a class="tag violet" href="#students" data-att="1">ще ${l.length - 12}</a>` : ""}</div>${acts(g)}</div>` : "";
+    const attn = att("Не заходили понад 7 днів", need, s => esc(s.cls) + " · " + ago(s.seen), false, "need") + att("Точність нижча за 60 %", weak, s => pctTxt(s.tr.acc), true, "weak")
+      + att("Часто виходять зі сторінки під час завдань", attGroup("exit"), s => "у " + pctTxt(s.fo.exShare) + " відповідей", true, "exit")
+      + att("Відповідають швидше ніж за 3 с", attGroup("fast"), s => pctTxt(s.fo.fastShare) + " відповідей", true, "fast") + overdueHtml();
     h += `<div class="card"><h3>Потребують уваги</h3>${attn ? `<div class="atts">${attn}</div>` : '<p class="empty">Усе гаразд: немає ні неактивних учнів, ні прострочених робіт.</p>'}</div>`;
-    h += `<div class="grid2">
-      <div class="card"><h3>Найскладніші теми тренажера</h3>${ts.length ? table("ov-t", [
+    h += `<div class="card"><h3>Найскладніші теми тренажера</h3>${ts.length ? table("ov-t", [
         { k: "t", t: "Тема", wrap: 1, h: r => `<a href="#topic/t:${r.id}">${esc(r.t.title)}</a>` },
         { k: "acc", t: "Точність", h: r => cellBar(r.acc) },
-        { k: "s", t: "Учнів", num: 1, h: r => r.started }], ts) : '<p class="empty">Ще замало відповідей (потрібно від 20 на тему).</p>'}</div>
-      <div class="card"><h3>Найскладніші завдання</h3>${hardList(8, true)}<div><a class="btn sm" href="#tasks">Усі складні завдання →</a></div></div>
-      <div class="card"><h3>Найактивніші за 7 днів</h3>${topW.length ? table("ov-a", [
+        { k: "s", t: "Учнів", num: 1, h: r => r.started }], ts) : '<p class="empty">Ще замало відповідей (потрібно від 20 на тему).</p>'}</div>`;
+    h += fold("hard", "Найскладніші завдання", `${hardList(8, true)}<div><a class="btn sm" href="#tasks">Усі складні завдання →</a></div>`);
+    h += fold("top", "Найактивніші за 7 днів", `${topW.length ? table("ov-a", [
         { k: "n", t: "Учень", h: r => nameLink(r) + ` <span class="muted">${esc(r.cls)}</span>` },
-        { k: "w", t: "Відповідей", num: 1, h: r => r.week }], topW) : '<p class="empty">Цього тижня ще ніхто не працював.</p>'}</div>
-    </div>`;
-    h += `<div class="card"><h3>Активність за 30 днів</h3>${chartDays(days, 30, { label: "Відповіді учнів по днях" })}<p class="hint" style="margin:0">Відповіді в тренажері й ЗНО по днях.</p></div>
-    ${AP.dynamicsCard(S, "Цей тиждень порівняно з минулим")}${ui.open ? "" : AP.suggestionsHtml(3)}${AP.topRulesHtml(5)}`;
-    if (!ui.cls && classes().length > 1) h += `<div class="card"><h3>Класи</h3>${classTable()}</div>`;
-    h += `<details class="more card"><summary>Більше показників</summary><div class="kpis">
+        { k: "w", t: "Відповідей", num: 1, h: r => r.week }], topW) : '<p class="empty">Цього тижня ще ніхто не працював.</p>'}`);
+    h += fold("days", "Активність за 30 днів", `${chartDays(days, 30, { label: "Відповіді учнів по днях" })}<p class="hint" style="margin:0">Відповіді в тренажері й ЗНО по днях.</p>`);
+    h += fold("dyn", "Цей тиждень порівняно з минулим", AP.dynamicsCard(S, "Цей тиждень порівняно з минулим")) + (ui.open ? "" : fold("sug", "Розумні призначення", AP.suggestionsHtml(3))) + fold("rules", "Найпроблемніші правила", AP.topRulesHtml(5));
+    if (!ui.cls && classes().length > 1) h += fold("cls", "Порівняння класів", classTable());
+    h += fold("kpi", "Більше показників", `<div class="kpis">
       ${kpi(tot.a + tot.za, "відповідей", "тренажер " + tot.a + " · ЗНО " + tot.za)}
       ${kpi(tot.ft ? tot.fd + " / " + tot.ft : "—", "виправлено помилок", tot.ft ? pctTxt(tot.fd / tot.ft) : "")}
       ${kpi(hours(tot.m), "час у тренажері", "орієнтовно, за журналом")}
-      ${foc == null ? "" : kpi(pctTxt(foc), "середня зосередженість", "часу на сторінці під час завдань")}</div></details>`;
+      ${foc == null ? "" : kpi(pctTxt(foc), "середня зосередженість", "часу на сторінці під час завдань")}</div>`);
     return h + "</div>";
+  }
+  /* Згорнутий блок огляду; вибір пам’ятаємо. Якщо всередині вже є картка, її рамку й заголовок ховають стилі. */
+  const fold = (k, title, body) => body ? `<details class="card fold" data-fold="${k}" ${mem.fold[k] ? "open" : ""}><summary>${title}</summary><div class="fold-b">${body}</div></details>` : "";
+  /* Групи учнів, які потребують уваги. */
+  function attGroup(g) {
+    if (g === "need") return S.filter(s => s.seen < D.now - 7 * DAY).sort((a, b) => a.seen - b.seen);
+    if (g === "weak") return S.filter(s => s.tr.a >= 30 && s.tr.acc < .6).sort((a, b) => a.tr.acc - b.tr.acc);
+    if (g === "exit") return S.filter(distracted).sort((a, b) => b.fo.exShare - a.fo.exShare);
+    return S.filter(guessing).sort((a, b) => b.fo.fastShare - a.fo.fastShare);
+  }
+  /* Слабкі теми, які ще не виконано повністю: призначення рахує виконані завдання, тож завершена тема одразу мала б 100 %. */
+  const weakTopics = s => T.map(t => ({ t, x: s.tt[t.id] })).filter(r => r.x && r.x.a >= 10 && r.x.a < N && r.x.c / r.x.a < .7).sort((a, b) => a.x.c / a.x.a - b.x.c / b.x.a).slice(0, 5).map(r => r.t.id);
+  const groupTopics = list => topicStats(list).filter(x => x.a >= 20 && x.acc < .6 && x.full < x.started).sort((a, b) => a.acc - b.acc).slice(0, 3).map(x => x.id);
+  /* Чернетка призначення: учитель перевіряє її й надсилає сам. */
+  function draftAsg(keys, ids, title) {
+    Object.assign(asg, { id: "", title, items: new Set(ids.map(i => "t:" + i)), type: "keys", classes: new Set(), keys: new Set(keys), q: "", iq: "", due: dayKey(D.now + 7 * DAY), note: "", open: true });
+    toast("Чернетка готова. Перевірте теми, учнів і термін."); location.hash = "assign";
   }
   function openCard() {
     const o = D.open || {};
@@ -450,10 +488,14 @@
   const STU_MAIN = ["name", "cls", "seen", "week", "prog", "acc", "nmt", "foc", "rep"];
   function students() {
     const q = ui.q.toLowerCase(), rows = S.filter(s => (!ui.stuAtt || needsAtt(s)) && (!q || (s.name + " " + s.cls).toLowerCase().includes(q)));
+    const SV = { name: r => r.name, acc: r => r.tr.acc, week: r => r.week, seen: r => r.seen }, so = ui.sorts.students || { k: "name", d: 1 }, sv = SV[so.k] || SV.name;
+    const cards = rows.slice().sort((a, b) => { const x = sv(a), y = sv(b); return x == null || y == null ? (x == null) - (y == null) : so.d * (typeof x === "string" ? x.localeCompare(y, "uk") : x - y); });
+    const cardsHtml = ui.stuAll ? "" : `<label class="row small stu-sort"><span class="muted">Спершу:</span><select class="input" id="stsort">${[["name|1", "за алфавітом"], ["acc|1", "найнижча точність"], ["week|-1", "найактивніші за 7 днів"], ["seen|1", "давно не заходили"]].map(([k, l]) => `<option value="${k}" ${k === so.k + "|" + so.d ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+      <div class="stu-cards">${cards.map(r => `<a class="stu-c" href="#student/${encodeURIComponent(r.key)}"><span class="stu-n"><b>${esc(r.name)}</b>${ui.open ? "" : ` <span class="muted">${esc(r.cls)}</span>`}</span><span class="stu-a ${r.tr.acc != null && r.tr.a >= 30 && r.tr.acc < .6 ? "err" : ""}"><b>${pctTxt(r.tr.acc)}</b> точність</span><span class="stu-i muted">за 7 днів: ${r.week} · <span class="${r.seen < D.now - 7 * DAY ? "err" : ""}">${ago(r.seen)}</span></span></a>`).join("") || `<p class="empty">${S.length ? "Нікого не знайдено." : "Учнів ще немає."}</p>`}</div>`;
     return `<div class="stack"><div class="row"><input class="input" style="flex:1 1 240px" id="sq" placeholder="${ui.open ? "Пошук за логіном" : "Пошук за ім’ям або класом"}" value="${esc(ui.q)}">
       <div class="seg" role="group" aria-label="Кого показати"><button data-stuatt="" class="${ui.stuAtt ? "" : "on"}">Усі ${S.length}</button><button data-stuatt="1" class="${ui.stuAtt ? "on" : ""}">Потребують уваги ${S.filter(needsAtt).length}</button></div>
       <button class="btn sm" data-act="stu-cols" aria-pressed="${!!ui.stuAll}">${ui.stuAll ? "Лише основне" : "Усі показники"}</button><button class="btn sm" data-act="csv-students">⬇ CSV</button></div>
-      ${table("students", [
+      ${cardsHtml}<div class="stu-tbl ${ui.stuAll ? "all" : ""}">${table("students", [
         { k: "name", t: "Учень", v: r => r.name, h: r => nameLink(r) },
         { k: "cls", t: "Клас", v: r => r.cls },
         { k: "rep", t: "Для батьків", h: r => `<a href="#report/${encodeURIComponent(r.key)}" aria-label="Звіт для батьків: ${esc(r.name)}">Звіт</a>` },
@@ -470,7 +512,7 @@
         { k: "avg", t: "Сер. час на завдання", v: r => r.fo ? r.fo.avgSec : null, num: 1, h: r => r.fo ? `<span class="${guessing(r) ? "err" : ""}">${secTxt(r.fo.avgSec)}</span>` : "—" },
         { k: "week", t: "За 7 днів", v: r => r.week, num: 1, h: r => r.week },
         { k: "mins", t: "Час", v: r => r.act.mins || 0, num: 1, h: r => hours(r.act.mins || 0) }
-      ].filter(c => (ui.stuAll || STU_MAIN.includes(c.k)) && !(ui.open && (c.k === "cls" || c.k === "rep"))).sort((a, b) => ui.stuAll ? 0 : STU_MAIN.indexOf(a.k) - STU_MAIN.indexOf(b.k)), rows, { sort: { k: "name", d: 1 }, link: r => "#student/" + encodeURIComponent(r.key), empty: S.length ? "Нікого не знайдено." : "Учнів ще немає." })}</div>`;
+      ].filter(c => (ui.stuAll || STU_MAIN.includes(c.k)) && !(ui.open && (c.k === "cls" || c.k === "rep"))).sort((a, b) => ui.stuAll ? 0 : STU_MAIN.indexOf(a.k) - STU_MAIN.indexOf(b.k)), rows, { sort: { k: "name", d: 1 }, link: r => "#student/" + encodeURIComponent(r.key), empty: S.length ? "Нікого не знайдено." : "Учнів ще немає." })}</div></div>`;
   }
 
   function studentPage(key) {
@@ -479,17 +521,24 @@
     const tsAll = T.map(t => ({ t, x: s.tt[t.id] || { a: 0, c: 0, r: "" } }));
     const started = tsAll.filter(x => x.x.a), weak = started.filter(x => x.x.a >= 10).sort((a, b) => a.x.c / a.x.a - b.x.c / b.x.a).slice(0, 5);
     const msgs = D.msgs.filter(m => addressed(m.code, s)).sort((a, b) => b.at - a.at), reps = D.replies.filter(r => r.key === s.key).sort((a, b) => b.at - a.at);
+    const tab = ui.stuP && ui.stuP.key === s.key ? ui.stuP.tab : "s", pane = k => `<div class="stack stu-p${tab === k ? "" : " off"}">`; // друкуються всі вкладки, крім журналу відповідей
+    const again = ui.open ? [] : weakTopics(s), AC = AP.studentCards(s);
     let h = `<div class="stack"><div class="crumbs"><a href="#students">← Учні</a></div>
       <div class="card"><div class="row"><h2>${esc(s.name)}</h2><span class="tag violet">${esc(s.cls)}</span><span class="spacer"></span>
-        ${ui.open ? "" : `<a class="btn sm primary noprint" href="#report/${encodeURIComponent(s.key)}">Звіт для батьків</a><button class="btn sm noprint" data-msgto="${esc(s.key)}">Написати</button>`}<button class="btn sm noprint" data-act="print">Друк</button>
-        ${ui.open ? "" : `${CL ? CL.moveHtml(s) : ""}<button class="btn sm noprint" data-resetpin="${esc(s.key)}">Скинути PIN</button>`}<button class="btn sm danger noprint" data-delstu="${esc(s.key)}">Видалити</button></div>
-        <div class="hint">Профіль створено ${fmtDate(s.created)} · останній вхід ${fmtDT(s.lastLogin)} · остання активність ${ago(s.seen)}${s.pin ? "" : " · <b>PIN скинуто — учень задасть новий під час входу</b>"}</div>
-        <div class="kpis">${kpi(s.tr.a + "/" + T.length * N, "виконано в тренажері", pctTxt(s.tr.prog))}${kpi(pctTxt(s.tr.acc), "точність у тренажері")}${kpi(s.zn.a ? pctTxt(s.zn.acc) : "—", "точність у ЗНО", s.zn.a + " завдань")}
+        ${ui.open ? "" : `<a class="btn sm primary noprint" href="#report/${encodeURIComponent(s.key)}">Звіт для батьків</a><button class="btn sm noprint" data-msgto="${esc(s.key)}">Написати</button>`}
+        <details class="menu noprint"><summary class="btn sm">Ще ▾</summary><div class="menu-b"><button class="btn sm" data-act="print">Друк</button>${ui.open ? "" : `${CL ? CL.moveHtml(s) : ""}<button class="btn sm noprint" data-resetpin="${esc(s.key)}">Скинути PIN</button>`}<button class="btn sm danger noprint" data-delstu="${esc(s.key)}">Видалити учня…</button></div></details></div>
+        <div class="hint">Профіль створено ${fmtDate(s.created)} · останній вхід ${fmtDT(s.lastLogin)} · остання активність ${ago(s.seen)}${s.pin ? "" : " · <b>PIN скинуто — учень задасть новий під час входу</b>"}</div></div>
+      <div class="seg stu-tabs noprint" role="group" aria-label="Розділи сторінки учня">${[["s", "Коротко"], ["t", "Теми"], ["a", "Відповіді"], ["c", "Зв’язок"]].map(([k, l]) => `<button class="${tab === k ? "on" : ""}" aria-pressed="${tab === k}" data-sp="${esc(s.key)}|${k}">${l}</button>`).join("")}</div>
+      ${pane("s")}<div class="card"><div class="kpis">${kpi(s.tr.a + "/" + T.length * N, "виконано в тренажері", pctTxt(s.tr.prog))}${kpi(pctTxt(s.tr.acc), "точність у тренажері")}${kpi(s.zn.a ? pctTxt(s.zn.acc) : "—", "точність у ЗНО", s.zn.a + " завдань")}
           ${kpi(s.nm.sims, "симуляцій НМТ пройдено", s.nm.sims ? "найкращий бал " + (s.nm.best || "—") + " · тестів " + s.nm.tests : "")}${kpi(s.fx && (s.fx.done + s.fx.open) ? s.fx.done + "/" + (s.fx.done + s.fx.open) : "—", "виправлено помилок")}${kpi(hours(s.act.mins || 0), "час у тренажері", "за 7 днів: " + s.week + " відповідей")}</div></div>
-      <div class="card"><h3>Активність за 60 днів</h3>${chartDays(s.act.days || {}, 60)}</div>
-      ${focusCard(s)}`;
-    if (weak.length) h += `<div class="card"><h3>Найслабші теми</h3><div class="chips">${weak.map(x => `<a class="tag red" href="#topic/t:${x.t.id}">${esc(x.t.title)} · ${pctTxt(x.x.c / x.x.a)}</a>`).join("")}</div></div>`;
-    h += `<div class="card"><div class="row"><h3>Прогрес</h3><span class="spacer"></span><div class="seg">${[["t", "Тренажер"], ["z", "ЗНО"], ["n", "НМТ"], ["e", "Помилки"], ["a", "Відповіді учня"]].map(([k, l]) => `<button class="${ui.stuTab === k ? "on" : ""}" data-stab="${k}">${l}</button>`).join("")}</div></div>`;
+      `;
+    if (weak.length) h += `<div class="card"><h3>Найслабші теми</h3><div class="chips">${weak.map(x => `<a class="tag red" href="#topic/t:${x.t.id}">${esc(x.t.title)} · ${pctTxt(x.x.c / x.x.a)}</a>`).join("")}</div>${again.length ? `<div><button class="btn sm primary noprint" data-sasg="${esc(s.key)}">Призначити слабкі теми (${again.length})</button></div>` : ""}</div>`;
+    const myAsg = D.assign.filter(a => addressed(a.code, s));
+    if (myAsg.length) h += `<div class="card"><h3>Призначення</h3>${table("stu-a-" + s.key, [
+      { k: "t", t: "Назва", v: r => r.title }, { k: "d", t: "Термін", v: r => r.due || 0, h: r => r.due ? `<span class="${r.due < D.now && itemsProgress(s, r.items) < 1 ? "err" : ""}">${fmtDate(r.due)}</span>` : "—" },
+      { k: "p", t: "Виконано", v: r => itemsProgress(s, r.items), h: r => cellBar(itemsProgress(s, r.items)) }], myAsg)}</div>`;
+    h += `${AC.ctl}<div class="card"><h3>Активність за 60 днів</h3>${chartDays(s.act.days || {}, 60)}</div>${AC.dyn}${focusCard(s)}</div>${pane("t")}`;
+    h += `<div class="card"><div class="row"><h3>Прогрес</h3><span class="spacer"></span><div class="seg">${[["t", "Тренажер"], ["z", "ЗНО"], ["n", "НМТ"], ["e", "Помилки"]].map(([k, l]) => `<button class="${ui.stuTab === k ? "on" : ""}" data-stab="${k}">${l}</button>`).join("")}</div></div>`;
     if (ui.stuTab === "t") h += table("stu-t-" + s.key, [
       { k: "sec", t: "Розділ", v: r => r.t.sec }, { k: "t", t: "Тема", v: r => r.t.title, h: r => `<a href="#topic/t:${r.t.id}">${esc(r.t.title)}</a>` },
       { k: "a", t: "Виконано", v: r => r.x.a, h: r => cellBar(r.x.a / N, r.x.a + "/100", "lvl3") },
@@ -506,15 +555,11 @@
       { k: "n", t: "Спроб", v: r => (s.nmt[r.id] || {}).n || 0, num: 1, h: r => (s.nmt[r.id] || {}).n || "—" },
       { k: "d", t: "Коли", v: r => (s.nmt[r.id] || {}).at || 0, h: r => s.nmt[r.id] ? fmtDate(s.nmt[r.id].at) : "—" }], nmtShown([s]));
     if (ui.stuTab === "e") h += studentMistakes(s);
-    if (ui.stuTab === "a") h += `<p class="hint">Кожна відповідь учня: завдання, обраний варіант і правильна відповідь. Згруповано за темою та спробою, найновіші вгорі.</p><div id="av-box" data-key="${esc(s.key)}"></div>`;
-    h += `</div>`;
-    h += AP.studentCards(s);
-    const myAsg = D.assign.filter(a => addressed(a.code, s));
-    if (myAsg.length) h += `<div class="card"><h3>Призначення</h3>${table("stu-a-" + s.key, [
-      { k: "t", t: "Назва", v: r => r.title }, { k: "d", t: "Термін", v: r => r.due || 0, h: r => r.due ? `<span class="${r.due < D.now && itemsProgress(s, r.items) < 1 ? "err" : ""}">${fmtDate(r.due)}</span>` : "—" },
-      { k: "p", t: "Виконано", v: r => itemsProgress(s, r.items), h: r => cellBar(itemsProgress(s, r.items)) }], myAsg)}</div>`;
+    h += `</div>${AC.train}</div>${pane("a")}`;
+    if (tab === "a") h += `<div class="card"><h3>Відповіді учня</h3><p class="hint">Кожна відповідь учня: завдання, обраний варіант і правильна відповідь. Згруповано за темою та спробою, найновіші вгорі.</p><div id="av-box" data-key="${esc(s.key)}"></div></div>`;
+    h += `</div>${pane("c")}${AC.parent}`;
     h += `<div class="card"><h3>Повідомлення й відповіді</h3>${msgs.length || reps.length ? `<div class="list">${msgs.slice(0, 20).map(m => `<div class="item"><div class="meta"><b>${esc(m.title || "Повідомлення")}</b><span>${fmtDT(m.at)}</span><span>${esc(m.toLabel)}</span>${m.readers.includes(s.key) ? '<span class="tag green">прочитано</span>' : '<span class="tag red">не прочитано</span>'}</div><div class="text">${esc(m.text)}</div></div>`).join("")}
-      ${reps.map(r => `<div class="item ${r.seen ? "" : "unread"}"><div class="meta"><b>Відповідь учня</b><span>${fmtDT(r.at)}</span></div><div class="text">${esc(r.text)}</div></div>`).join("")}</div>` : '<p class="empty">Повідомлень ще немає.</p>'}</div></div>`;
+      ${reps.map(r => `<div class="item ${r.seen ? "" : "unread"}"><div class="meta"><b>Відповідь учня</b><span>${fmtDT(r.at)}</span></div><div class="text">${esc(r.text)}</div></div>`).join("")}</div>` : '<p class="empty">Повідомлень ще немає.</p>'}</div></div></div>`;
     return h;
   }
   function focusCard(s) {
@@ -773,19 +818,21 @@
     else {
       const iq = asg.iq.toLowerCase(), match = t => !iq || t.toLowerCase().includes(iq);
       const box = (code, title) => match(title) ? `<label class="check"><input type="checkbox" data-aitem="${code}" ${asg.items.has(code) ? "checked" : ""}> ${esc(title)}</label>` : "";
+      /* Розділ переліку згорнуто; під час пошуку показуємо всі збіги одразу. */
+      const grp = (k, title, codes, list) => { if (!list) return ""; const n = codes.filter(c => asg.items.has(c)).length; return `<details class="pg" data-pg="${k}" ${iq || pickOpen.has(k) ? "open" : ""}><summary>${title}${n ? ` <span class="tag violet">вибрано: ${n}</span>` : ""}</summary><div class="pg-b">${list}</div></details>`; };
       let pick = "";
-      SECS.forEach(sec => { const list = T.filter(t => t.sec === sec.id).map(t => box("t:" + t.id, t.title)).join(""); if (list) pick += `<div class="grp">Тренажер · ${esc(sec.id)} ${esc(sec.title)}</div>${list}`; });
-      if (ZI) ZI.sections.forEach(sec => { const list = ZI.topics.filter(t => t.sec === sec.id).map(t => box("z:" + t.id, t.title)).join(""); if (list) pick += `<div class="grp">ЗНО · ${esc(sec.id)} ${esc(sec.title)}</div>${list}`; });
-      if (NI) { const list = NI.tests.map(t => box("n:" + t.id, t.title)).join(""); if (list) pick += `<div class="grp">Симуляції НМТ</div>${list}`; }
-      { const list = Object.values(window.EXTRA || {}).map(x => box("t:" + x.id, x.title)).join(""); if (list) pick = `<div class="grp">Додаткові завдання</div>${list}` + pick; }
+      SECS.forEach(sec => { const list = T.filter(t => t.sec === sec.id).map(t => box("t:" + t.id, t.title)).join(""); pick += grp("t" + sec.id, `Тренажер · ${esc(sec.id)} ${esc(sec.title)}`, T.filter(t => t.sec === sec.id).map(t => "t:" + t.id), list); });
+      if (ZI) ZI.sections.forEach(sec => { const list = ZI.topics.filter(t => t.sec === sec.id).map(t => box("z:" + t.id, t.title)).join(""); pick += grp("z" + sec.id, `ЗНО · ${esc(sec.id)} ${esc(sec.title)}`, ZI.topics.filter(t => t.sec === sec.id).map(t => "z:" + t.id), list); });
+      if (NI) { const list = NI.tests.map(t => box("n:" + t.id, t.title)).join(""); pick += grp("n", "Симуляції НМТ", NI.tests.map(t => "n:" + t.id), list); }
+      { const list = Object.values(window.EXTRA || {}).map(x => box("t:" + x.id, x.title)).join(""); pick = grp("x", "Додаткові завдання", Object.values(window.EXTRA || {}).map(x => "t:" + x.id), list) + pick; }
       h += `<div class="card"><h3>${asg.id ? "Редагування призначення" : "Нове призначення"}</h3>
         <label class="field"><span>Назва</span><input class="input" id="atitle" maxlength="120" placeholder="Напр.: Домашнє завдання на тиждень" value="${esc(asg.title)}"></label>
-        <div class="field"><span>Теми й тести (вибрано: ${asg.items.size})</span><input class="input" id="aiq" placeholder="Пошук теми" value="${esc(asg.iq)}"><div class="picker">${pick || '<span class="hint">Нічого не знайдено.</span>'}</div></div>
+        <div class="field"><span>Теми й тести (вибрано: ${asg.items.size})</span><input class="input" id="aiq" placeholder="Пошук теми" value="${esc(asg.iq)}"><div class="picker tall">${pick || '<span class="hint">Нічого не знайдено.</span>'}</div></div>
         ${asg.items.size ? `<div class="chips">${[...asg.items].map(c => `<span class="tag violet">${esc(itemTitle(c))}</span>`).join("")}</div>` : ""}
         ${recipientsHtml(asg, "a")}
         <div class="row"><label class="field"><span>Термін</span><input class="input" type="date" id="adue" value="${esc(asg.due)}"></label></div>
         <label class="field"><span>Примітка для учнів</span><textarea class="input" id="anote" maxlength="1000" style="min-height:70px">${esc(asg.note)}</textarea></label>
-        <div class="row"><button class="btn primary" data-act="asg-save" ${asg.busy ? "disabled" : ""}>${asg.busy ? "Зберігаю…" : "Зберегти й надіслати"}</button><button class="btn" data-act="asg-cancel">Скасувати</button></div></div>`;
+        <div class="row act-bar"><button class="btn primary" data-act="asg-save" ${asg.busy ? "disabled" : ""}>${asg.busy ? "Зберігаю…" : "Зберегти й надіслати"}</button><button class="btn" data-act="asg-cancel">Скасувати</button><span class="hint">Тем і тестів: ${asg.items.size}</span></div></div>`;
     }
     const list = D.assign.slice().sort((a, b) => (a.due || 9e15) - (b.due || 9e15));
     if (!list.length) h += '<div class="card"><p class="empty">Призначень ще немає. Створіть призначення — учні побачать його на головній сторінці тренажера з прогресом і терміном.</p></div>';
@@ -860,6 +907,7 @@
   root.addEventListener("change", e => {
     const el = e.target;
     if (el.id === "clsf") { ui.cls = el.value; derive(); render(); return; }
+    if (el.id === "stsort") { const [k, dd] = el.value.split("|"); ui.sorts.students = { k, d: Number(dd) }; render.keepScroll = true; render(); return; }
     if (AP.onChange(el)) return;
     if (el.id === "mimp") { compose.imp = el.checked; return; }
     if (el.id === "tktopic") { ui.taskTopic = el.value; render.keepScroll = true; render(); return; }
@@ -869,19 +917,34 @@
   });
   const formOf = p => p === "m" ? compose : p === "k" ? AP.ctl : asg;
   const splitOnce = s => { const i = s.indexOf("|"); return [s.slice(0, i), s.slice(i + 1)]; };
-  root.addEventListener("toggle", e => { if (e.target.tagName === "DETAILS" && e.target.open) { /* ЗНО-тексти довантажуються під час рендеру */ } }, true);
+  root.addEventListener("toggle", e => {
+    const el = e.target, k = el.dataset && el.dataset.fold, g = el.dataset && el.dataset.pg; if (!el.isConnected) return;
+    if (k && !!mem.fold[k] !== el.open) { mem.fold[k] = el.open ? 1 : 0; saveMem(); }
+    if (g && !asg.iq) { if (el.open) pickOpen.add(g); else pickOpen.delete(g); }
+  }, true);
+  document.addEventListener("click", e => { root.querySelectorAll("details.menu[open]").forEach(m => { if (!m.contains(e.target)) m.open = false; }); });
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape") return;
+    root.querySelectorAll("details.menu[open]").forEach(m => { m.open = false; m.querySelector("summary").focus(); });
+    if (ui.more) { ui.more = false; render.keepScroll = true; render(); const b = root.querySelector(".bn [data-act=more]"); if (b) b.focus(); }
+  });
   root.addEventListener("click", async e => {
     const tr = e.target.closest("tr[data-href]");
     if (tr && !e.target.closest("a, button")) { location.hash = tr.dataset.href.slice(1); return; }
     const th = e.target.closest("th[data-sort]");
     if (th) { const id = th.closest("table").dataset.tbl, k = th.dataset.sort, cur = ui.sorts[id]; ui.sorts[id] = { k, d: cur && cur.k === k ? -cur.d : 1 }; render.keepScroll = true; render(); return; }
-    const b = e.target.closest("button, a[data-pickcls], a[data-att]"); if (!b) return;
+    const b = e.target.closest("button, a[data-pickcls], a[data-att], .bn-back"); if (!b) { if (e.target.closest(".bn-sheet a, .bn a") && ui.more) { ui.more = false; render.keepScroll = true; setTimeout(render, 0); } return; }
     const d = b.dataset;
     if (await AR.onClick(b) || await TK.onClick(b) || await AP.onClick(b)) return;
     if (d.att) { ui.stuAtt = true; return; }
     if (d.scope !== undefined) { setOpen(!!d.scope); return; }
     if (d.pickcls) { ui.cls = d.pickcls; derive(); return; }
     if (d.act === "refresh") { refresh(); return; }
+    if (d.act === "more") { ui.more = !ui.more; render.keepScroll = true; render(); const f = ui.more && root.querySelector(".bn-sheet a"); if (f) f.focus({ preventScroll: true }); return; }
+    if (d.sp) { const [key, tab] = splitOnce(d.sp); ui.stuP = { key, tab }; render.keepScroll = true; render(); return; }
+    if (d.gmsg) { msgTo(attGroup(d.gmsg).map(s => s.key)); return; }
+    if (d.gasg) { const l = attGroup(d.gasg); draftAsg(l.map(s => s.key), groupTopics(l), "Повторення слабких тем"); return; }
+    if (d.sasg) { const s = S.find(x => x.key === d.sasg) || all().find(x => x.key === d.sasg); if (s) draftAsg([s.key], weakTopics(s), "Повторення слабких тем"); return; }
     if (d.act === "logout") { logout(); return; }
     if (d.act === "print") { window.print(); return; }
     if (d.stuatt !== undefined) { ui.stuAtt = !!d.stuatt; render.keepScroll = true; render(); return; }
@@ -950,7 +1013,7 @@
     if (d && d.ok) accept(d);
     render.keepScroll = true; render();
   }
-  window.addEventListener("hashchange", () => { ui.sel = null; render(); window.scrollTo(0, 0); });
+  window.addEventListener("hashchange", () => { ui.sel = null; ui.more = false; render(); window.scrollTo(0, 0); });
 
   /* Чернетка повідомлення вибраним учням. */
   const msgTo = (keys, title, text) => { Object.assign(compose, { type: "keys", keys: new Set(keys), q: "", title: title || "", text: text || "" }); location.hash = "messages"; setTimeout(() => { const t = $("#mtext"); if (t) t.focus(); }, 50); };

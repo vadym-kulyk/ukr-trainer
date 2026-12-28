@@ -408,26 +408,26 @@
     /* ── Картки на сторінці учня ── */
     function studentCards(s) {
       const p = s.plus || {}, th = p.th || {}, diag = p.diag;
-      let out = dynamicsCard([s], "Динаміка: тиждень до тижня");
+      const dyn = dynamicsCard([s], "Динаміка: тиждень до тижня"); let train = "", ctlH = "", parent = "";
       const thRows = T.map(t => ({ t, x: th[t.id] })).filter(r => r.x && r.x[0]);
       /* Дні з журналу (усі заняття) разом із лічильником пристрою учня. */
       const days = Object.assign({}, (s.act && s.act.days) || {}); for (const k in p.days || {}) days[k] = Math.max(days[k] || 0, p.days[k] || 0);
       const st = streakOf(days), goal = p.goal && p.goal.w;
       const wk = (() => { let n = 0; const ws = weekStart(D().now); for (let i = 0; i < 7; i++) n += days[dk(ws + i * DAY)] || 0; return n; })();
-      out += `<div class="card"><h3>Тренування, мотивація, діагностика</h3><div class="kpis">${h.kpi(st, "днів поспіль")}${h.kpi(goal ? wk + " / " + goal : "—", "ціль тижня")}${h.kpi(p.badges ? Object.keys(p.badges).length : 0, "нагород")}
+      train += `<div class="card"><h3>Тренування, мотивація, діагностика</h3><div class="kpis">${h.kpi(st, "днів поспіль")}${h.kpi(goal ? wk + " / " + goal : "—", "ціль тижня")}${h.kpi(p.badges ? Object.keys(p.badges).length : 0, "нагород")}
         ${h.kpi(diag && diag.res ? Object.values(diag.res).filter(v => v === "1").length + " / " + Object.keys(diag.res).length : "—", "діагностика", diag && diag.done ? "пройдено " + h.fmtDate(diag.at) : diag ? "не завершено" : "не проходив")}
         ${h.kpi(p.wu ? p.wu.n : 0, "завдань у розминці", p.wu && p.wu.done ? "днів розминки: " + Object.keys(p.wu.done).length : "")}${h.kpi(s.act && s.act.xs ? (s.act.xs["тренування теорії"] || 0) : 0, "відповідей у тренуванні теорії")}${(() => { const e = window.MGExcOf && window.MGExcOf(s); return h.kpi(e ? h.pctTxt(e.acc) : "—", "точність у тренуванні винятків", e ? "наборів у розрахунку: " + e.sets + " з 5 останніх; " + e.ok + " з " + e.n + " правильно" : "ще не завершив жодного набору"); })()}</div>
         ${diag && diag.res ? `<details class="more"><summary>Помилки в діагностиці (${Object.values(diag.res).filter(v => v === "0").length})</summary><div class="chips">${T.filter(t => diag.res[t.id] === "0").map(t => `<span class="tag red">${esc(t.title)}</span>`).join("") || '<span class="hint">Без помилок.</span>'}</div></details>` : ""}
         ${thRows.length ? `<details class="more"><summary>Тренування теорії за темами (${thRows.length})</summary>${h.table("th-" + s.key, [{ k: "t", t: "Тема", v: r => r.t.title }, { k: "a", t: "Відповідей", num: 1, v: r => r.x[0], h: r => r.x[0] }, { k: "c", t: "Правильно", v: r => r.x[1] / r.x[0], h: r => h.cellBar(r.x[1] / r.x[0]) }], thRows)}</details>` : ""}</div>`;
       const ctlRes = (D().tresults || []).filter(r => r.key === s.key && r.done);
-      if (ctlRes.length) out += `<div class="card"><h3>Моніторингові роботи</h3>${h.table("sctl-" + s.key, [
+      if (ctlRes.length) ctlH += `<div class="card"><h3>Моніторингові роботи</h3>${h.table("sctl-" + s.key, [
         { k: "t", t: "Моніторингова робота", v: r => { const t = (D().tests || []).find(z => z.id === r.id); return t ? t.title : "—"; }, h: r => { const t = (D().tests || []).find(z => z.id === r.id); return t ? `<a href="#test/${encodeURIComponent(t.id)}">${esc(t.title)}</a>` : "—"; } },
         { k: "d", t: "Здано", v: r => r.done, h: r => h.fmtDT(r.done) }, { k: "s", t: "Бали", num: 1, v: r => r.score, h: r => r.score + "/" + r.max }, { k: "g", t: "Оцінка", num: 1, v: r => r.grade, h: r => "<b>" + r.grade + "</b>" }], ctlRes)}</div>`;
       const pl = parentLinks[s.key];
-      out += `<div class="card noprint"><h3>Звіт для батьків</h3><p class="hint">Окреме посилання лише на цього учня: прогрес, активність, моніторингові роботи й призначення. Без входу і без даних інших учнів. Сторінку можна роздрукувати або зберегти як PDF.</p>
+      parent += `<div class="card noprint"><h3>Звіт для батьків</h3><p class="hint">Окреме посилання лише на цього учня: прогрес, активність, моніторингові роботи й призначення. Без входу і без даних інших учнів. Сторінку можна роздрукувати або зберегти як PDF.</p>
         ${pl ? `<div class="row"><input class="input" style="flex:1 1 260px" readonly value="${esc(pl)}" id="plink-${esc(s.key)}"><button class="btn sm" data-plcopy="${esc(s.key)}">Копіювати</button><a class="btn sm" href="${esc(pl)}" target="_blank" rel="noopener">Відкрити ↗</a><button class="btn sm danger" data-plrenew="${esc(s.key)}">Нове посилання</button></div><p class="hint">«Нове посилання» вимикає старе.</p>`
         : `<div><button class="btn sm primary" data-plget="${esc(s.key)}">Отримати посилання</button></div>`}</div>`;
-      return out;
+      return { dyn, train, ctl: ctlH, parent };
     }
 
     /* ── Події ── */

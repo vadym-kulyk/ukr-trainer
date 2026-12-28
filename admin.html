@@ -293,30 +293,71 @@ a.tag:hover { text-decoration: underline; }
   .filters .hint { font-size: 12px; }
 }
 #cl-name { width: auto; flex: 0 1 180px; } #cl-p1 { width: auto; flex: 0 1 300px; } .cl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 0; border-bottom: 1px solid var(--line); } .cl-n { min-width: 48px; } .cl-code { font: 700 18px/1 ui-monospace, Menlo, monospace; letter-spacing: .12em; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; user-select: all; } .cl-more summary { cursor: pointer; padding: 6px; } .cl-more .row { margin-top: 6px; }
+/* ══ Зручність кабінету: нижня панель, згорнуті блоки, вкладки учня ══ */
+.filters { gap: 8px 14px; } .scope { margin: 0; align-self: center; } .filters select.picked { border-color: var(--lime); box-shadow: 0 0 0 1px var(--lime); }
+.fresh { font-size: 13px; line-height: 1.3; min-width: 0; } @media (min-width: 701px) { .fresh > span + span::before { content: "· "; } }
+.bn, .bn-sheet, .bn-back, .stu-cards, .stu-sort { display: none; }
+.fold { padding: 0; gap: 0; } .fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; min-height: 48px; padding: 10px 16px; font: 700 16px/1.2 var(--f-display); }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: -4px 4px 0 auto; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.fold[open] > summary::after { transform: rotate(-135deg); margin-top: 4px; }
+.fold-b { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); padding: 0 16px 16px; }
+.fold-b > .card { border: 0; padding: 0; } .fold-b > .card > h3:first-child { display: none; }
+.stu-tabs { justify-self: start; } .stu-tabs button { min-height: 40px; padding-inline: 16px; }
+@media screen { .stu-p.off { display: none; } }
+.menu { position: relative; } .menu > summary { list-style: none; } .menu > summary::-webkit-details-marker { display: none; }
+.menu-b { position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; display: grid; gap: 8px; width: 260px; padding: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-sm); box-shadow: 0 8px 24px rgb(0 0 0 / .16); }
+.menu-b .btn.danger { margin-top: 8px; }
+.picker.tall { max-height: 380px; align-content: start; } .pg > summary { cursor: pointer; font-weight: 600; font-size: 15px; padding: 8px 4px; } .pg-b { display: grid; gap: 6px; padding: 2px 4px 10px 18px; }
+body:has(.act-bar) .toast { bottom: 84px; }
+.act-bar { position: sticky; bottom: var(--bnh, 0px); z-index: 5; margin: 0 -16px -16px; padding: 10px 16px; background: var(--bg); border-top: 1px solid var(--line); border-radius: 0 0 var(--r) var(--r); }
+@media (max-width: 700px) {
+  :root { --bnh: calc(56px + env(safe-area-inset-bottom, 0px)); }
+  .top .nav, .top-row h1 { display: none; }
+  .fresh { font-size: 12px; } .fresh > span { display: block; }
+  .filters { gap: 6px 8px; } .filters label .muted { display: none; } .filters label { flex: 1 1 110px; } .filters select { width: 100%; min-height: 42px; } .filters .subnav { order: 3; }
+  .btn.sm { min-height: 40px; }
+  main.wrap { padding-block: 14px calc(76px + env(safe-area-inset-bottom, 0px)); }
+  .toast { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+  body:has(.act-bar) .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
+  .bn { position: fixed; inset: auto 0 0; z-index: 30; display: flex; height: var(--bnh); padding-bottom: env(safe-area-inset-bottom, 0px); background: var(--bg); border-top: 1px solid var(--line); }
+  .bn-it { position: relative; flex: 1 1 0; min-width: 0; display: grid; place-content: center; justify-items: center; gap: 2px; border: 0; background: none; color: var(--muted); font: 600 12px/1.1 var(--f-text); text-decoration: none; }
+  .bn-it.on { color: var(--lime-ink, var(--lime)); box-shadow: inset 0 2px 0 var(--lime); } .bn-it .badge { position: absolute; top: 4px; left: calc(50% + 8px); }
+  .bn-back { position: fixed; inset: 0; z-index: 28; display: block; background: rgb(0 0 0 / .35); }
+  .bn-sheet { position: fixed; inset: auto 0 var(--bnh); z-index: 29; display: grid; padding: 8px 16px; background: var(--bg); border-top: 1px solid var(--line); border-radius: 14px 14px 0 0; }
+  .bn-sheet a { display: flex; align-items: center; gap: 8px; min-height: 50px; color: var(--text); font-weight: 600; text-decoration: none; } .bn-sheet a + a { border-top: 1px solid var(--line); }
+  .stu-tbl:not(.all) { display: none; } .stu-sort { display: flex; flex-wrap: nowrap; }
+  .stu-cards { display: grid; border: 1px solid var(--line); border-radius: var(--r-sm); }
+  .stu-c { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 12px; color: inherit; text-decoration: none; font-size: 14px; } .stu-c + .stu-c { border-top: 1px solid var(--line); }
+  .stu-n { min-width: 0; overflow-wrap: anywhere; } .stu-n b { font-size: 16px; } .stu-i { grid-column: 1 / -1; }
+  .stu-tabs { justify-self: stretch; flex-wrap: nowrap; } .stu-tabs button { flex: 1 1 auto; padding-inline: 4px; }
+  .menu { position: static; } .menu[open] { flex: 1 0 100%; } .menu-b { position: static; width: auto; margin-top: 8px; box-shadow: none; }
+}
+@media print { .bn, .bn-sheet, .bn-back { display: none !important; } }
 </style>
 </head>
 <body>
 <div id="root"><div class="loading">Завантаження…</div></div>
 <div class="toast" id="toast" hidden></div>
 <script src="config.js"></script>
-<script src="auth-teacher.js?v=91"></script>
-<script src="data.js?v=91"></script>
-<script src="data-extra.js?v=91"></script>
-<script src="data-morph.js?v=91"></script>
-<script src="data-adj.js?v=91"></script>
-<script src="data-num.js?v=91"></script>
-<script src="data-pron.js?v=91"></script>
-<script src="data-syntax.js?v=91"></script>
-<script src="data-synt2.js?v=91"></script>
-<script src="data-more.js?v=91"></script>
-<script src="data-x.js?v=91"></script>
-<script src="engine.js?v=91"></script>
-<script src="admin-plus.js?v=91"></script>
-<script src="admin-tasks.js?v=91"></script>
-<script src="answers-view.js?v=91"></script>
-<script src="report-view.js?v=91"></script>
-<script src="admin-report.js?v=91"></script>
-<script src="admin-classes.js?v=91"></script>
-<script src="admin-app.js?v=91"></script>
+<script src="auth-teacher.js?v=92"></script>
+<script src="data.js?v=92"></script>
+<script src="data-extra.js?v=92"></script>
+<script src="data-morph.js?v=92"></script>
+<script src="data-adj.js?v=92"></script>
+<script src="data-num.js?v=92"></script>
+<script src="data-pron.js?v=92"></script>
+<script src="data-syntax.js?v=92"></script>
+<script src="data-synt2.js?v=92"></script>
+<script src="data-more.js?v=92"></script>
+<script src="data-x.js?v=92"></script>
+<script src="engine.js?v=92"></script>
+<script src="admin-plus.js?v=92"></script>
+<script src="admin-tasks.js?v=92"></script>
+<script src="answers-view.js?v=92"></script>
+<script src="report-view.js?v=92"></script>
+<script src="admin-report.js?v=92"></script>
+<script src="admin-classes.js?v=92"></script>
+<script src="admin-app.js?v=92"></script>
 </body>
 </html>
