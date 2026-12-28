@@ -104,6 +104,7 @@
         <div class="bar" aria-hidden="true"><b style="width:${o.total ? o.done / o.total * 100 : 0}%"></b><i style="width:${o.total ? o.ok / o.total * 100 : 0}%"></i></div>
         <p class="hint" style="margin:0">Справжні завдання ЗНО з поясненнями. У кожній темі максимум 100 %: усі завдання теми правильно.</p><p class="hint" style="margin:0">Завдання: Український центр оцінювання якості освіти, <a href="https://testportal.gov.ua/" target="_blank" rel="noopener">testportal.gov.ua</a></p></section>`;
       h += host.toolsHtml();
+      const nx = api.nextTopic((host.me() || {}).lastZ), hot = nx ? nx.id : ""; // яскрава кнопка лише одна
       index.sections.forEach(sec => {
         const list = index.topics.filter(t => t.sec === sec.id);
         if (!list.length) return;
@@ -111,9 +112,9 @@
         list.forEach(t => {
           const st = topicStat(t), aw = t.n ? st.a / t.n * 100 : 0; done += st.a; all += t.n;
           b += `<article class="card" data-st="${host.cardState(st.a, t.n)}"><h3>${esc(t.title)}</h3>
-            <div class="bar" aria-hidden="true"><b style="width:${aw}%"></b><i style="width:${st.pct}%"></i></div>
-            <div class="meta"><span>Виконано <b class="mono">${st.a}</b>/${t.n}</span><span>Результат <b class="mono">${st.pct}%</b> ${st.pct === 100 ? '<span class="badge100">100%</span>' : ""}</span></div>
-            <div class="acts"><button class="btn small" data-zopen="${t.id}" data-tab="theory">Теорія</button><button class="btn small primary" data-zopen="${t.id}" data-tab="tasks">${st.a ? (st.a === t.n ? "Переглянути" : "Продовжити") : "Почати"}</button></div></article>`;
+            ${st.a ? `<div class="bar" aria-hidden="true"><b style="width:${aw}%"></b><i style="width:${st.pct}%"></i></div>
+            <div class="meta"><span>Виконано <b class="mono">${st.a}</b>/${t.n}</span><span>Результат <b class="mono">${st.pct}%</b> ${st.pct === 100 ? '<span class="badge100">100%</span>' : ""}</span></div>` : `<div class="meta"><span>Завдань: ${t.n}</span></div>`}
+            <div class="acts"><button class="btn small" data-zopen="${t.id}" data-tab="theory">Теорія</button><button class="btn small${t.id === hot ? " primary" : ""}" data-zopen="${t.id}" data-tab="tasks">${st.a ? (st.a === t.n ? "Переглянути" : "Продовжити") : "Почати"}</button></div></article>`;
         });
         const cur = index.topics.find(t => t.id === (host.me() || {}).lastZ) || index.topics[0];
         h += host.secOpen("z" + sec.id, `<span class="mono">${esc(sec.id)}</span><h2>${esc(sec.title)}</h2><span class="sec-p">${done ? `<b>${Math.floor(done / all * 100)}%</b>` : `тем: ${list.length}`}</span>`, `<div class="cards">${b}</div>`, cur && cur.sec === sec.id);
@@ -398,7 +399,7 @@
       return out;
     }
 
-    return { overall, homeHtml, topicHtml, onClick, payload, sent, merge, reportLines, loadIndex, theoryFor, titleOf, md: M,
+    const api = { overall, homeHtml, topicHtml, onClick, payload, sent, merge, reportLines, loadIndex, theoryFor, titleOf, md: M,
       /* Для головної: остання відкрита тема ЗНО, інакше перша почата, інакше перша незавершена. */
       nextTopic: last => {
         if (!index) return null;
@@ -409,5 +410,6 @@
       },
       progress: id => { loadIndex(); const t = topicMeta(id), st = zstate(id); return { a: st ? Object.keys(st.res).filter(x => shown(id, x)).length : 0, n: t ? t.n : (st && st.n) || 0, title: t ? t.title : "Тема ЗНО" }; },
       getTopic, taskView, input, newPend, readyOf, respOf, check, answerText, respText, hintFor, mistakes, sectionOf: id => { const t = topicMeta(id); return t ? t.sec : ""; } };
+    return api;
   };
 })();

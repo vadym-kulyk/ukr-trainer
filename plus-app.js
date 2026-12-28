@@ -519,6 +519,6 @@
       return false;
     }
 
-    return { studiedToday: () => { const x = plus(); return !!(x && x.days[dk(Date.now())]); }, todayHtml, pageHtml, onClick, countEvents, badgeCheck, streak, weekCount, forecast };
+    return { studiedToday: () => { const x = plus(); return !!(x && x.days[dk(Date.now())]); }, todayHtml, starting: () => ["new", "go"].includes(startState()), pageHtml, onClick, countEvents, badgeCheck, streak, weekCount, forecast };
   };
 })();

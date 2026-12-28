@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#2b37d3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12163a" media="(prefers-color-scheme: dark)">
 <title>Дослівно — тренажер з української мови</title>
-<script src="theme.js?v=87"></script>
+<script src="theme.js?v=88"></script>
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
 [hidden] { display: none !important; }
@@ -1527,6 +1527,23 @@ body { line-height: 1.55; }
   .tp-foot .btn { flex: 1 1 auto; }
 }
 
+/* Комп'ютер: зміст теорії збоку, текст починається одразу */
+.tp-main { min-width: 0; }
+@media (min-width: 641px) and (max-width: 1119px) { .tp-nav { flex-wrap: nowrap; overflow-x: auto; padding: 4px 4px 10px; scrollbar-width: thin; } .tp-chip { flex: none; white-space: nowrap; } }
+@media (min-width: 1120px) {
+  main.wrap:has(.tp-lay) { max-width: 1100px; } /* текст лишається тієї самої ширини, що й був */
+  .tp-lay { display: grid; grid-template-columns: 216px minmax(0, 1fr); gap: 24px; align-items: start; margin-top: 18px; }
+  .tp-lay .tp-bar { position: sticky; top: 116px; max-height: calc(100vh - 132px); margin: 0; grid-template-rows: minmax(0, 1fr) auto; }
+  .tp-lay .tp-nav { position: relative; flex-direction: column; flex-wrap: nowrap; gap: 2px; min-height: 0; overflow-y: auto; }
+  .tp-lay .tp-chip { flex: none; width: 100%; padding: 6px 8px 6px 6px; border-color: transparent; border-radius: 10px; background: none; }
+  .tp-lay .tp-chip:hover { background: var(--surface); }
+  .tp-lay .tp-chip[aria-current] { background: var(--lime); }
+  .tp-lay .tp-chip:focus-visible { outline-offset: -3px; }
+}
+
+/* Список тем: непочаті теми без нулів */
+.cards > .card.topic.fresh > h3 { grid-row: 1 / span 2; align-self: center; }
+
 /* Члени речення: шкільні умовні підкреслення */
 .m0, .m1, .m2, .m3 { text-decoration-line: underline; text-decoration-color: var(--sc, var(--lime)); text-decoration-thickness: 2px; text-underline-offset: 5px; text-decoration-skip-ink: none; }
 .m1 { text-decoration-style: double; }
@@ -1769,7 +1786,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
   .cards > .card > h3 { font-size: 16px; }
   .cards > .card > .acts { grid-column: 2; grid-row: 1 / span 3; flex-direction: column; gap: 6px; align-self: center; }
   .cards > .card > .acts .btn, .cards > .card.topic > .acts .btn.primary { flex: none; min-width: 112px; min-height: 40px; padding: 6px 10px; }
-  .cards > .card > .acts .btn.primary { order: -1; }
+  .cards > .card > .acts .btn[data-tab="tasks"] { order: -1; }
   .cards > .card.topic { grid-template-columns: 44px minmax(0, 1fr) auto; }
   .cards > .card.topic > .gl { width: 44px; height: 44px; }
   .cards > .card.topic > .mini { display: none; }
@@ -1780,11 +1797,36 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
 .app-card { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 0 0 14px; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); }
 .app-card p { margin: 0; flex: 1 1 220px; } .app-card div { display: flex; gap: 6px; }
 .ins-box { padding: 16px 20px; } .ins-box h3 { margin: 0 0 6px; } .ins-box .btn + h3, .ins-box p + h3 { margin-top: 22px; } .rem-h { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; } .rem-h .btn { min-width: 72px; justify-content: center; } .td-acts .td-wide { grid-column: 1 / -1; } .ins { display: grid; gap: 10px; padding-left: 22px; } .dr-it:disabled { opacity: .75; }
+/* Телефон і планшет: кнопки під палець — від 44 px (наприкінці, щоб мати перевагу) */
+@media (max-width: 640px), (pointer: coarse) {
+  .btn.small, .tools .tl-seg button, .tl-seg button, .cme-out, .bug-btn, .tp-chip, .tp-all, .sh-top .btn, #tf-q { min-height: 44px; }
+  .menu-btn, #menu-btn { height: 44px; min-width: 40px; flex: none; }
+  #home-link { display: inline-flex; align-items: center; min-height: 44px; }
+  .cards > .card > .acts .btn, .cards > .card.topic > .acts .btn.primary { min-height: 44px; }
+  .pagree { min-height: 44px; padding-block: 8px; } .pagree input { width: 24px; height: 24px; }
+  .task [data-sort] { min-height: 44px !important; }
+  .site-foot a { display: inline-block; padding-block: 12px; }
+  .cards > .card > .meta, .cards > .card.topic > .meta { font-size: 14px; }
+}
+@media (max-width: 640px) {
+  .brand-tools { gap: 4px; }
+  .brand-tools .chip, .brand-tools .theme-btn { width: 40px; height: 44px; }
+  .brand-tools #sync-chip { width: 32px; } /* лише стан, не кнопка */
+}
+@media (max-width: 400px) { #home-link { font-size: 19px; } }
+@media (max-width: 350px) {
+  .cards > .card.topic > h3 { font-size: 15px; overflow-wrap: anywhere; }
+  .tools .tl-seg { gap: 0; } .tools .tl-seg button { min-width: 0; padding-inline: 5px; font-size: 13px; }
+  .cst { grid-template-columns: minmax(0, 1fr) auto !important; }
+  .cst-v { grid-column: 1; grid-row: 3; text-align: left; } .cst-v small { margin-left: 0 !important; max-width: none !important; }
+  .cst-go { grid-column: 2 !important; grid-row: 1 / 4 !important; }
+}
+@media (max-width: 350px) { #home-link { font-size: 16px; } .brand-tools .chip, .brand-tools .theme-btn { width: 34px; } .brand-tools #sync-chip { display: none; } }
 </style>
 
 </head>
 <body>
-<script src="splash.js?v=87"></script>
+<script src="splash.js?v=88"></script>
 <header class="hero">
   <div class="wrap">
     <div class="brand">
@@ -1852,31 +1894,31 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
   </section>
 </div>
 
-<script src="config.js?v=87"></script>
-<script src="auth-teacher.js?v=87"></script>
-<script src="data.js?v=87"></script>
-<script src="data-extra.js?v=87"></script>
-<script src="data-morph.js?v=87"></script>
-<script src="data-adj.js?v=87"></script>
-<script src="data-num.js?v=87"></script>
-<script src="data-pron.js?v=87"></script>
-<script src="data-syntax.js?v=87"></script>
-<script src="data-synt2.js?v=87"></script>
-<script src="data-more.js?v=87"></script>
-<script src="engine.js?v=87"></script>
-<script src="zno-app.js?v=87"></script>
-<script src="nmt-app.js?v=87"></script>
-<script src="fix-app.js?v=87"></script>
-<script src="data-x.js?v=87"></script>
-<script src="theory-app.js?v=87"></script>
-<script src="game-app.js?v=87"></script>
-<script src="moto-game.js?v=87"></script>
-<script src="data-exc.js?v=87"></script>
-<script src="exc-app.js?v=87"></script>
-<script src="plus-app.js?v=87"></script>
-<script src="exam-app.js?v=87"></script>
-<script src="show-app.js?v=87"></script>
-<script src="app-install.js?v=87"></script>
+<script src="config.js?v=88"></script>
+<script src="auth-teacher.js?v=88"></script>
+<script src="data.js?v=88"></script>
+<script src="data-extra.js?v=88"></script>
+<script src="data-morph.js?v=88"></script>
+<script src="data-adj.js?v=88"></script>
+<script src="data-num.js?v=88"></script>
+<script src="data-pron.js?v=88"></script>
+<script src="data-syntax.js?v=88"></script>
+<script src="data-synt2.js?v=88"></script>
+<script src="data-more.js?v=88"></script>
+<script src="engine.js?v=88"></script>
+<script src="zno-app.js?v=88"></script>
+<script src="nmt-app.js?v=88"></script>
+<script src="fix-app.js?v=88"></script>
+<script src="data-x.js?v=88"></script>
+<script src="theory-app.js?v=88"></script>
+<script src="game-app.js?v=88"></script>
+<script src="moto-game.js?v=88"></script>
+<script src="data-exc.js?v=88"></script>
+<script src="exc-app.js?v=88"></script>
+<script src="plus-app.js?v=88"></script>
+<script src="exam-app.js?v=88"></script>
+<script src="show-app.js?v=88"></script>
+<script src="app-install.js?v=88"></script>
 <script>
 (function () {
   const T = window.TOPICS, S = window.SECTIONS, E = window.MGEngine, N = E.TOTAL;
@@ -2576,6 +2618,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
     else renderHome();
     updateFab();
     updateNav();
+    { const c = app.querySelector(".tp-nav .tp-chip[aria-current]"), v = c && c.parentNode; if (v) { v.scrollLeft = c.offsetLeft - v.offsetLeft - 40; v.scrollTop = c.offsetTop - v.offsetTop - v.clientHeight / 2; } } // поточна частина видна у змісті
     SH.after();
   }
 
@@ -2693,6 +2736,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
     if (home === "zno") { app.innerHTML = h + Z.homeHtml() + reportSection() + "</main>"; applyTf(); return; }
     if (home === "nmt") { app.innerHTML = h + NM.homeHtml() + reportSection() + "</main>"; return; }
     h += EX.bannerHtml() + PL.todayHtml() + APP.cardHtml() + toolsHtml();
+    const nx = loggedIn() ? (PL.starting() ? null : trainerNext(me())) : { t: T[0] }, hot = nx ? nx.t.id : ""; // яскрава кнопка в списку лише одна
     const ctlT = EX.topics(), curT = T.find(x => x.id === (me() || {}).lastT) || T[0];
     S.forEach(sec => {
       let sub = "", b = "", done = 0;
@@ -2700,10 +2744,10 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
       list.forEach(t => {
         const st = topicStats(t.id); done += st.a;
         if (t.sub && t.sub !== sub) { sub = t.sub; b += `<h3 class="sub-h">${esc(sub)}</h3>`; }
-        b += `<article class="card topic${ctlT[t.id] ? " has-ctl" : ""}" data-st="${cardState(st.a, N)}">${glyphHtml(t)}<h3>${esc(t.title)}${ctlT[t.id] ? ' <span class="ctl-tag">Моніторингова робота</span>' : ""}</h3>
-          ${miniMap(t.id)}
-          <div class="meta"><span>Виконано <b class="mono">${st.a}</b>/100</span><span>Результат <b class="mono">${st.c}%</b> ${st.c === 100 ? '<span class="badge100">100%</span>' : ""}</span></div>
-          <div class="acts"><button class="btn small" data-open="${t.id}" data-tab="theory">Теорія</button><button class="btn small primary" data-open="${t.id}" data-tab="tasks">${st.a ? (st.a === 100 ? "Переглянути" : "Продовжити") : "Почати"}</button></div></article>`;
+        b += `<article class="card topic${st.a ? "" : " fresh"}${ctlT[t.id] ? " has-ctl" : ""}" data-st="${cardState(st.a, N)}">${glyphHtml(t)}<h3>${esc(t.title)}${ctlT[t.id] ? ' <span class="ctl-tag">Моніторингова робота</span>' : ""}</h3>
+          ${st.a ? `${miniMap(t.id)}
+          <div class="meta"><span>Виконано <b class="mono">${st.a}</b>/100</span><span>Результат <b class="mono">${st.c}%</b> ${st.c === 100 ? '<span class="badge100">100%</span>' : ""}</span></div>` : ""}
+          <div class="acts"><button class="btn small" data-open="${t.id}" data-tab="theory">Теорія</button><button class="btn small${t.id === hot ? " primary" : ""}" data-open="${t.id}" data-tab="tasks">${st.a ? (st.a === 100 ? "Переглянути" : "Продовжити") : "Почати"}</button></div></article>`;
       });
       h += secOpen("t" + sec.id, `<span class="mono">${sec.id}</span><h2>${esc(sec.title)}</h2><span class="sec-p">${done ? `<b>${Math.floor(done / (list.length * N) * 100)}%</b>` : `тем: ${list.length}`}</span>`, `<div class="cards">${b}</div>`, sec.id === curT.sec || list.some(t => ctlT[t.id]), `data-sec="${sec.id}"`);
     });
@@ -2771,7 +2815,8 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
     const toTasks = '<button class="btn primary" type="button" data-tabto="tasks">До завдань →</button>';
     const foot = all ? `<div class="tp-foot">${toTasks}</div>`
       : `<div class="tp-foot">${i > 0 ? `<button class="btn" type="button" data-tpart="${i - 1}">← Назад</button>` : "<span></span>"}${i < n - 1 ? `<button class="btn primary" type="button" data-tpart="${i + 1}">Далі: ${esc(ps[i + 1].title)} →</button>` : toTasks}</div>`;
-    return `${n > 1 ? nav : ""}${all ? cardsHtml(ps) : partCard(ps[i], i, n)}${foot}`;
+    const body = `${all ? cardsHtml(ps) : partCard(ps[i], i, n)}${foot}`;
+    return n > 1 ? `<div class="tp-lay">${nav}<div class="tp-main">${body}</div></div>` : body;
   }
   function theoryHtml(t) {
     const cover = `<header class="t-cover">${glyphHtml(t, true)}<div><span class="t-sec">${t.sec} ${esc((S.find(x => x.id === t.sec) || {}).title || "")}</span><h2>${esc(t.title)}</h2></div></header>`;
@@ -3011,7 +3056,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
     if (d.tf !== undefined) { tf.f = d.tf; app.querySelectorAll("[data-tf]").forEach(x => x.setAttribute("aria-pressed", x === b)); applyTf(); return; }
     if (d.home) { store.home = d.home; saveLocal(); render(); return; }
     if (d.theory) { openTheory(d.theory, d.hint); return; }
-    if (d.tpart !== undefined) { ui.tpart = +d.tpart; render(); const a = document.querySelector(".theory .tp-card"); if (a) window.scrollTo({ top: Math.max(0, a.getBoundingClientRect().top + window.scrollY - 120), behavior: "auto" }); return; }
+    if (d.tpart !== undefined) { ui.tpart = +d.tpart; render(); const a = document.querySelector((store.thAll && ".theory #tp-" + ui.tpart) || ".theory .tp-card") || document.querySelector(".tp-card"); if (a) window.scrollTo({ top: Math.max(0, a.getBoundingClientRect().top + window.scrollY - 120), behavior: "auto" }); return; }
     if (d.thall !== undefined) { store.thAll = !store.thAll; saveLocal(); render(); return; }
     if (EX.onClick(b)) return;
     if (TH.onClick(b)) return;
