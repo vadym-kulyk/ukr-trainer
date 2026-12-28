@@ -79,7 +79,9 @@ button { cursor: pointer; }
 .pgrid input { width: 100%; min-width: 0; border: 2px solid var(--line); border-radius: var(--r-sm); padding: 10px 12px; background: var(--surface); font-size: 18px; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--text); }
 .pgrid input:focus { border-color: var(--lime); outline: none; }
 .pname { font-weight: 800; font-size: 18px; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
-#acc-del { display: grid; gap: 10px; max-width: 280px; margin-top: 12px; } #acc-del label { display: grid; gap: 6px; font-size: 14px; color: var(--muted); } #acc-del input { min-height: 46px; padding: 8px 14px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--text); font: inherit; }
+.acc-form { display: grid; gap: 10px; max-width: 280px; margin-top: 12px; } .acc-form label { display: grid; gap: 6px; font-size: 14px; color: var(--muted); } .acc-form input { min-height: 46px; padding: 8px 14px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--text); font: inherit; }
+.rcode { margin: 14px 0; padding: 16px 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); font-size: clamp(22px, 6.5vw, 30px); font-weight: 700; letter-spacing: .04em; text-align: center; white-space: nowrap; user-select: all; }
+.rcode-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .pswitch { border: 0; background: none; padding: 10px 0; min-height: 44px; color: var(--lime-ink); font: inherit; font-size: 15px; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .pagree { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.45; cursor: pointer; }
 .pagree input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--lime); }
@@ -2061,7 +2063,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
   /* ───── Профіль учня ───── */
   const RESULTS_URL = (window.MG_CONFIG && window.MG_CONFIG.resultsUrl || "").trim();
   /* Вільні профілі (логін і пароль, без учителя) — на окремому сервері; профілі класів працюють, як раніше. */
-  const OPEN_URL = (window.MG_CONFIG && window.MG_CONFIG.openUrl || "").trim(), CONSENT = "1.3";
+  const OPEN_URL = (window.MG_CONFIG && window.MG_CONFIG.openUrl || "").trim(), CONSENT = "1.4";
   const loggedIn = () => { const s = me(); return !!(s && (s.token || (!RESULTS_URL && s.cls))); };
   const fullName = s => s.name + (s.cls ? " (" + s.cls + ")" : "");
   const cleanPart = v => String(v || "").trim().replace(/\s+/g, " ").slice(0, 40);
@@ -2076,19 +2078,19 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
   const SB = !!window.MG_SB; // сервер із кодами класів (config.js → server: "supabase")
   if (SB) Object.assign(ERR, { bad_code: "Немає класу з таким кодом. Перевірте код або запитайте в учителя.", class_closed: "Реєстрацію в цьому класі закрито. Зверніться до вчителя.", class_full: "У класі вже забагато учнів. Зверніться до вчителя.",
     not_found: "У цьому класі немає такого профілю. Перевірте ім’я й прізвище або створіть профіль.", bad_name: "Впишіть ім’я та прізвище." });
-  Object.assign(ERR, { bad_login: "Логін — від 3 до 30 літер або цифр. Можна з пробілом, крапкою чи дефісом.", bad_pass_format: "Пароль — щонайменше 6 символів.", weak_pass: "Пароль не може збігатися з логіном.", login_taken: "Такий логін уже зайнято. Придумайте інший, наприклад додайте цифру.", bad_open: "Неправильний логін або пароль.", busy: "Зараз забагато нових профілів. Спробуйте за 15 хвилин.", unknown: "Реєстрацію ще вмикаємо. Спробуйте трохи пізніше." });
+  Object.assign(ERR, { bad_login: "Логін — від 3 до 30 літер або цифр. Можна з пробілом, крапкою чи дефісом.", bad_pass_format: "Пароль — щонайменше 6 символів.", weak_pass: "Пароль не може збігатися з логіном.", login_taken: "Такий логін уже зайнято. Придумайте інший, наприклад додайте цифру.", bad_open: "Неправильний логін або пароль.", bad_recovery: "Логін або код відновлення не підходить. Перевірте кожен знак.", busy: "Зараз забагато нових профілів. Спробуйте за 15 хвилин.", unknown: "Реєстрацію ще вмикаємо. Спробуйте трохи пізніше." });
   const KIND_LS = "mg-pkind", keepKind = k => { pkind = k; try { localStorage.setItem(KIND_LS, k); } catch (e) {} };
   let pkind = "open"; try { pkind = localStorage.getItem(KIND_LS) || (Object.values(store.students).some(x => x.cls) ? "class" : "open"); } catch (e) {}
   const isOpen = () => !!OPEN_URL && pkind === "open";
   let pmode = "login", pbusy = false, pmsg = "", pmsgBad = false;
   function readForm() {
     const g = id => { const el = $("#" + id); return el ? el.value : ""; };
-    return { first: g("p-first"), last: g("p-last"), cls: g("p-cls"), pin: g("p-pin"), pin2: g("p-pin2"), login: g("p-login"), pass: g("p-pass"), ok: !!($("#p-ok") && $("#p-ok").checked) };
+    return { first: g("p-first"), last: g("p-last"), cls: g("p-cls"), pin: g("p-pin"), pin2: g("p-pin2"), login: g("p-login"), pass: g("p-pass"), code: g("p-code"), ok: !!($("#p-ok") && $("#p-ok").checked) };
   }
   function fillForm(v) {
     if ($("#p-ok")) $("#p-ok").checked = !!v.ok;
     if (!v) return;
-    ["first", "last", "cls", "pin", "pin2", "login", "pass"].forEach(k => { const el = $("#p-" + k); if (el && v[k]) el.value = v[k]; });
+    ["first", "last", "cls", "pin", "pin2", "login", "pass", "code"].forEach(k => { const el = $("#p-" + k); if (el && v[k]) el.value = v[k]; });
   }
   const meHint = $("#me-hint"), heroGrid = $(".hero-grid");
   function renderProfile() {
@@ -2107,19 +2109,22 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
       heroGrid.classList.add("in");
       return;
     }
-    const reg = pmode === "register";
+    if (pmode === "recover" && !isOpen()) pmode = "login";
+    const reg = pmode === "register", rcv = pmode === "recover";
     meHint.hidden = true; heroGrid.classList.remove("in");
     box.classList.add("need");
     const tabs = `<div class="ptabs" role="tablist"><button class="tab" type="button" role="tab" aria-selected="${!reg}" data-pmode="login">Увійти</button><button class="tab" type="button" role="tab" aria-selected="${reg}" data-pmode="register">Створити профіль</button></div>`, agree = `<label class="pagree"><input id="p-ok" type="checkbox"><span>Мені є 18 років або мої батьки прочитали <a href="privacy.html" target="_blank" rel="noopener">політику конфіденційності</a> й дозволили створити профіль.</span></label>`;
     if (isOpen()) box.innerHTML = tabs + `<form id="pform" class="pform" novalidate>
         <div class="pgrid">
           <label>Логін<input id="p-login" name="username" autocomplete="username" maxlength="30" autocapitalize="none" spellcheck="false" placeholder="${reg ? "придумайте" : ""}"></label>
-          <label>Пароль<input id="p-pass" name="password" type="password" maxlength="72" autocomplete="${reg ? "new-password" : "current-password"}" placeholder="${reg ? "від 6 символів" : ""}"></label>
+          ${rcv ? '<label>Код відновлення<input id="p-code" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX"></label>' : ""}
+          <label>${rcv ? "Новий пароль" : "Пароль"}<input id="p-pass" name="password" type="password" maxlength="72" autocomplete="${reg || rcv ? "new-password" : "current-password"}" placeholder="${reg || rcv ? "від 6 символів" : ""}"></label>
         </div>
         <label class="pagree"><input id="p-show" type="checkbox"><span>Показати пароль</span></label>
         ${reg ? agree : ""}
-        <div class="namerow"><button class="btn primary" id="p-submit" type="submit" ${pbusy ? "disabled" : ""}>${pbusy ? "Зачекайте…" : reg ? "Створити профіль" : "Увійти"}</button></div>
+        <div class="namerow"><button class="btn primary" id="p-submit" type="submit" ${pbusy ? "disabled" : ""}>${pbusy ? "Зачекайте…" : reg ? "Створити профіль" : rcv ? "Змінити пароль" : "Увійти"}</button></div>
         <span class="hint ${pmsgBad ? "bad" : ""}" id="p-msg" role="status"></span>
+        ${reg ? "" : rcv ? '<button class="pswitch" type="button" data-pmode="login">Повернутися до входу</button>' : '<button class="pswitch" type="button" data-pmode="recover">Забули пароль?</button>'}
         <button class="pswitch" type="button" data-pkind="class">Я навчаюся в класі, де вчитель користується «Дослівно»</button>
       </form>`;
     else box.innerHTML = tabs + `
@@ -2136,7 +2141,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
         <span class="hint ${pmsgBad ? "bad" : ""}" id="p-msg"></span>
         ${OPEN_URL ? '<button class="pswitch" type="button" data-pkind="open">Я навчаюся самостійно, без учителя</button>' : ""}
       </form>`;
-    $("#p-msg").textContent = pmsg || (isOpen() ? (reg ? "Прізвище й пошта не потрібні. Запишіть пароль: відновити його ми не зможемо." : "Ще немає профілю? Натисніть «Створити профіль». Це займе хвилину.") : reg
+    $("#p-msg").textContent = pmsg || (isOpen() ? (reg ? "Прізвище й пошта не потрібні. Після реєстрації покажемо код, яким можна відновити пароль." : rcv ? "Код відновлення ви отримали під час реєстрації або в меню «Дані профілю»." : "Ще немає профілю? Натисніть «Створити профіль». Це займе хвилину.") : reg
       ? (RESULTS_URL ? "Придумайте PIN-код і запам’ятайте його: з ним ви ввійдете на будь-якому пристрої." : "Профіль зберігається на цьому пристрої.")
       : "Ще немає профілю? Натисніть «Створити профіль».");
   }
@@ -2202,16 +2207,28 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
     return enter(d, false);
   }
   async function submitOpen(v) {
-    const login = String(v.login).trim().replace(/\s+/g, " "), reg = pmode === "register";
+    const login = String(v.login).trim().replace(/\s+/g, " "), reg = pmode === "register", rcv = pmode === "recover";
     if (!login) return profileFail("Впишіть логін.", v);
-    if (reg && v.pass.length < 6) return profileFail(ERR.bad_pass_format, v);
+    if (rcv && !v.code.trim()) return profileFail("Впишіть код відновлення.", v);
+    if ((reg || rcv) && v.pass.length < 6) return profileFail(ERR.bad_pass_format, v);
     if (!v.pass) return profileFail("Впишіть пароль.", v);
     if (reg && !v.ok) return profileFail("Щоб створити профіль, потрібен дозвіл батьків або 18 років. Поставте позначку.", v);
     pbusy = true; pmsg = ""; pmsgBad = false; renderProfile(); fillForm(v);
-    const d = await api({ action: reg ? "open_register" : "open_login", login, pass: v.pass, consent: reg ? CONSENT : undefined }, true);
+    const d = await api({ action: reg ? "open_register" : rcv ? "open_recover" : "open_login", login, pass: v.pass, code: rcv ? v.code : undefined, consent: reg ? CONSENT : undefined }, true);
     if (!d) return profileFail("Немає зв’язку з сервером. Перевірте інтернет і спробуйте ще раз.", v);
     if (!d.ok) return profileFail(d.error === "locked" ? "Забагато невдалих спроб. Зачекайте 15 хвилин." : ERR[d.error] || "Не вдалося. Спробуйте ще раз.", v);
     enter(d, true);
+    if (d.recovery) recoverySheet(d.recovery, rcv);
+    else if (d.rec === false) setTimeout(() => toast("Створіть код відновлення пароля: меню → «Дані профілю»"), 3500);
+  }
+  /* Код показуємо один раз: на сервері є лише його хеш, на пристрої не зберігаємо. */
+  let recCode = "";
+  function recoverySheet(code, changed) {
+    recCode = code; openSheet("Код відновлення"); $("#sheet-search").hidden = true;
+    sheetBody.innerHTML = `<div class="ins-box"><p>${changed ? "Пароль змінено. Старий код більше не діє, ось новий." : "Якщо забудете пароль, цей код допоможе задати новий і зберегти прогрес."}</p><p class="rcode" id="rcode"></p>
+      <p>Запишіть його або збережіть файлом. Ми показуємо код лише раз. Нікому його не кажіть: з ним можна ввійти у ваш профіль.</p>
+      <div class="rcode-row"><button class="btn primary" type="button" data-rec="file">Зберегти файлом</button><button class="btn" type="button" data-rec="copy">Скопіювати</button><button class="btn" type="button" data-rec="done">Код збережено</button></div><p class="hint" id="rcode-msg" role="status"></p></div>`;
+    $("#rcode").textContent = code;
   }
   function enter(d, open) {
     pbusy = false; keepKind(open ? "open" : "class");
@@ -2250,9 +2267,10 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
   function accountSheet() {
     const op = me().open;
     openSheet("Дані профілю"); $("#sheet-search").hidden = true;
-    sheetBody.innerHTML = `<div class="ins-box"><h3>Копія даних</h3><p>Файл із прогресом, відповідями й результатами робіт.</p><button class="btn" type="button" data-acc="copy">Завантажити копію</button>
+    sheetBody.innerHTML = `<div class="ins-box">${op ? `<h3>Код відновлення пароля</h3><p>Новий код замінить попередній. Щоб його створити, впишіть свій пароль.</p>
+      <form class="acc-form" id="acc-code"><label>Пароль<input id="acc-code-pw" type="password" maxlength="72" autocomplete="current-password"></label> <button class="btn" type="submit">Створити новий код</button></form><p class="hint" id="acc-code-msg" role="status"></p>` : ""}<h3>Копія даних</h3><p>Файл із прогресом, відповідями й результатами робіт.</p><button class="btn" type="button" data-acc="copy">Завантажити копію</button>
       <h3>Видалити акаунт</h3><p>Профіль, прогрес, відповіді й оцінки зникнуть назавжди${op ? "" : ", зокрема з кабінету вчителя"}. Повернути їх буде неможливо.</p>
-      <form id="acc-del"><label>${op ? "Пароль" : "PIN-код"}<input id="acc-pin" type="password" ${op ? 'maxlength="72"' : 'inputmode="numeric" maxlength="6"'} autocomplete="current-password"></label> <button class="btn" type="submit">Видалити акаунт</button></form><p class="hint" id="acc-msg" role="status"></p></div>`;
+      <form class="acc-form" id="acc-del"><label>${op ? "Пароль" : "PIN-код"}<input id="acc-pin" type="password" ${op ? 'maxlength="72"' : 'inputmode="numeric" maxlength="6"'} autocomplete="current-password"></label> <button class="btn" type="submit">Видалити акаунт</button></form><p class="hint" id="acc-msg" role="status"></p></div>`;
   }
   if (OPEN_URL || SB) {
     document.addEventListener("click", async e => {
@@ -2260,6 +2278,21 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
       b.disabled = true; const d = await api({ action: "export_me", key: store.current, token: s.token }); b.disabled = false;
       if (!d || !d.ok) { toast("Не вдалося завантажити. Перевірте інтернет."); return; }
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: "application/json" })); a.download = "doslivno-moi-dani.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+    document.addEventListener("click", e => {
+      const b = e.target.closest && e.target.closest("[data-rec]"); if (!b) return;
+      const say = m => { $("#rcode-msg").textContent = m; };
+      if (b.dataset.rec === "done") { recCode = ""; closeSheet(); }
+      else if (b.dataset.rec === "copy") { const no = () => say("Не вдалося скопіювати. Перепишіть код."); try { navigator.clipboard.writeText(recCode).then(() => say("Код скопійовано."), no); } catch (x) { no(); } }
+      else { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["Дослівно\nЛогін: " + me().name + "\nКод відновлення пароля: " + recCode + "\n"], { type: "text/plain" })); a.download = "doslivno-kod.txt"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); say("Файл збережено в завантаженнях."); }
+    });
+    document.addEventListener("submit", async e => {
+      if (e.target.id !== "acc-code") return; e.preventDefault();
+      const s = me(), pin = $("#acc-code-pw").value, say = m => { const el = $("#acc-code-msg"); if (el) el.textContent = m; }; if (!s || !s.token) return;
+      if (!pin) return say("Впишіть пароль.");
+      say("Створюю…"); const d = await api({ action: "open_code", key: store.current, token: s.token, pin });
+      if (!d || !d.ok) return say(d ? (d.error === "bad_pin" ? "Неправильний пароль." : d.error === "locked" ? "Забагато невдалих спроб. Зачекайте 15 хвилин." : "Не вдалося. Спробуйте ще раз.") : "Немає зв’язку з сервером.");
+      closeSheet(); recoverySheet(d.recovery, false);
     });
     document.addEventListener("submit", async e => {
       if (e.target.id !== "acc-del") return; e.preventDefault();
