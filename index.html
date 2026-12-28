@@ -1881,7 +1881,7 @@ body.insec .hero-grid { display: none; }
       <section class="about" aria-labelledby="hero-h">
         <h1 id="hero-h">Українська — від літери до тексту</h1>
         <p class="sub">Тренажер для ЗНО і НМТ: теорія з прикладами, по 100 завдань у темі, банк ЗНО з поясненнями.</p>
-        <dl class="stats"><div><dt>81</dt><dd>тема з теорією</dd></div><div><dt>8100</dt><dd>завдань</dd></div><div><dt>НМТ</dt><dd>симуляція з таймером</dd></div></dl>
+        <dl class="stats"><div><dt>108</dt><dd>тем із теорією</dd></div><div><dt>10 800</dt><dd>завдань</dd></div><div><dt>НМТ</dt><dd>симуляція з таймером</dd></div></dl>
       </section>
       <section class="login" aria-label="Профіль учня">
         <div class="namebox" id="profilebox"></div>
@@ -1943,6 +1943,9 @@ body.insec .hero-grid { display: none; }
 <script src="data-syntax.js?v=93"></script>
 <script src="data-synt2.js?v=93"></script>
 <script src="data-more.js?v=93"></script>
+<script src="data-nmt1.js?v=93"></script>
+<script src="data-nmt2.js?v=93"></script>
+<script src="data-nmt3.js?v=93"></script>
 <script src="engine.js?v=93"></script>
 <script src="zno-app.js?v=93"></script>
 <script src="nmt-app.js?v=93"></script>
@@ -2007,7 +2010,7 @@ body.insec .hero-grid { display: none; }
   const topicStats = id => { const s = me(); return statsOf(s && s.topics[id] ? s.topics[id].r : EMPTY); };
 
   /* ───── Теорія тем тренажера: theory/<id>.html, завантажуємо під час першого відкриття ───── */
-  const VER = "81", THEORY = {}, theoryLoading = {};
+  const VER = "108", THEORY = {}, theoryLoading = {};
   function loadTheoryFile(id) {
     if (THEORY[id] != null) return Promise.resolve(THEORY[id]);
     if (!theoryLoading[id]) theoryLoading[id] = fetch("theory/" + id + ".html?v=" + VER).then(r => r.ok ? r.text() : Promise.reject(r.status))
@@ -2721,7 +2724,11 @@ body.insec .hero-grid { display: none; }
     n_decl2: ["II", "відм."], n_gen_au: ["-а", "-у"], n_decl34: ["III", "IV"], n_voc: ["Кл.", "в."], n_patr: ["-ович", "-івна"], n_suff: ["-ечк-", "-ичк-"], n_ne: ["не", "разом"], n_comp: ["а-б", "аб"],
     aj_pos: ["сині", "які?"], aj_kinds: ["чий?", "який?"], aj_degree: ["-іш-", "най-"], aj_decl: ["-ий", "-ій"], aj_form: ["-ськ-", "-ин-"], aj_suff: ["-ов-", "-ев-"],
     nu_pos: ["числ.", "скільки?"], nu_kinds: ["5", "5-й"], nu_decl: ["50", "500"], nu_decl2: ["2/3", "двоє"], nu_agree: ["2", "5 …"], nu_spell: ["п’ять", "-десят"], nu_time: ["7:30", "дати"],
-    pn_pos: ["хто?", "який?"], pn_kinds: ["мій", "цей"], pn_decl: ["його", "нього"], pn_spell: ["ні-", "будь-"], pn_use: ["їхній", "інший"] };
+    pn_pos: ["хто?", "який?"], pn_kinds: ["мій", "цей"], pn_decl: ["його", "нього"], pn_spell: ["ні-", "будь-"], pn_use: ["їхній", "інший"],
+    hyph: ["сло-", "во"], poly: ["ключ", "×3"], syn: ["=", "≈"], paro: ["а/о", "≠"], lexgr: ["архаїзм", "неол."], wb_parts: ["¬ ∩", "^ □"], wb_form: ["ліс →", "лісник"], wc_all: ["10", "част."],
+    vb_pos: ["дія", "що робити?"], vb_mood: ["би", "-мо"], vb_conj: ["-еш", "-иш"], vb_part: ["який?", "-ний"], vb_adv: ["-учи", "-вши"], av_pos: ["як?", "де?"], av_spell: ["по-", "-ому"],
+    pr_use: ["з-під", "о п’ятій"], cj_all: ["щоб", "що б"], pc_all: ["не", "ні"], ij_all: ["ой!", "цить!"], sx_kind: [". ? !", "1 чи 2"],
+    cx_ssr: ["[ ], і", "[ ]"], cx_spr: ["[ ],", "(що…)"], cx_bsr: [": —", "[ ] [ ]"], cx_mix: ["[ ], [ ],", "(…)"], cx_dir: ["А:", "«П»"], st_style: ["6", "стилів"], st_link: ["він,", "там"] };
   function glyphHtml(t, big) {
     const g = GLYPH[t.id] || t.title.slice(0, 2);
     let inner;
@@ -2740,7 +2747,7 @@ body.insec .hero-grid { display: none; }
   /* Розділи сайту: плитки на головній, нижня панель на телефоні й бокове меню. */
   const svgI = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const NAV = [
-    { id: "trainer", title: "Тренажер", short: "Тренажер", g: "Т", sub: "81 тема", ic: svgI('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>') },
+    { id: "trainer", title: "Тренажер", short: "Тренажер", g: "Т", sub: "108 тем", ic: svgI('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>') },
     { id: "zno", title: "Завдання ЗНО", short: "ЗНО", g: "З", sub: "банк за темами", ic: svgI('<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 9l1.5 1.5L13 7.5M8.5 15l1.5 1.5 3-3M15 9.5h1M15 15.5h1"/>') },
     { id: "nmt", title: "Симуляція НМТ", short: "НМТ", g: "Н", sub: "60 хвилин", ic: svgI('<circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V10M10 3h4M18.5 6.5l1.2-1.2"/>') },
     { id: "exc", title: "Тренування винятків", short: "Винятки", g: "В", sub: "лише точність", ic: svgI('<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>') },
