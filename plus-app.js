@@ -205,6 +205,7 @@
       fetch("nmt/index.json?o=3").then(r => r.json()).then(d => { nmtIndex = d; host.render(); }).catch(() => { nmtIndex = { scale: {} }; });
       return null;
     }
+    const FC_TOPICS = 15;
     function forecast() {
       const s = host.me(), x = plus(); if (!s || !x) return null;
       let n = 0, ok = 0, covered = 0;
@@ -222,13 +223,19 @@
       Object.values(s.zno || {}).forEach(z => Object.values(z.res || {}).forEach(v => { if (v) { src.z.n++; if (v === "1") src.z.ok++; } }));
       if (x.diag && x.diag.res) Object.values(x.diag.res).forEach(v => { src.d.n++; if (v === "1") src.d.ok++; });
       const need = target => { if (!idx || !idx.scale) return null; for (let k = 8; k <= 45; k++) if ((idx.scale[k] || 0) >= target) return k; return null; };
-      if (n < 30) return { enough: false, n, sims, sc, src, need };
+      /* Прогноз показуємо, коли відповіді охоплюють різні теми: з однієї-двох тем він був би оманливим. */
+      const wide = new Set(T.filter(t => host.topicStats(t.id).a).map(t => t.id));
+      Object.keys((x.diag && x.diag.res) || {}).forEach(id => wide.add(id));
+      Object.keys(s.zno || {}).forEach(id => { if (Object.keys(s.zno[id].res || {}).length) wide.add("z:" + id); });
+      if (n < 30 || wide.size < FC_TOPICS) return { enough: false, n, wide: wide.size, sims, sc, src, need };
       const pr = ok / n, se = Math.sqrt(pr * (1 - pr) / n), gap = 1 - covered / T.length;
       const lo = Math.max(0, pr - 1.96 * se - 0.12 * gap - 0.05), hi = Math.min(1, pr + 1.96 * se + 0.05);
       return { enough: true, n, pr, covered, pts: pr * 45, lo: lo * 45, hi: hi * 45, sims, sc, src, need };
     }
 
     /* ── Картка «Сьогодні» на головній ── */
+    let dayOpen = false; // на телефоні блок дня згорнуто до одного рядка
+    const days = k => { const m = k % 10, h = k % 100; return m === 1 && h !== 11 ? "день" : m >= 2 && m <= 4 && (h < 12 || h > 14) ? "дні" : "днів"; };
     function todayHtml() {
       if (!host.loggedIn()) return "";
       const start = startHtml(); if (startState() === "new" && !topicSum()) return start; // новачкові — одна дія, без нулів і цілей
@@ -239,9 +246,14 @@
       const rep = host.repDue ? host.repDue() : 0;
       let fc = "Прогноз НМТ";
       if (f && f.enough && f.sc(f.pts) != null) fc = "Прогноз НМТ: ~" + (f.sc(f.pts) || "< поріг");
-      return start + `<section class="today" aria-label="Сьогодні">
+      return start + `<section class="today${dayOpen ? " open" : ""}" aria-label="Сьогодні">
+        <div class="td-mini">
+          ${rep ? `<button class="btn primary td-wide" data-fixstart="rep">Повторити виправлені помилки · ${rep}</button>` : ""}
+          <button class="btn td-wu ${wuDone ? "" : "primary"}" data-pl="wu">${wuDone ? "✓ Розминку виконано" : "Розминка · " + WU_N + " завдань"}</button>
+          <button class="btn td-more" data-pl="day" aria-expanded="${dayOpen}"><span>${dayOpen ? "Згорнути" : `${sk} ${days(sk)} поспіль<br>${wk} / ${goal} за тиждень`}</span><span aria-hidden="true">${dayOpen ? "▲" : "▼"}</span></button>
+        </div>
         <div class="td-top">
-          <div class="td-stat"><div><b class="mono">${sk}</b><span>${sk === 1 ? "день" : sk >= 2 && sk <= 4 ? "дні" : "днів"} поспіль</span></div></div>
+          <div class="td-stat"><div><b class="mono">${sk}</b><span>${days(sk)} поспіль</span></div></div>
           <div class="td-stat td-goal"><div><b class="mono">${wk}<small> / ${goal}</small></b><span>ціль тижня</span><div class="bar" aria-hidden="true"><b style="width:${Math.min(100, wk / goal * 100)}%"></b></div></div></div>
         </div>
         ${heatHtml(x)}
@@ -384,11 +396,11 @@
 
       /* ── Шапка з балом і шкалою ── */
       if (!f || !f.enough) {
-        const got = f ? f.n : 0;
+        const got = f ? f.n : 0, tp = f && f.wide || 0;
         h += `<section class="fc-hero"><span class="fc-lbl">Прогноз балу НМТ · українська мова</span>
           <div class="fc-num"><b>?</b><span>ще замало даних</span></div>
-          <p class="fc-sub">Для прогнозу потрібно щонайменше <b>30 відповідей</b> у темах тренажера, завданнях ЗНО чи діагностиці. Зараз: <b>${got}</b>.</p>
-          <div class="fc-need" aria-hidden="true"><i style="width:${Math.min(100, got / 30 * 100)}%"></i></div>
+          <p class="fc-sub">Для прогнозу потрібно щонайменше <b>30 відповідей</b> у <b>${FC_TOPICS} різних темах</b> тренажера, завдань ЗНО чи діагностики. Зараз відповідей: <b>${got}</b>, тем: <b>${tp}</b>.</p>
+          <div class="fc-need" aria-hidden="true"><i style="width:${Math.min(100, got / 30 * 100, tp / FC_TOPICS * 100)}%"></i></div>
           <div class="fc-hero-acts"><button class="btn" data-pl="diag">Пройти діагностику · ${DIAG_MIN} хв</button></div></section>`;
       } else {
         const mid = f.sc(f.pts), lo = f.sc(f.lo), hi = f.sc(f.hi);
@@ -493,6 +505,7 @@
       if (d.pl === "diag-go") { startDiag(); return true; }
       if (d.pl === "start-go") { startDiag(true); return true; }
       if (d.pl === "start-off") { host.me().startOff = 1; host.saveLocal(); host.render(); return true; }
+      if (d.pl === "day") { dayOpen = !dayOpen; host.render(); return true; }
       if (d.pl === "plan" || d.pl === "forecast" || d.pl === "badges") { go(d.pl); return true; }
       if (d.pl === "check" && sess) {
         const it = sess.items[sess.pos], task = it.task, resp = host.trainerResp(task, p), ok = E.check(task, resp), fo = host.focusSince(p.f);

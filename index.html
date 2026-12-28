@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#2b37d3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12163a" media="(prefers-color-scheme: dark)">
 <title>Дослівно — тренажер з української мови</title>
-<script src="theme.js?v=90"></script>
+<script src="theme.js?v=91"></script>
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
 [hidden] { display: none !important; }
@@ -1801,6 +1801,38 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
 .app-card { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 0 0 14px; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); }
 .app-card p { margin: 0; flex: 1 1 220px; } .app-card div { display: flex; gap: 6px; }
 .ins-box { padding: 16px 20px; } .ins-box h3 { margin: 0 0 6px; } .ins-box .btn + h3, .ins-box p + h3 { margin-top: 22px; } .rem-h { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; } .rem-h .btn { min-width: 72px; justify-content: center; } .td-acts .td-wide { grid-column: 1 / -1; } .ins { display: grid; gap: 10px; padding-left: 22px; } .dr-it:disabled { opacity: .75; }
+/* Закріплені «Зберегти відповідь» і «Далі»: завжди видно, над нижнім меню */
+.task > .task-nav { position: sticky; bottom: var(--bnh, 0px); z-index: 4; flex-wrap: nowrap; margin: 0 -16px -16px; padding: 10px 16px 14px; background: var(--bg); border-radius: 0 0 var(--r) var(--r); }
+.task > .task-nav::before { content: ""; position: absolute; left: 0; right: 0; top: 0; border-top: 1px solid var(--line); }
+body.showmode .task > .task-nav { position: static; }
+.map-reset { justify-self: start; }
+.sec-t { display: none; margin: 0 0 12px; font-size: 22px; }
+body.insec .hero-grid { display: none; }
+.td-mini { display: none; }
+@media (max-width: 640px) {
+  :root { --bnh: calc(50px + env(safe-area-inset-bottom, 0px)); }
+  body.exam, body.showmode { --bnh: 0px; }
+  .task > .task-nav { margin: 0 -12px -14px; padding: 8px 12px 10px; }
+  body.compact:not(.exam):not(.showmode) .toast { bottom: calc(126px + env(safe-area-inset-bottom, 0px)); }
+  .sec-t { display: block; }
+  /* Верх завдання: ім’я учня є в меню, прогрес і карта — в одному рядку */
+  body.compact .who { display: none; }
+  body.compact .topbar .wrap { padding-block: 4px 6px; gap: 2px; }
+  body.compact main .tasks { gap: 10px; }
+  .tprog { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; }
+  .tprog > * { grid-column: 1 / -1; }
+  .tprog > .tprog-top { grid-column: 1; grid-row: 1; } .tprog > .map-toggle { grid-column: 2; grid-row: 1; padding-inline: 8px; }
+  .tprog-top .score { font-size: 18px; }
+  /* Блок дня: один рядок, решта — за «Більше» */
+  .today { padding: 10px; gap: 8px; margin-bottom: 12px; }
+  .td-mini { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .td-mini .btn { min-height: 48px; padding: 6px 12px; justify-content: flex-start; text-align: left; white-space: normal; line-height: 1.25; font-size: 14px; }
+  .td-more { justify-content: space-between !important; }
+  .today:not(.open) > .td-top, .today:not(.open) > .heat-box, .today:not(.open) > .td-acts { display: none; }
+  .today.open .td-mini .td-wu, .today.open .td-mini .td-wide { display: none; } .today.open .td-more { grid-column: 1 / -1; }
+  .td-mini .td-wide { grid-column: 1 / -1; }
+  .app-card { padding: 10px 12px; gap: 6px 12px; font-size: 14px; line-height: 1.35; }
+}
 /* Телефон і планшет: кнопки під палець — від 44 px (наприкінці, щоб мати перевагу) */
 @media (max-width: 640px), (pointer: coarse) {
   .btn.small, .tools .tl-seg button, .tl-seg button, .cme-out, .bug-btn, .tp-chip, .tp-all, .sh-top .btn, #tf-q { min-height: 44px; }
@@ -1819,6 +1851,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
 }
 @media (max-width: 400px) { #home-link { font-size: 19px; } }
 @media (max-width: 350px) {
+  .task > .task-nav { gap: 6px; } .task > .task-nav .btn { padding-inline: 10px; font-size: 14px; }
   .cards > .card.topic > h3 { font-size: 15px; overflow-wrap: anywhere; }
   .tools .tl-seg { gap: 0; } .tools .tl-seg button { min-width: 0; padding-inline: 5px; font-size: 13px; }
   .cst { grid-template-columns: minmax(0, 1fr) auto !important; }
@@ -1830,7 +1863,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
 
 </head>
 <body>
-<script src="splash.js?v=90"></script>
+<script src="splash.js?v=91"></script>
 <header class="hero">
   <div class="wrap">
     <div class="brand">
@@ -1898,31 +1931,31 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
   </section>
 </div>
 
-<script src="config.js?v=90"></script>
-<script src="auth-teacher.js?v=90"></script>
-<script src="data.js?v=90"></script>
-<script src="data-extra.js?v=90"></script>
-<script src="data-morph.js?v=90"></script>
-<script src="data-adj.js?v=90"></script>
-<script src="data-num.js?v=90"></script>
-<script src="data-pron.js?v=90"></script>
-<script src="data-syntax.js?v=90"></script>
-<script src="data-synt2.js?v=90"></script>
-<script src="data-more.js?v=90"></script>
-<script src="engine.js?v=90"></script>
-<script src="zno-app.js?v=90"></script>
-<script src="nmt-app.js?v=90"></script>
-<script src="fix-app.js?v=90"></script>
-<script src="data-x.js?v=90"></script>
-<script src="theory-app.js?v=90"></script>
-<script src="game-app.js?v=90"></script>
-<script src="moto-game.js?v=90"></script>
-<script src="data-exc.js?v=90"></script>
-<script src="exc-app.js?v=90"></script>
-<script src="plus-app.js?v=90"></script>
-<script src="exam-app.js?v=90"></script>
-<script src="show-app.js?v=90"></script>
-<script src="app-install.js?v=90"></script>
+<script src="config.js?v=91"></script>
+<script src="auth-teacher.js?v=91"></script>
+<script src="data.js?v=91"></script>
+<script src="data-extra.js?v=91"></script>
+<script src="data-morph.js?v=91"></script>
+<script src="data-adj.js?v=91"></script>
+<script src="data-num.js?v=91"></script>
+<script src="data-pron.js?v=91"></script>
+<script src="data-syntax.js?v=91"></script>
+<script src="data-synt2.js?v=91"></script>
+<script src="data-more.js?v=91"></script>
+<script src="engine.js?v=91"></script>
+<script src="zno-app.js?v=91"></script>
+<script src="nmt-app.js?v=91"></script>
+<script src="fix-app.js?v=91"></script>
+<script src="data-x.js?v=91"></script>
+<script src="theory-app.js?v=91"></script>
+<script src="game-app.js?v=91"></script>
+<script src="moto-game.js?v=91"></script>
+<script src="data-exc.js?v=91"></script>
+<script src="exc-app.js?v=91"></script>
+<script src="plus-app.js?v=91"></script>
+<script src="exam-app.js?v=91"></script>
+<script src="show-app.js?v=91"></script>
+<script src="app-install.js?v=91"></script>
 <script>
 (function () {
   const T = window.TOPICS, S = window.SECTIONS, E = window.MGEngine, N = E.TOTAL;
@@ -2669,6 +2702,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
     else if (ui.view === "plus") { const h = PL.pageHtml(); if (h === null) renderHome(); else app.innerHTML = h; }
     else if (ui.view === "nmt") { const h = NM.pageHtml(); if (h === null) renderHome(); else app.innerHTML = h; document.body.classList.toggle("exam", NM.inExam()); }
     else renderHome();
+    document.body.classList.toggle("insec", ui.view === "home" && loggedIn() && (store.home || "trainer") !== "trainer"); // профіль і загальна статистика — лише на головній
     updateFab();
     updateNav();
     { const c = app.querySelector(".tp-nav .tp-chip[aria-current]"), v = c && c.parentNode; if (v) { v.scrollLeft = c.offsetLeft - v.offsetLeft - 40; v.scrollTop = c.offsetTop - v.offsetTop - v.clientHeight / 2; } } // поточна частина видна у змісті
@@ -2783,10 +2817,10 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
     ui.view = "home"; delete document.body.dataset.sec;
     const home = store.home || "trainer";
     let h = `<main class="wrap">`;
-    if (home === "fix") { app.innerHTML = h + FX.homeHtml() + "</main>"; return; }
+    if (home === "fix") { app.innerHTML = h + '<h2 class="sec-t">Мої помилки</h2>' + FX.homeHtml() + "</main>"; return; }
     if (home === "exc") { app.innerHTML = h + XC.pageHtml() + "</main>"; return; }
     h += assignHtml();
-    if (home === "zno") { app.innerHTML = h + Z.homeHtml() + reportSection() + "</main>"; applyTf(); return; }
+    if (home === "zno") { app.innerHTML = h + '<h2 class="sec-t">Завдання ЗНО</h2>' + Z.homeHtml() + reportSection() + "</main>"; applyTf(); return; }
     if (home === "nmt") { app.innerHTML = h + NM.homeHtml() + reportSection() + "</main>"; return; }
     h += EX.bannerHtml() + PL.todayHtml() + APP.cardHtml() + toolsHtml();
     const nx = loggedIn() ? (PL.starting() ? null : trainerNext(me())) : { t: T[0] }, hot = nx ? nx.t.id : ""; // яскрава кнопка в списку лише одна
@@ -2892,15 +2926,16 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
       h += '<div class="grid100">';
       for (let i = 0; i < N; i++) { const c = st.r[i]; h += `<button class="cell ${c === "1" ? "c1" : c === "0" ? "c0" : ""} ${i === ui.cur ? "cur" : ""}" data-go="${i}" aria-label="Завдання ${i + 1}">${i + 1}</button>`; }
       h += '</div><div class="legend"><span class="l1">правильно</span><span class="l0">помилка</span><span>не виконано</span></div>';
+      if (stat.a) h += '<button class="btn small map-reset" data-act="reset">Почати тему заново</button>';
     }
+    if (confirmReset) h += `<div class="confirm"><b>Почати тему заново?</b><span>Усі відповіді цієї теми буде стерто, результат стане 0%.</span><div class="task-nav"><button class="btn danger" data-act="reset-yes">Так, стерти</button><button class="btn" data-act="reset-no">Скасувати</button></div></div>`;
     h += "</div>";
     if (stat.a === N && !ui.reviewing) {
       h += `<div class="done-card"><span class="grade" aria-label="Оцінка ${Math.max(1, Math.round(stat.c * 12 / 100))} з 12">${Math.max(1, Math.round(stat.c * 12 / 100))}</span><h3 style="font-size:18px">Тему завершено: ${stat.c}%</h3><p style="margin:0">${stat.c === 100 ? "Бездоганно! Усі 100 завдань правильно." : nfix ? "Попрацюй над помилками: розбір, те саме завдання й схожі на те саме правило." : "Усі помилки цієї теми виправлено. Щоб покращити результат, можна почати тему заново."}</p>
         <div class="task-nav">${nfix ? `<button class="btn primary" data-fixstart="t:${t.id}">Робота над помилками (${nfix})</button>` : ""}<button class="btn" data-act="review">Переглянути відповіді</button><button class="btn" data-act="home">До тем</button></div></div>`;
     } else h += taskCard(t, tasks[ui.cur], st);
     if (stat.a < N && ["one", "multi"].includes(tasks[ui.cur].t)) h += '<p class="keys-tip"><kbd>1</kbd>–<kbd>9</kbd> обрати варіант, <kbd>Enter</kbd> зберегти й перейти далі</p>';
-    h += `<div class="foot-acts">${nfix && stat.a < N ? `<button class="btn small" data-fixstart="t:${t.id}">Робота над помилками (${nfix})</button>` : ""}<button class="btn small" data-act="finish">Завершити й вийти</button><button class="btn small ghost" data-act="reset">Почати тему заново</button></div>`;
-    if (confirmReset) h += `<div class="confirm"><b>Почати тему заново?</b><span>Усі відповіді цієї теми буде стерто, результат стане 0%.</span><div class="task-nav"><button class="btn danger" data-act="reset-yes">Так, стерти</button><button class="btn" data-act="reset-no">Скасувати</button></div></div>`;
+    h += `<div class="foot-acts">${nfix && stat.a < N ? `<button class="btn small" data-fixstart="t:${t.id}">Робота над помилками (${nfix})</button>` : ""}<button class="btn small" data-act="finish">Завершити й вийти</button>${stat.a === N && !ui.reviewing && !ui.map ? '<button class="btn small ghost" data-act="reset">Почати тему заново</button>' : ""}</div>`;
     return h + "</section>";
   }
 
@@ -3168,6 +3203,16 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
     ui.cur = j >= 0 ? j : 0; ui.reviewing = false;
   }
   /* Після переходу до іншого завдання показуємо його початок одразу під закріпленою панеллю. */
+  /* Кнопка «Зберегти» закріплена внизу, тому після перевірки підводимо вердикт і пояснення у видиму частину. */
+  document.addEventListener("click", e => {
+    if (e.target.closest('[data-act="reset"], [data-act="zreset"]')) requestAnimationFrame(() => { const c = document.querySelector(".tprog > .confirm"); if (c) c.scrollIntoView({ block: "center" }); });
+    const b = e.target.closest('.task > .task-nav > [data-act="check"], .task > .task-nav > [data-act="zcheck"], .task > .task-nav > [data-act="fixcheck"], .task > .task-nav > [data-xc="check"], .task > .task-nav > [data-pl="check"], .task > .task-nav > [data-th="check"]');
+    if (b) requestAnimationFrame(() => {
+      const el = document.querySelector(".task > .fb"), nav = document.querySelector(".task > .task-nav"), bar = document.querySelector(".topbar"); if (!el || !nav) return;
+      const r = el.getBoundingClientRect(), top = r.top - (bar ? Math.max(0, bar.getBoundingClientRect().bottom) : 0) - 8, y = Math.min(r.bottom + 12 - nav.getBoundingClientRect().top, top);
+      if (y > 0) window.scrollBy({ top: y, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    });
+  }, true);
   function scrollTask() {
     const el = document.querySelector(".task"), bar = document.querySelector(".topbar");
     if (!el) return;
@@ -3320,7 +3365,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
   $("#sheet-search").addEventListener("submit", e => { e.preventDefault(); const w = $("#sheet-q").value.trim(); if (w) openDict(w); });
   /* Назва сайту веде на головну (крім симуляції НМТ, де шапку сховано). */
-  $("#home-link").addEventListener("click", e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); if (NM.inExam()) return; ui.view = "home"; confirmReset = false; render(); window.scrollTo(0, 0); });
+  $("#home-link").addEventListener("click", e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); if (NM.inExam()) return; store.home = "trainer"; saveLocal(); ui.view = "home"; confirmReset = false; render(); window.scrollTo(0, 0); });
   $("#dict-btn").addEventListener("click", () => openDict(""));
   /* Нижня панель і бокове меню */
   const drawer = $("#drawer"), menuBtn = $("#menu-btn");

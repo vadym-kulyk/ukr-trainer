@@ -170,15 +170,16 @@
         h += '<div class="grid100">';
         data.tasks.forEach((task, i) => { const v = st.res[task.id]; h += `<button class="cell ${v === "1" ? "c1" : v === "0" ? "c0" : ""} ${i === ui.zcur ? "cur" : ""}" data-zgo="${i}" aria-label="Завдання ${i + 1}">${i + 1}</button>`; });
         h += '</div><div class="legend"><span class="l1">правильно</span><span class="l0">помилка</span><span>не виконано</span></div>';
+        if (stat.a) h += '<button class="btn small map-reset" data-act="zreset">Почати тему заново</button>';
       }
+      if (confirmReset) h += `<div class="confirm"><b>Почати тему заново?</b><span>Усі відповіді цієї теми буде стерто.</span><div class="task-nav"><button class="btn danger" data-act="zreset-yes">Так, стерти</button><button class="btn" data-act="zreset-no">Скасувати</button></div></div>`;
       h += "</div>";
       if (stat.a === t.n && !ui.zreview) {
         h += `<div class="done-card"><h3 style="font-size:18px">Тему завершено: ${stat.pct}%</h3><p style="margin:0">${stat.pct === 100 ? "Бездоганно! Усі завдання правильно." : "Помилки можна переглянути в карті завдань. Щоб покращити результат, почніть тему заново."}</p>
           <div class="task-nav">${host.fixCount("z:" + t.id) ? `<button class="btn primary" data-fixstart="z:${t.id}">Робота над помилками (${host.fixCount("z:" + t.id)})</button>` : ""}<button class="btn" data-act="zreview">Переглянути відповіді</button><button class="btn" data-act="home">До тем</button></div></div>`;
       } else h += card(t, data.tasks[ui.zcur], ui.zcur, data.tasks.length, st);
       const nfix = stat.a < t.n ? host.fixCount("z:" + t.id) : 0;
-      h += `<div class="foot-acts">${nfix ? `<button class="btn small" data-fixstart="z:${t.id}">Робота над помилками (${nfix})</button>` : ""}<button class="btn small" data-act="finish">Завершити й вийти</button><button class="btn small ghost" data-act="zreset">Почати тему заново</button></div>`;
-      if (confirmReset) h += `<div class="confirm"><b>Почати тему заново?</b><span>Усі відповіді цієї теми буде стерто.</span><div class="task-nav"><button class="btn danger" data-act="zreset-yes">Так, стерти</button><button class="btn" data-act="zreset-no">Скасувати</button></div></div>`;
+      h += `<div class="foot-acts">${nfix ? `<button class="btn small" data-fixstart="z:${t.id}">Робота над помилками (${nfix})</button>` : ""}<button class="btn small" data-act="finish">Завершити й вийти</button>${stat.a === t.n && !ui.zreview && !ui.map ? '<button class="btn small ghost" data-act="zreset">Почати тему заново</button>' : ""}</div>`;
       return h + "</section>";
     }
     function firstOpen(data, st) { const i = data.tasks.findIndex(x => !st.res[x.id]); return i < 0 ? 0 : i; }
