@@ -37,18 +37,25 @@
     /* Кожна робота належить одній темі тренажера: учитель обирає її під час створення (завдання цієї теми — першими). */
     const homeOf = t => t.home || (t.items && t.items[0] ? t.items[0][0] : "");
     const fresh = () => list().filter(t => !(t.res && t.res.done && t.res.done < Date.now() - 30 * 86400000));
-    const pending = t => !(t.res && t.res.done) && !(t.due && t.due < Date.now() && !(t.res && t.res.started));
+    const begun = t => (t.res && t.res.started) || local(t.id).started || 0;
+    /* pending — роботу можна почати або вона триває. Здані, прострочені й ті, де час уже вийшов, видно лише в темі. */
+    const pending = t => !(t.res && t.res.done) && (begun(t) ? left(t, { started: begun(t) }) > 0 : !(t.due && t.due < Date.now()));
     /* Теми, у яких є незавершені роботи: { id: кількість }. */
     function topics() { const m = {}; if (host.loggedIn()) fresh().filter(pending).forEach(t => { const k = homeOf(t); m[k] = (m[k] || 0) + 1; }); return m; }
+    /* Позначка на картці теми для завершених робіт: { id: текст }. */
+    function past() {
+      const m = {}; if (!host.loggedIn()) return m;
+      fresh().filter(t => !pending(t)).forEach(t => { const k = homeOf(t), r = t.res; m[k] = m[k] ? "Моніторингові роботи: завершено" : "Моніторингова: " + (r && r.done ? `здано ${r.score}/${r.max}` : begun(t) ? "час вийшов" : "термін минув"); });
+      return m;
+    }
     /* Нагадування над списком тем тренажера: яка робота чекає і в якій темі. */
     function bannerHtml() {
       if (!host.loggedIn()) return "";
-      /* Незданi роботи; прострочені (не почата, термін минув) показуємо тиждень, щоб учень знав, чому не може почати. */
-      const ts = fresh().filter(t => !(t.res && t.res.done) && (pending(t) || t.due > Date.now() - 7 * 86400000)); if (!ts.length) return "";
+      /* Лише роботи, які можна почати або продовжити зараз; решта — у своїй темі (homeHtml). */
+      const ts = fresh().filter(pending); if (!ts.length) return "";
       return `<section class="asg ctl-home"><h2>Моніторингові роботи</h2>` + ts.map(t => { const tp = T.find(x => x.id === homeOf(t));
         /* Кнопка одразу відкриває роботу: учні не мусять шукати її в темі. */
-        const run = (t.res && t.res.started) || local(t.id).started;
-        if (!pending(t)) return `<div class="asg-one"><div class="asg-head"><b>${esc(t.title)}</b><span class="pill">термін минув ${new Date(t.due).toLocaleDateString("uk-UA", { day: "numeric", month: "long" })}</span></div><p class="hint" style="margin:0">Почати роботу вже не можна. Якщо ви не встигли, попросіть учителя продовжити термін.</p></div>`;
+        const run = begun(t);
         return `<div class="asg-one"><div class="asg-head"><b>${esc(t.title)}</b><span class="pill">${t.items.length} завд. · ${total(t)} хв</span>${tp ? `<span class="pill">тема «${esc(tp.title)}»</span>` : ""}</div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn small primary" data-ctl="open" data-id="${esc(t.id)}">${run ? "Продовжити" : "Почати"}</button>${tp ? `<button class="btn small" data-open="${esc(tp.id)}" data-tab="theory">Повторити теорію</button>` : ""}</div></div>`; }).join("") + "</section>";
     }
     function homeHtml(topic) {
@@ -59,7 +66,7 @@
         const st = local(t.id), r = t.res, closed = t.due && t.due < Date.now() && !(r && r.started);
         let state, btn;
         if (r && r.done) { state = `<span class="pill green">здано: ${r.score}/${r.max} · оцінка ${r.grade}</span>`; btn = t.show ? `<button class="btn small" data-ctl="open" data-id="${esc(t.id)}">Переглянути</button>` : ""; }
-        else if (r && r.started || st.started) { const l = left(t, Object.assign({}, st, { started: (r && r.started) || st.started })); state = `<span class="pill red">триває · ${l > 0 ? "залишилось " + mmss(l) : "час вийшов"}</span>`; btn = `<button class="btn small primary" data-ctl="open" data-id="${esc(t.id)}">Продовжити</button>`; }
+        else if (r && r.started || st.started) { const l = left(t, Object.assign({}, st, { started: (r && r.started) || st.started })); state = `<span class="pill red">${l > 0 ? "триває · залишилось " + mmss(l) : "час вийшов"}</span>`; btn = l > 0 ? `<button class="btn small primary" data-ctl="open" data-id="${esc(t.id)}">Продовжити</button>` : `<button class="btn small" data-ctl="open" data-id="${esc(t.id)}">Здати виконане</button> <span class="hint">Відповідати вже не можна. Збережені відповіді ще можна здати.</span>`; }
         else if (closed) { state = '<span class="pill">термін минув</span>'; btn = '<span class="hint">Почати роботу вже не можна. Якщо ви не встигли, попросіть учителя продовжити термін.</span>'; }
         else { state = `<span class="pill">${t.items.length} завд. · ${total(t)} хв</span>`; btn = `<button class="btn small primary" data-ctl="open" data-id="${esc(t.id)}">Почати</button>`; }
         return `<div class="asg-one"><div class="asg-head"><b>${esc(t.title)}</b>${state}${t.due ? `<span class="pill">до ${new Date(t.due).toLocaleDateString("uk-UA", { day: "numeric", month: "long" })}${(d => d.getHours() === 23 && d.getMinutes() === 59 ? "" : ", " + d.toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" }))(new Date(t.due))}</span>` : ""}</div>${t.note ? `<p class="hint" style="margin:0">${esc(t.note)}</p>` : ""}<div>${btn}</div></div>`;
@@ -185,6 +192,6 @@
       return true;
     }
 
-    return { homeHtml, bannerHtml, topics, homeOf, pageHtml, onClick, running: () => list().some(t => runOn(t)) };
+    return { homeHtml, bannerHtml, topics, past, homeOf, pageHtml, onClick, running: () => list().some(t => runOn(t)) };
   };
 })();

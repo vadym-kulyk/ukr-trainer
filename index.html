@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#2b37d3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12163a" media="(prefers-color-scheme: dark)">
 <title>Дослівно — тренажер з української мови</title>
-<script src="theme.js?v=92"></script>
+<script src="theme.js?v=93"></script>
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
 [hidden] { display: none !important; }
@@ -1371,6 +1371,7 @@ html.dr-on { overflow: hidden; }
 }
 /* Моніторингова робота в темі тренажера */
 .ctl-tag { display: inline-block; vertical-align: 2px; margin-left: 4px; font: 700 12px/1 var(--f-text); padding: 4px 7px; border-radius: 6px; background: color-mix(in srgb, var(--violet) 16%, transparent); color: var(--violet-ink); white-space: nowrap; }
+.ctl-tag.past { background: var(--line-soft, color-mix(in srgb, var(--ink) 8%, transparent)); color: var(--muted); font-weight: 600; white-space: normal; }
 .card.topic.has-ctl { border-color: color-mix(in srgb, var(--violet) 55%, var(--line)); }
 body[data-sec] main > .ctl-home { margin-top: 16px; }
 
@@ -1863,7 +1864,7 @@ body.insec .hero-grid { display: none; }
 
 </head>
 <body>
-<script src="splash.js?v=92"></script>
+<script src="splash.js?v=93"></script>
 <header class="hero">
   <div class="wrap">
     <div class="brand">
@@ -1931,31 +1932,31 @@ body.insec .hero-grid { display: none; }
   </section>
 </div>
 
-<script src="config.js?v=92"></script>
-<script src="auth-teacher.js?v=92"></script>
-<script src="data.js?v=92"></script>
-<script src="data-extra.js?v=92"></script>
-<script src="data-morph.js?v=92"></script>
-<script src="data-adj.js?v=92"></script>
-<script src="data-num.js?v=92"></script>
-<script src="data-pron.js?v=92"></script>
-<script src="data-syntax.js?v=92"></script>
-<script src="data-synt2.js?v=92"></script>
-<script src="data-more.js?v=92"></script>
-<script src="engine.js?v=92"></script>
-<script src="zno-app.js?v=92"></script>
-<script src="nmt-app.js?v=92"></script>
-<script src="fix-app.js?v=92"></script>
-<script src="data-x.js?v=92"></script>
-<script src="theory-app.js?v=92"></script>
-<script src="game-app.js?v=92"></script>
-<script src="moto-game.js?v=92"></script>
-<script src="data-exc.js?v=92"></script>
-<script src="exc-app.js?v=92"></script>
-<script src="plus-app.js?v=92"></script>
-<script src="exam-app.js?v=92"></script>
-<script src="show-app.js?v=92"></script>
-<script src="app-install.js?v=92"></script>
+<script src="config.js?v=93"></script>
+<script src="auth-teacher.js?v=93"></script>
+<script src="data.js?v=93"></script>
+<script src="data-extra.js?v=93"></script>
+<script src="data-morph.js?v=93"></script>
+<script src="data-adj.js?v=93"></script>
+<script src="data-num.js?v=93"></script>
+<script src="data-pron.js?v=93"></script>
+<script src="data-syntax.js?v=93"></script>
+<script src="data-synt2.js?v=93"></script>
+<script src="data-more.js?v=93"></script>
+<script src="engine.js?v=93"></script>
+<script src="zno-app.js?v=93"></script>
+<script src="nmt-app.js?v=93"></script>
+<script src="fix-app.js?v=93"></script>
+<script src="data-x.js?v=93"></script>
+<script src="theory-app.js?v=93"></script>
+<script src="game-app.js?v=93"></script>
+<script src="moto-game.js?v=93"></script>
+<script src="data-exc.js?v=93"></script>
+<script src="exc-app.js?v=93"></script>
+<script src="plus-app.js?v=93"></script>
+<script src="exam-app.js?v=93"></script>
+<script src="show-app.js?v=93"></script>
+<script src="app-install.js?v=93"></script>
 <script>
 (function () {
   const T = window.TOPICS, S = window.SECTIONS, E = window.MGEngine, N = E.TOTAL;
@@ -2824,14 +2825,14 @@ body.insec .hero-grid { display: none; }
     if (home === "nmt") { app.innerHTML = h + NM.homeHtml() + reportSection() + "</main>"; return; }
     h += EX.bannerHtml() + PL.todayHtml() + APP.cardHtml() + toolsHtml();
     const nx = loggedIn() ? (PL.starting() ? null : trainerNext(me())) : { t: T[0] }, hot = nx ? nx.t.id : ""; // яскрава кнопка в списку лише одна
-    const ctlT = EX.topics(), curT = T.find(x => x.id === (me() || {}).lastT) || T[0];
+    const ctlT = EX.topics(), ctlP = EX.past(), curT = T.find(x => x.id === (me() || {}).lastT) || T[0];
     S.forEach(sec => {
       let sub = "", b = "", done = 0;
       const list = T.filter(t => t.sec === sec.id);
       list.forEach(t => {
         const st = topicStats(t.id); done += st.a;
         if (t.sub && t.sub !== sub) { sub = t.sub; b += `<h3 class="sub-h">${esc(sub)}</h3>`; }
-        b += `<article class="card topic${st.a ? "" : " fresh"}${ctlT[t.id] ? " has-ctl" : ""}" data-st="${cardState(st.a, N)}">${glyphHtml(t)}<h3>${esc(t.title)}${ctlT[t.id] ? ' <span class="ctl-tag">Моніторингова робота</span>' : ""}</h3>
+        b += `<article class="card topic${st.a ? "" : " fresh"}${ctlT[t.id] ? " has-ctl" : ""}" data-st="${cardState(st.a, N)}">${glyphHtml(t)}<h3>${esc(t.title)}${ctlT[t.id] ? ' <span class="ctl-tag">Моніторингова робота</span>' : ctlP[t.id] ? ` <span class="ctl-tag past">${esc(ctlP[t.id])}</span>` : ""}</h3>
           ${st.a ? `${miniMap(t.id)}
           <div class="meta"><span>Виконано <b class="mono">${st.a}</b>/100</span><span>Результат <b class="mono">${st.c}%</b> ${st.c === 100 ? '<span class="badge100">100%</span>' : ""}</span></div>` : ""}
           <div class="acts"><button class="btn small" data-open="${t.id}" data-tab="theory">Теорія</button><button class="btn small${t.id === hot ? " primary" : ""}" data-open="${t.id}" data-tab="tasks">${st.a ? (st.a === 100 ? "Переглянути" : "Продовжити") : "Почати"}</button></div></article>`;
