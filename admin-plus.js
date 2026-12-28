@@ -128,7 +128,8 @@
     const SIDE = ["тренування теорії", "щоденна розминка", "діагностика", "моніторингова робота", "робота над помилками", "НМТ: симуляція"];
     async function pollLive() {
       if (liveBusy) return; liveBusy = true;
-      const d = await h.api({ action: "admin_live", min: LV.min }); liveBusy = false;
+      const mode = h.ui.open, d = await h.api({ action: "admin_live", min: LV.min }); liveBusy = false;
+      if (mode !== h.ui.open) return;
       if (d && d.ok) { live = d; if (h.route()[0] === "live") liveRender(); }
     }
     /* Перемальовуємо, не скидаючи прокрутку таблиці й відкритого завдання. */
@@ -586,7 +587,7 @@
     return {
       ctl, nav: [["live", "Урок наживо"], ["tests", "Моніторингові роботи"], ["rules", "Правила"]],
       routes: { live: livePage, tests: testsPage, test: testPage, rules: rulesPage },
-      studentCards, dynamicsCard, assignEffect, suggestionsHtml, topRulesHtml, onClick, onInput, onChange
+      reset: () => { clearInterval(liveTimer); liveTimer = null; liveBusy = false; live = null; LV.open = null; LV.grp = ""; }, studentCards, dynamicsCard, assignEffect, suggestionsHtml, topRulesHtml, onClick, onInput, onChange
     };
   };
 })();

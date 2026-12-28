@@ -19,7 +19,7 @@
 
   let D = null, ZI = null, NI = null, loading = false, loadErr = "";
   let S = [];                       // учні з обчисленою статистикою (з урахуванням фільтра класу)
-  const ui = { tblAll: {}, stuAll: false, stuAtt: false, cls: "", sorts: {}, q: "", topicSrc: "t", taskSrc: "all", taskTopic: "", taskMin: 3, sel: null, stuTab: "t" };
+  const ui = { open: false, tblAll: {}, stuAll: false, stuAtt: false, cls: "", sorts: {}, q: "", topicSrc: "t", taskSrc: "all", taskTopic: "", taskMin: 3, sel: null, stuTab: "t" };
   const compose = { type: "all", classes: new Set(), keys: new Set(), q: "", title: "", text: "", imp: false, busy: false };
   const asg = { id: "", title: "", items: new Set(), type: "class", classes: new Set(), keys: new Set(), q: "", due: "", note: "", iq: "", busy: false, open: false };
   const znoCache = {}, nmtCache = {}, taskCache = {}, AV = {};
@@ -27,6 +27,7 @@
   function toast(m) { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => { t.hidden = true; }, 2800); }
 
   async function api(body) {
+    if (ui.open && /^admin_/.test(body.action)) body.scope = "open"; // вільні профілі: лише для власника
     if (window.MGAuth && session) {
       const jwt = await window.MGAuth.token();
       if (jwt === "") { logout("Сесія завершилась. Увійдіть знову."); return null; }
@@ -80,7 +81,7 @@
   }
   function logout(msg) {
     if (window.MGAuth) window.MGAuth.signOut();
-    session = null; D = null; loginMsg = msg || "";
+    session = null; D = null; ui.open = false; loginMsg = msg || "";
     try { localStorage.removeItem(LS); localStorage.removeItem(SNAP); } catch (e) {}
     render();
   }
@@ -93,10 +94,11 @@
   // Якщо дані вже на екрані (зі знімка), оновлюємо їх у фоні, без екрана «Завантажую».
   async function refresh() {
     if (loading) return;
-    loading = true; loadErr = ""; render.keepScroll = true; render();
+    const mode = ui.open; loading = true; loadErr = ""; render.keepScroll = true; render();
     const [d] = await Promise.all([api({ action: "admin_data" }), loadIndexes()]);
     loading = false;
     if (!session) return;
+    if (mode !== ui.open) return refresh(); // поки вантажили, перемкнули вид
     if (!d || !d.ok) {
       if (D) { toast("Не вдалося оновити. Показано дані від " + fmtDT(D.now)); render.keepScroll = true; render(); return; }
       loadErr = d && d.error === "not_approved" ? "Ваш кабінет створено. Він запрацює, щойно власник сайту його схвалить." : d && d.error === "unknown" ? "Оновіть Code.gs у таблиці до версії 8." : "Не вдалося завантажити дані. Перевірте інтернет і спробуйте ще раз."; render(); return;
@@ -105,8 +107,8 @@
   }
   let partialTries = 0;
   function accept(d) {
-    D = d; derive();
-    try { localStorage.setItem(SNAP, JSON.stringify(d)); } catch (e) {} // завеликий знімок просто не зберігаємо
+    D = d; ui.owner = !!(d.teacher && d.teacher.owner); derive();
+    if (!d.open) try { localStorage.setItem(SNAP, JSON.stringify(d)); } catch (e) {} // завеликий знімок просто не зберігаємо
     // Дуже великий журнал сервер рахує частинами: догружаємо решту.
     if (d.partial && partialTries++ < 30) setTimeout(refreshQuiet, 500); else if (!d.partial) partialTries = 0;
   }
@@ -116,7 +118,7 @@
     if (snap && snap.ok && Array.isArray(snap.students)) {
       await loadIndexes();
       if (!session) return;
-      D = snap; derive(); render();
+      D = snap; ui.owner = !!(snap.teacher && snap.teacher.owner); derive(); render();
     }
     refresh();
   }
@@ -192,7 +194,7 @@
   function derive() {
     znoNumbers(D);
     S = D.students.map(enrich).filter(s => !ui.cls || s.cls === ui.cls);
-    try { localStorage.setItem("mg-show-classes", JSON.stringify(classes())); } catch (e) {} // для сторінки показу на уроці (./#show)
+    if (!D.open) try { localStorage.setItem("mg-show-classes", JSON.stringify(classes())); } catch (e) {} // для сторінки показу на уроці (./#show)
   }
   const all = () => D.students.map(enrich);
 
@@ -350,23 +352,30 @@
   const NAV = [["overview", "Огляд"], ["live", "Урок наживо"], ["students", "Учні й класи", [["students", "Учні"], ["classes", "Класи"]]],
     ["topics", "Теми й завдання", [["topics", "Теми"], ["tasks", "Аналіз завдань"], ["rules", "Правила"]]],
     ["assign", "Роботи для учнів", [["assign", "Призначення"], ["tests", "Моніторингові роботи"]]], ["messages", "Повідомлення"], ["settings", "Налаштування"]];
+  const NAV_OPEN = [["overview", "Огляд"], ["live", "Зараз на сайті"], ["students", "Профілі"], NAV[3]], OPEN_ROUTES = ["overview", "live", "students", "student", "topics", "topic", "tasks", "rules"];
+  function setOpen(on) {
+    if (ui.open === on) return;
+    Object.assign(ui, { open: on, cls: "", q: "", stuAtt: false, sel: null }); D = null; S = []; for (const k in AV) delete AV[k];
+    AP.reset(); TK.reset(); if (route()[0] !== "overview") location.hash = "overview"; if (loading) render(); else refresh();
+  }
   function shell(body) {
     const r = route()[0], unread = D ? D.replies.filter(x => !x.seen).length : 0, bugs = D ? TK.openBugs().length : 0;
     const cur = { student: "students", topic: "topics", test: "tests" }[r] || r;
-    const bugB = `<span class="badge" title="Повідомлення про помилки в завданнях">${bugs}</span>`, grp = NAV.find(x => x[2] && x[2].some(y => y[0] === cur));
+    const bugB = `<span class="badge" title="Повідомлення про помилки в завданнях">${bugs}</span>`, nav = ui.open ? NAV_OPEN : NAV, grp = nav.find(x => x[2] && x[2].some(y => y[0] === cur));
     const subnav = grp ? `<nav class="seg subnav" aria-label="${grp[1]}">${grp[2].map(([k, l]) => `<a href="#${k}" class="${k === cur ? "on" : ""}"${k === cur ? ' aria-current="page"' : ""}>${l}${k === "tasks" && bugs ? bugB : ""}</a>`).join("")}</nav>` : "";
     return `<header class="top"><div class="wrap"><div class="top-row"><a class="logo wordmark" href="#overview" aria-label="Дослівно — до огляду">Досл<span class="wm-st">і</span>вно</a><h1>Адмін-панель</h1><span class="spacer"></span>${window.MGTheme ? MGTheme.btn() : ""}
       <button class="btn sm" data-act="refresh" title="Оновити дані" ${loading ? "disabled" : ""}>↻<span class="small"> ${loading ? "Оновлюю…" : "Оновити"}</span></button></div>
-      <nav class="nav" aria-label="Розділи">${NAV.map(([k, l, subs]) => { const on = k === cur || !!(subs && subs.some(x => x[0] === cur)); return `<a href="#${k}" class="${on ? "on" : ""}"${on ? ' aria-current="true"' : ""}>${l}${k === "messages" && unread ? `<span class="badge">${unread}</span>` : k === "topics" && bugs ? bugB : ""}</a>`; }).join("")}<a href="./#show" target="_blank" rel="noopener" title="Показ теми й завдань на уроці, пауза для учнів">Показ на уроці ↗</a></nav>
-      ${D ? `<div class="filters">${subnav}<label class="row small"><span class="muted">Клас:</span><select class="input" id="clsf"><option value="">усі класи</option>${classes().map(c => `<option ${ui.cls === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></label>
-      <span class="hint">${loading ? '<span class="upd">Оновлюю…</span> дані від ' + fmtDT(D.now) : (D.partial ? "Журнал ще рахується · " : "Оновлено ") + fmtDT(D.now)} · учнів: ${S.length}</span></div>` : ""}</div></header><main class="wrap">${body}</main>`;
+      <nav class="nav" aria-label="Розділи">${nav.map(([k, l, subs]) => { const on = k === cur || !!(subs && subs.some(x => x[0] === cur)); return `<a href="#${k}" class="${on ? "on" : ""}"${on ? ' aria-current="true"' : ""}>${l}${k === "messages" && unread ? `<span class="badge">${unread}</span>` : k === "topics" && bugs ? bugB : ""}</a>`; }).join("")}${ui.open ? "" : '<a href="./#show" target="_blank" rel="noopener" title="Показ теми й завдань на уроці, пауза для учнів">Показ на уроці ↗</a>'}</nav>
+      ${ui.owner ? `<div class="seg scope" role="group" aria-label="Чиї дані показати"><button data-scope="" class="${ui.open ? "" : "on"}" aria-pressed="${!ui.open}">Мої класи</button><button data-scope="1" class="${ui.open ? "on" : ""}" aria-pressed="${ui.open}">Вільні профілі</button></div>` : ""}
+      ${D ? `<div class="filters">${subnav}<label class="row small" ${ui.open ? "hidden" : ""}><span class="muted">Клас:</span><select class="input" id="clsf"><option value="">усі класи</option>${classes().map(c => `<option ${ui.cls === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></label>
+      <span class="hint">${loading ? '<span class="upd">Оновлюю…</span> дані від ' + fmtDT(D.now) : (D.partial ? "Журнал ще рахується · " : "Оновлено ") + fmtDT(D.now)} · ${ui.open ? "профілів" : "учнів"}: ${S.length}</span></div>` : ""}</div></header><main class="wrap">${body}</main>`;
   }
 
   const docTitle = document.title;
   function render() {
     if (!session) { root.innerHTML = loginHtml(); const pw = $("#pw"); if (pw) pw.focus(); return; }
     if (!D) { root.innerHTML = shell(loading ? '<div class="loading">Завантажую статистику…</div>' : `<div class="card"><p class="err">${esc(loadErr || "Немає даних.")}</p><div><button class="btn primary" data-act="refresh">Спробувати ще раз</button>${window.MGAuth ? ' <button class="btn" data-act="logout">Вийти</button>' : ""}</div></div>`); return; }
-    const [r, a1] = route();
+    let [r, a1] = route(); if (ui.open && !OPEN_ROUTES.includes(r)) r = "overview";
     const V = { overview, students, student: () => studentPage(a1), topics, topic: () => topicPage(a1), tasks, classes: classesPage, messages, assign, settings,
       live: AP.routes.live, tests: AP.routes.tests, test: () => AP.routes.test(a1), rules: AP.routes.rules }[r] || overview;
     const y = window.scrollY, rp = r === "report" ? AR.page(a1) : r === "reports" ? AR.classPage(a1) : null;
@@ -388,13 +397,13 @@
     const active = S.filter(s => s.seen >= D.now - 7 * DAY).length;
     const days = {}; S.forEach(s => { for (const k in s.act.days) days[k] = (days[k] || 0) + s.act.days[k]; });
     const fl = S.filter(x => x.fo), foc = fl.length ? fl.reduce((x, y) => x + y.fo.focus, 0) / fl.length : null, nrep = D.replies.filter(x => !x.seen).length;
-    let h = `<div class="stack"><div class="kpis main-kpis">
+    let h = `<div class="stack">${ui.open ? openCard() : ""}<div class="kpis main-kpis">
       ${kpi(active + " з " + S.length, "активні за 7 днів" + (ui.cls ? ", клас " + esc(ui.cls) : ""))}
       ${kpi(pctTxt(tot.a ? tot.c / tot.a : null), "точність у тренажері")}
       ${kpi(pctTxt(tot.za ? tot.zc / tot.za : null), "точність у ЗНО")}
       ${kpi(tot.nn ? Math.round(tot.nb / tot.nn) : "—", "середній найкращий бал НМТ")}
     </div>
-    <div class="row quick"><a class="btn primary" href="#assign">Призначити роботу</a><a class="btn" href="#messages">${nrep ? "Відповіді учнів: " + nrep : "Написати учням"}</a><a class="btn" href="#live">Урок наживо</a></div>`;
+    ${ui.open ? "" : `<div class="row quick"><a class="btn primary" href="#assign">Призначити роботу</a><a class="btn" href="#messages">${nrep ? "Відповіді учнів: " + nrep : "Написати учням"}</a><a class="btn" href="#live">Урок наживо</a></div>`}`;
     const ts = topicStats(S).filter(x => x.a >= 20).sort((a, b) => a.acc - b.acc).slice(0, 6);
     const need = S.filter(s => s.seen < D.now - 7 * DAY).sort((a, b) => a.seen - b.seen);
     const weak = S.filter(s => s.tr.a >= 30 && s.tr.acc < .6).sort((a, b) => a.tr.acc - b.tr.acc);
@@ -416,7 +425,7 @@
         { k: "w", t: "Відповідей", num: 1, h: r => r.week }], topW) : '<p class="empty">Цього тижня ще ніхто не працював.</p>'}</div>
     </div>`;
     h += `<div class="card"><h3>Активність за 30 днів</h3>${chartDays(days, 30, { label: "Відповіді учнів по днях" })}<p class="hint" style="margin:0">Відповіді в тренажері й ЗНО по днях.</p></div>
-    ${AP.dynamicsCard(S, "Цей тиждень порівняно з минулим")}${AP.suggestionsHtml(3)}${AP.topRulesHtml(5)}`;
+    ${AP.dynamicsCard(S, "Цей тиждень порівняно з минулим")}${ui.open ? "" : AP.suggestionsHtml(3)}${AP.topRulesHtml(5)}`;
     if (!ui.cls && classes().length > 1) h += `<div class="card"><h3>Класи</h3>${classTable()}</div>`;
     h += `<details class="more card"><summary>Більше показників</summary><div class="kpis">
       ${kpi(tot.a + tot.za, "відповідей", "тренажер " + tot.a + " · ЗНО " + tot.za)}
@@ -424,6 +433,11 @@
       ${kpi(hours(tot.m), "час у тренажері", "орієнтовно, за журналом")}
       ${foc == null ? "" : kpi(pctTxt(foc), "середня зосередженість", "часу на сторінці під час завдань")}</div></details>`;
     return h + "</div>";
+  }
+  function openCard() {
+    const o = D.open || {};
+    return `<div class="card"><h3>Вільні профілі</h3><div class="kpis">${kpi(o.total || 0, "усього профілів")}${kpi(o.fresh || 0, "нові за 7 днів")}${kpi(o.active || 0, "активні за 7 днів")}${kpi(o.answers || 0, "відповідей")}</div>
+      ${o.hidden ? `<p class="hint">Без подробиць: ${o.hidden}. Ці люди створили профіль, коли правила обіцяли, що результатів ніхто не бачить, тому вони враховані лише в цих числах.</p>` : ""}${o.total - o.hidden > o.max ? `<p class="hint">Нижче — ${o.max} профілів з найновішими входами.</p>` : ""}</div>`;
   }
   function overdueHtml() {
     const list = D.assign.filter(a => a.due && a.due < D.now).map(a => ({ a, st: assignStats(a) })).filter(x => x.st.avg < 1);
@@ -436,7 +450,7 @@
   const STU_MAIN = ["name", "cls", "seen", "week", "prog", "acc", "nmt", "foc", "rep"];
   function students() {
     const q = ui.q.toLowerCase(), rows = S.filter(s => (!ui.stuAtt || needsAtt(s)) && (!q || (s.name + " " + s.cls).toLowerCase().includes(q)));
-    return `<div class="stack"><div class="row"><input class="input" style="flex:1 1 240px" id="sq" placeholder="Пошук за ім’ям або класом" value="${esc(ui.q)}">
+    return `<div class="stack"><div class="row"><input class="input" style="flex:1 1 240px" id="sq" placeholder="${ui.open ? "Пошук за логіном" : "Пошук за ім’ям або класом"}" value="${esc(ui.q)}">
       <div class="seg" role="group" aria-label="Кого показати"><button data-stuatt="" class="${ui.stuAtt ? "" : "on"}">Усі ${S.length}</button><button data-stuatt="1" class="${ui.stuAtt ? "on" : ""}">Потребують уваги ${S.filter(needsAtt).length}</button></div>
       <button class="btn sm" data-act="stu-cols" aria-pressed="${!!ui.stuAll}">${ui.stuAll ? "Лише основне" : "Усі показники"}</button><button class="btn sm" data-act="csv-students">⬇ CSV</button></div>
       ${table("students", [
@@ -456,7 +470,7 @@
         { k: "avg", t: "Сер. час на завдання", v: r => r.fo ? r.fo.avgSec : null, num: 1, h: r => r.fo ? `<span class="${guessing(r) ? "err" : ""}">${secTxt(r.fo.avgSec)}</span>` : "—" },
         { k: "week", t: "За 7 днів", v: r => r.week, num: 1, h: r => r.week },
         { k: "mins", t: "Час", v: r => r.act.mins || 0, num: 1, h: r => hours(r.act.mins || 0) }
-      ].filter(c => ui.stuAll || STU_MAIN.includes(c.k)).sort((a, b) => ui.stuAll ? 0 : STU_MAIN.indexOf(a.k) - STU_MAIN.indexOf(b.k)), rows, { sort: { k: "name", d: 1 }, link: r => "#student/" + encodeURIComponent(r.key), empty: S.length ? "Нікого не знайдено." : "Учнів ще немає." })}</div>`;
+      ].filter(c => (ui.stuAll || STU_MAIN.includes(c.k)) && !(ui.open && (c.k === "cls" || c.k === "rep"))).sort((a, b) => ui.stuAll ? 0 : STU_MAIN.indexOf(a.k) - STU_MAIN.indexOf(b.k)), rows, { sort: { k: "name", d: 1 }, link: r => "#student/" + encodeURIComponent(r.key), empty: S.length ? "Нікого не знайдено." : "Учнів ще немає." })}</div>`;
   }
 
   function studentPage(key) {
@@ -467,8 +481,8 @@
     const msgs = D.msgs.filter(m => addressed(m.code, s)).sort((a, b) => b.at - a.at), reps = D.replies.filter(r => r.key === s.key).sort((a, b) => b.at - a.at);
     let h = `<div class="stack"><div class="crumbs"><a href="#students">← Учні</a></div>
       <div class="card"><div class="row"><h2>${esc(s.name)}</h2><span class="tag violet">${esc(s.cls)}</span><span class="spacer"></span>
-        <a class="btn sm primary noprint" href="#report/${encodeURIComponent(s.key)}">Звіт для батьків</a><button class="btn sm noprint" data-msgto="${esc(s.key)}">Написати</button><button class="btn sm noprint" data-act="print">Друк</button>
-        ${CL ? CL.moveHtml(s) : ""}<button class="btn sm noprint" data-resetpin="${esc(s.key)}">Скинути PIN</button><button class="btn sm danger noprint" data-delstu="${esc(s.key)}">Видалити</button></div>
+        ${ui.open ? "" : `<a class="btn sm primary noprint" href="#report/${encodeURIComponent(s.key)}">Звіт для батьків</a><button class="btn sm noprint" data-msgto="${esc(s.key)}">Написати</button>`}<button class="btn sm noprint" data-act="print">Друк</button>
+        ${ui.open ? "" : `${CL ? CL.moveHtml(s) : ""}<button class="btn sm noprint" data-resetpin="${esc(s.key)}">Скинути PIN</button>`}<button class="btn sm danger noprint" data-delstu="${esc(s.key)}">Видалити</button></div>
         <div class="hint">Профіль створено ${fmtDate(s.created)} · останній вхід ${fmtDT(s.lastLogin)} · остання активність ${ago(s.seen)}${s.pin ? "" : " · <b>PIN скинуто — учень задасть новий під час входу</b>"}</div>
         <div class="kpis">${kpi(s.tr.a + "/" + T.length * N, "виконано в тренажері", pctTxt(s.tr.prog))}${kpi(pctTxt(s.tr.acc), "точність у тренажері")}${kpi(s.zn.a ? pctTxt(s.zn.acc) : "—", "точність у ЗНО", s.zn.a + " завдань")}
           ${kpi(s.nm.sims, "симуляцій НМТ пройдено", s.nm.sims ? "найкращий бал " + (s.nm.best || "—") + " · тестів " + s.nm.tests : "")}${kpi(s.fx && (s.fx.done + s.fx.open) ? s.fx.done + "/" + (s.fx.done + s.fx.open) : "—", "виправлено помилок")}${kpi(hours(s.act.mins || 0), "час у тренажері", "за 7 днів: " + s.week + " відповідей")}</div></div>
@@ -865,6 +879,7 @@
     const d = b.dataset;
     if (await AR.onClick(b) || await TK.onClick(b) || await AP.onClick(b)) return;
     if (d.att) { ui.stuAtt = true; return; }
+    if (d.scope !== undefined) { setOpen(!!d.scope); return; }
     if (d.pickcls) { ui.cls = d.pickcls; derive(); return; }
     if (d.act === "refresh") { refresh(); return; }
     if (d.act === "logout") { logout(); return; }
@@ -930,7 +945,8 @@
     }
   });
   async function refreshQuiet() {
-    const d = await api({ action: "admin_data" });
+    const mode = ui.open, d = await api({ action: "admin_data" });
+    if (mode !== ui.open) return;
     if (d && d.ok) accept(d);
     render.keepScroll = true; render();
   }

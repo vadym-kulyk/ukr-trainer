@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#2b37d3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12163a" media="(prefers-color-scheme: dark)">
 <title>Дослівно — тренажер з української мови</title>
-<script src="theme.js?v=84"></script>
+<script src="theme.js?v=85"></script>
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
 [hidden] { display: none !important; }
@@ -1775,7 +1775,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
 
 </head>
 <body>
-<script src="splash.js?v=84"></script>
+<script src="splash.js?v=85"></script>
 <header class="hero">
   <div class="wrap">
     <div class="brand">
@@ -1843,31 +1843,31 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
   </section>
 </div>
 
-<script src="config.js?v=84"></script>
-<script src="auth-teacher.js?v=84"></script>
-<script src="data.js?v=84"></script>
-<script src="data-extra.js?v=84"></script>
-<script src="data-morph.js?v=84"></script>
-<script src="data-adj.js?v=84"></script>
-<script src="data-num.js?v=84"></script>
-<script src="data-pron.js?v=84"></script>
-<script src="data-syntax.js?v=84"></script>
-<script src="data-synt2.js?v=84"></script>
-<script src="data-more.js?v=84"></script>
-<script src="engine.js?v=84"></script>
-<script src="zno-app.js?v=84"></script>
-<script src="nmt-app.js?v=84"></script>
-<script src="fix-app.js?v=84"></script>
-<script src="data-x.js?v=84"></script>
-<script src="theory-app.js?v=84"></script>
-<script src="game-app.js?v=84"></script>
-<script src="moto-game.js?v=84"></script>
-<script src="data-exc.js?v=84"></script>
-<script src="exc-app.js?v=84"></script>
-<script src="plus-app.js?v=84"></script>
-<script src="exam-app.js?v=84"></script>
-<script src="show-app.js?v=84"></script>
-<script src="app-install.js?v=84"></script>
+<script src="config.js?v=85"></script>
+<script src="auth-teacher.js?v=85"></script>
+<script src="data.js?v=85"></script>
+<script src="data-extra.js?v=85"></script>
+<script src="data-morph.js?v=85"></script>
+<script src="data-adj.js?v=85"></script>
+<script src="data-num.js?v=85"></script>
+<script src="data-pron.js?v=85"></script>
+<script src="data-syntax.js?v=85"></script>
+<script src="data-synt2.js?v=85"></script>
+<script src="data-more.js?v=85"></script>
+<script src="engine.js?v=85"></script>
+<script src="zno-app.js?v=85"></script>
+<script src="nmt-app.js?v=85"></script>
+<script src="fix-app.js?v=85"></script>
+<script src="data-x.js?v=85"></script>
+<script src="theory-app.js?v=85"></script>
+<script src="game-app.js?v=85"></script>
+<script src="moto-game.js?v=85"></script>
+<script src="data-exc.js?v=85"></script>
+<script src="exc-app.js?v=85"></script>
+<script src="plus-app.js?v=85"></script>
+<script src="exam-app.js?v=85"></script>
+<script src="show-app.js?v=85"></script>
+<script src="app-install.js?v=85"></script>
 <script>
 (function () {
   const T = window.TOPICS, S = window.SECTIONS, E = window.MGEngine, N = E.TOTAL;
@@ -2063,7 +2063,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
   /* ───── Профіль учня ───── */
   const RESULTS_URL = (window.MG_CONFIG && window.MG_CONFIG.resultsUrl || "").trim();
   /* Вільні профілі (логін і пароль, без учителя) — на окремому сервері; профілі класів працюють, як раніше. */
-  const OPEN_URL = (window.MG_CONFIG && window.MG_CONFIG.openUrl || "").trim(), CONSENT = "1.4";
+  const OPEN_URL = (window.MG_CONFIG && window.MG_CONFIG.openUrl || "").trim(), CONSENT = "1.5";
   const loggedIn = () => { const s = me(); return !!(s && (s.token || (!RESULTS_URL && s.cls))); };
   const fullName = s => s.name + (s.cls ? " (" + s.cls + ")" : "");
   const cleanPart = v => String(v || "").trim().replace(/\s+/g, " ").slice(0, 40);
@@ -2105,7 +2105,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
       if (rest) box.querySelector(".cme-l").textContent = rest;
       if (s.cls) box.querySelector(".cme-cls").textContent = s.cls + " клас";
       meHint.hidden = false;
-      meHint.textContent = RESULTS_URL ? "Прогрес зберігається в профілі. " + (s.open ? "Учителі та інші учні його не бачать." : "Учитель бачить час відповіді й виходи зі сторінки.") : "Прогрес зберігається на цьому пристрої.";
+      meHint.textContent = RESULTS_URL ? "Прогрес зберігається в профілі. " + (s.open ? (s.rules === 0 ? "Учителі та інші учні його не бачать." : "Його бачите ви та власник сайту. Учителі та інші учні — ні.") : "Учитель бачить час відповіді й виходи зі сторінки.") : "Прогрес зберігається на цьому пристрої.";
       heroGrid.classList.add("in");
       return;
     }
@@ -2233,7 +2233,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
   function enter(d, open) {
     pbusy = false; keepKind(open ? "open" : "class");
     const rec = store.students[d.key] || (store.students[d.key] = { topics: {} });
-    Object.assign(rec, { name: d.name, cls: d.cls || "", token: d.token }); if (open) rec.open = 1;
+    Object.assign(rec, { name: d.name, cls: d.cls || "", token: d.token }); if (open) { rec.open = 1; if (d.rules !== undefined) rec.rules = d.rules; }
     serverV = Number(d.v) || serverV;
     mergeTopics(rec, d.topics);
     Z.merge(rec, d.zno);
@@ -2409,7 +2409,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
     if (!s || !s.token) return;
     const key = store.current;
     const d = await api({ action: "load", key, token: s.token });
-    if (d && d.ok) { serverV = Number(d.v) || serverV; mergeTopics(s, d.topics); Z.merge(s, d.zno); NM.merge(s, d.nmt); FX.merge(s, d.fix); if (d.plus) s.plus = mergePlus(s.plus, d.plus); if (d.act) s.act = d.act; if (d.cls && d.cls !== s.cls) { s.cls = d.cls; renderProfile(); } applyExtras(s, d); saveLocal(); setTimeout(maybeShowImportant, 400); pulledFor = key; render(); scheduleSync(true); }
+    if (d && d.ok) { serverV = Number(d.v) || serverV; if (d.rules !== undefined && s.rules !== d.rules) { s.rules = d.rules; renderProfile(); } mergeTopics(s, d.topics); Z.merge(s, d.zno); NM.merge(s, d.nmt); FX.merge(s, d.fix); if (d.plus) s.plus = mergePlus(s.plus, d.plus); if (d.act) s.act = d.act; if (d.cls && d.cls !== s.cls) { s.cls = d.cls; renderProfile(); } applyExtras(s, d); saveLocal(); setTimeout(maybeShowImportant, 400); pulledFor = key; render(); scheduleSync(true); }
     else if (d && d.error === "auth") { delete s.token; saveLocal(); renderProfile(); render(); }
     else { // без зв’язку нічого не надсилаємо, доки не звіримося з профілем: інакше старіший стан міг би стерти новіший з іншого пристрою
       setSync("error"); clearTimeout(pullTimer); pullTimer = setTimeout(pull, 15000); }

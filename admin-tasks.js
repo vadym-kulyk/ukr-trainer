@@ -75,7 +75,7 @@
       return `<div class="tk-bug ${b.state ? "done" : ""}"><div class="row small"><span class="tag ${b.state ? "" : "red"}">${esc(b.state || "нове")}</span><b>${s ? h.nameLink(s) : esc(b.name)}</b><span class="muted">${esc(h.fmtDT(b.at))}</span></div>
         <div><b>${esc(b.why)}</b>${b.text ? ": " + esc(b.text) : ""}</div>${b.ans ? `<div class="small muted">Відповідь учня: ${esc(b.ans)}</div>` : ""}
         <div class="row">${b.state ? `<button class="btn sm" data-tk-state="${esc(b.id)}|">Повернути в нові</button>` : `<button class="btn sm" data-tk-state="${esc(b.id)}|виправлено">Виправлено</button><button class="btn sm" data-tk-state="${esc(b.id)}|помилки немає">Помилки немає</button>`}
-        ${s ? `<button class="btn sm" data-tk-reply="${esc(b.id)}">Відповісти</button>` : ""}<button class="btn sm" data-tk-del="${esc(b.id)}">Видалити</button></div></div>`;
+        ${s && !ui.open ? `<button class="btn sm" data-tk-reply="${esc(b.id)}">Відповісти</button>` : ""}<button class="btn sm" data-tk-del="${esc(b.id)}">Видалити</button></div></div>`;
     }
     function bugsView() {
       if (!h.D().bugs) return '<div class="card"><p class="hint">Повідомлення учнів з’являться після оновлення Code.gs у таблиці (версія 23).</p></div>';
@@ -118,6 +118,7 @@
       const d = await h.api({ action: "admin_task", topic: m[1], n: key[0] === "z" ? h.znoOld(m[1], Number(m[2]) + 1) : Number(m[2]) + 1 });
       cache[key] = d && d.ok ? d : { err: "Не вдалося прочитати журнал. Спробуйте ще раз." }; again();
     }
+    const reset = () => { for (const k in cache) delete cache[k]; st.open = ""; };
     async function onClick(b) {
       const d = b.dataset;
       if (d.tkView) { st.view = d.tkView; st.open = ""; st.shown = 60; again(); return true; }
@@ -148,6 +149,6 @@
       }
       return false;
     }
-    return { page, onClick, openBugs, rows };
+    return { page, onClick, openBugs, rows, reset };
   };
 })();
