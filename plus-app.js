@@ -166,7 +166,7 @@
       const s = host.me(), x = plus();
       if (!host.loggedIn() || !s || !s.open || s.startOff || !x || topicSum() >= 100) return "";
       const res = x.diag && x.diag.res, n = res ? Object.keys(res).length : 0;
-      if (!n) return topicSum() ? "" : "new";
+      if (!n) return topicSum() && !s.trial ? "" : "new"; // trial: кілька завдань зроблено ще до реєстрації
       return x.diag.done || quickItems(x.diag.v).every(it => res[it.key]) ? "topics" : "go";
     }
     /* До n тем, спершу по одній з кожного розділу, у звичному порядку тем. */
@@ -231,7 +231,7 @@
     /* ── Картка «Сьогодні» на головній ── */
     function todayHtml() {
       if (!host.loggedIn()) return "";
-      const start = startHtml(); if (startState() === "new") return start; // новачкові — одна дія, без нулів і цілей
+      const start = startHtml(); if (startState() === "new" && !topicSum()) return start; // новачкові — одна дія, без нулів і цілей
       const x = plus(), sk = streak(), wk = weekCount(), goal = x.goal.w || 50, w = wuState(), e = earned();
       const nb = BADGES.filter(b => e[b[0]]).length, f = forecast(); loadNmt();
       const wuDone = w.doneToday >= WU_N;
