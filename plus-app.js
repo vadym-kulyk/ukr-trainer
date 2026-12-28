@@ -157,6 +157,47 @@
     }
     function hashN(s) { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h; }
 
+    /* ── Старт для нового вільного профілю: 20 завдань діагностики з різних розділів, потім 3–5 тем ── */
+    const QUICK = 20;
+    const quickItems = v => { const all = diagItems(v), step = all.length / QUICK; return Array.from({ length: QUICK }, (_, i) => all[Math.floor(i * step + step / 2)]); };
+    const topicSum = () => T.reduce((n, t) => n + host.topicStats(t.id).a, 0);
+    /* "new" — ще не проходили, "go" — почали, "topics" — уже є що порадити, "" — старт не потрібен */
+    function startState() {
+      const s = host.me(), x = plus();
+      if (!host.loggedIn() || !s || !s.open || s.startOff || !x || topicSum() >= 100) return "";
+      const res = x.diag && x.diag.res, n = res ? Object.keys(res).length : 0;
+      if (!n) return topicSum() ? "" : "new";
+      return x.diag.done || quickItems(x.diag.v).every(it => res[it.key]) ? "topics" : "go";
+    }
+    /* До n тем, спершу по одній з кожного розділу, у звичному порядку тем. */
+    function spread(list, n) {
+      const turn = {}, rank = new Map(list.map(t => [t.id, turn[t.sec] = (turn[t.sec] || 0) + 1]));
+      const top = new Set(list.slice().sort((a, b) => rank.get(a.id) - rank.get(b.id)).slice(0, n));
+      return list.filter(t => top.has(t));
+    }
+    function startPicks() {
+      const res = (plus().diag || {}).res || {}, few = t => host.topicStats(t.id).a < 20;
+      const bad = spread(T.filter(t => res[t.id] === "0" && few(t)), 5), more = spread(T.filter(t => !res[t.id] && few(t)), Math.max(0, 3 - bad.length));
+      return bad.map(t => ({ t, bad: true })).concat(more.map(t => ({ t, bad: false })));
+    }
+    function startHtml(fresh) {
+      const st = startState(), off = '<button class="btn small ghost" data-pl="start-off">Сховати</button>';
+      if (!st && !fresh) return "";
+      const x = plus(), res = (x.diag && x.diag.res) || {};
+      if (st === "new" || st === "go") {
+        const n = quickItems((x.diag && x.diag.v) || 1).filter(it => res[it.key]).length;
+        return `<section class="card pl-card start-card"><h2>З чого почати?</h2>
+          <p>Виконайте ${QUICK} коротких завдань із різних розділів, це близько 5 хвилин. Тоді порадимо 3–5 тем, з яких варто почати.</p>
+          <div class="task-nav"><button class="btn primary" data-pl="start-go">${st === "go" ? `Продовжити (${n} / ${QUICK})` : "Почати"}</button><button class="btn ghost" data-pl="start-off">Оберу тему самостійно</button></div></section>`;
+      }
+      const picks = startPicks(), vals = Object.values(res), ok = vals.filter(v => v === "1").length, noBad = !picks.some(o => o.bad);
+      return `<section class="card pl-card start-card"><h2>${fresh ? `Правильно ${ok} з ${vals.length}` : "Почніть із цих тем"}</h2>
+        <p>${noBad ? "Серед перевірених тем слабких не видно. Візьміть ті, яких ще не перевіряли:" : fresh ? "Радимо почати із цих тем. Спершу прочитайте теорію, а потім виконуйте завдання:" : "Їх дібрано за вашими відповідями."}</p>
+        ${picks.map(o => { const a = host.topicStats(o.t.id); return `<div class="pl-row"><div><b>${esc(o.t.sec)} · ${esc(o.t.title)}</b><span class="hint">${o.bad ? "була помилка" : "ще не перевіряли"}${a.a ? " · виконано " + a.a + "/100" : ""}</span></div>
+          <div class="pl-btns"><button class="btn small" data-open="${o.t.id}" data-tab="theory">Теорія</button><button class="btn small primary" data-open="${o.t.id}" data-tab="tasks">${a.a ? "Продовжити" : "Почати"}</button></div></div>`; }).join("")}
+        <div class="task-nav">${x.diag && !x.diag.done ? `<button class="btn" data-pl="diag">Перевірити решту тем (${T.length - vals.length})</button>` : '<button class="btn" data-pl="plan">Мій план</button>'}${fresh ? '<button class="btn ghost" data-pl="home">На головну</button>' : off}</div></section>`;
+    }
+
     /* ── Прогноз НМТ ── */
     function loadNmt() {
       if (nmtIndex) return nmtIndex;
@@ -190,6 +231,7 @@
     /* ── Картка «Сьогодні» на головній ── */
     function todayHtml() {
       if (!host.loggedIn()) return "";
+      const start = startHtml(); if (startState() === "new") return start; // новачкові — одна дія, без нулів і цілей
       const x = plus(), sk = streak(), wk = weekCount(), goal = x.goal.w || 50, w = wuState(), e = earned();
       const nb = BADGES.filter(b => e[b[0]]).length, f = forecast(); loadNmt();
       const wuDone = w.doneToday >= WU_N;
@@ -197,7 +239,7 @@
       const rep = host.repDue ? host.repDue() : 0;
       let fc = "Прогноз НМТ";
       if (f && f.enough && f.sc(f.pts) != null) fc = "Прогноз НМТ: ~" + (f.sc(f.pts) || "< поріг");
-      return `<section class="today" aria-label="Сьогодні">
+      return start + `<section class="today" aria-label="Сьогодні">
         <div class="td-top">
           <div class="td-stat"><div><b class="mono">${sk}</b><span>${sk === 1 ? "день" : sk >= 2 && sk <= 4 ? "дні" : "днів"} поспіль</span></div></div>
           <div class="td-stat td-goal"><div><b class="mono">${wk}<small> / ${goal}</small></b><span>ціль тижня</span><div class="bar" aria-hidden="true"><b style="width:${Math.min(100, wk / goal * 100)}%"></b></div></div></div>
@@ -266,11 +308,11 @@
       sess = { kind: "wu", title: "Щоденна розминка", items, pos: 0, res: [], start: Date.now() };
       p = null; checked = false; host.ui.view = "plus"; host.ui.pv = "run"; host.render(); window.scrollTo(0, 0);
     }
-    function startDiag() {
+    function startDiag(quick) {
       const x = plus();
       if (!x.diag || x.diag.done) x.diag = { v: ((x.diag && x.diag.v) || 0) + 1, at: Date.now(), res: {}, sec: 0, done: false };
-      const items = diagItems(x.diag.v), pos = items.findIndex(it => !x.diag.res[it.key]);
-      sess = { kind: "diag", title: "Діагностика", items, pos: pos < 0 ? 0 : pos, res: [], start: Date.now() };
+      const items = quick ? quickItems(x.diag.v) : diagItems(x.diag.v), pos = items.findIndex(it => !x.diag.res[it.key]);
+      sess = { kind: "diag", quick: !!quick, title: quick ? "З чого почати" : "Діагностика", items, pos: pos < 0 ? (quick ? items.length : 0) : pos, res: [], start: Date.now() };
       p = null; checked = false; host.ui.view = "plus"; host.ui.pv = "run"; host.saveLocal(); host.render(); window.scrollTo(0, 0);
     }
 
@@ -298,7 +340,7 @@
     }
     function summaryHtml() {
       const ok = sess.res.filter(Boolean).length, n = sess.res.length;
-      if (sess.kind === "diag") return planHtml(true);
+      if (sess.kind === "diag") return sess.quick ? startHtml(true) : planHtml(true);
       return `<section class="card pl-card"><h2>Розминку завершено: ${ok} з ${n}</h2>
         <p>${ok === n ? "Чудово! Усі завдання правильно." : "Завдання з помилками повторимо завтра — так правило закріплюється найкраще."}</p>
         <p class="hint">Серія: ${streak()} · ціль тижня: ${weekCount()} / ${plus().goal.w || 50}</p>
@@ -449,6 +491,8 @@
       if (d.pl === "wu") { startWarmup(); return true; }
       if (d.pl === "diag") { go("diag"); return true; }
       if (d.pl === "diag-go") { startDiag(); return true; }
+      if (d.pl === "start-go") { startDiag(true); return true; }
+      if (d.pl === "start-off") { host.me().startOff = 1; host.saveLocal(); host.render(); return true; }
       if (d.pl === "plan" || d.pl === "forecast" || d.pl === "badges") { go(d.pl); return true; }
       if (d.pl === "check" && sess) {
         const it = sess.items[sess.pos], task = it.task, resp = host.trainerResp(task, p), ok = E.check(task, resp), fo = host.focusSince(p.f);
