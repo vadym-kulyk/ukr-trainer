@@ -2061,7 +2061,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
   /* ───── Профіль учня ───── */
   const RESULTS_URL = (window.MG_CONFIG && window.MG_CONFIG.resultsUrl || "").trim();
   /* Вільні профілі (логін і пароль, без учителя) — на окремому сервері; профілі класів працюють, як раніше. */
-  const OPEN_URL = (window.MG_CONFIG && window.MG_CONFIG.openUrl || "").trim(), CONSENT = "1.2";
+  const OPEN_URL = (window.MG_CONFIG && window.MG_CONFIG.openUrl || "").trim(), CONSENT = "1.3";
   const loggedIn = () => { const s = me(); return !!(s && (s.token || (!RESULTS_URL && s.cls))); };
   const fullName = s => s.name + (s.cls ? " (" + s.cls + ")" : "");
   const cleanPart = v => String(v || "").trim().replace(/\s+/g, " ").slice(0, 40);
