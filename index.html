@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#2b37d3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12163a" media="(prefers-color-scheme: dark)">
 <title>Дослівно — тренажер з української мови</title>
-<script src="theme.js?v=88"></script>
+<script src="theme.js?v=89"></script>
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
 [hidden] { display: none !important; }
@@ -74,6 +74,9 @@ button { cursor: pointer; }
 .namebox.need { border-color: var(--yellow); border-width: 2px; }
 .ptabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--surface-2); padding: 4px; border-radius: 999px; }
 .pform { display: grid; gap: 10px; margin: 0; }
+.p-user { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; border: 0 !important; overflow: hidden; opacity: 0; pointer-events: none; }
+.who-card { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); overflow-wrap: anywhere; }
+.who-card b { font-size: 18px; color: var(--text); } .who-card span { font-size: 14px; color: var(--muted); }
 .pgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 10px; }
 .pgrid label { display: grid; gap: 4px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); min-width: 0; }
 .pgrid input { width: 100%; min-width: 0; border: 2px solid var(--line); border-radius: var(--r-sm); padding: 10px 12px; background: var(--surface); font-size: 18px; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--text); }
@@ -1826,7 +1829,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
 
 </head>
 <body>
-<script src="splash.js?v=88"></script>
+<script src="splash.js?v=89"></script>
 <header class="hero">
   <div class="wrap">
     <div class="brand">
@@ -1894,31 +1897,31 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
   </section>
 </div>
 
-<script src="config.js?v=88"></script>
-<script src="auth-teacher.js?v=88"></script>
-<script src="data.js?v=88"></script>
-<script src="data-extra.js?v=88"></script>
-<script src="data-morph.js?v=88"></script>
-<script src="data-adj.js?v=88"></script>
-<script src="data-num.js?v=88"></script>
-<script src="data-pron.js?v=88"></script>
-<script src="data-syntax.js?v=88"></script>
-<script src="data-synt2.js?v=88"></script>
-<script src="data-more.js?v=88"></script>
-<script src="engine.js?v=88"></script>
-<script src="zno-app.js?v=88"></script>
-<script src="nmt-app.js?v=88"></script>
-<script src="fix-app.js?v=88"></script>
-<script src="data-x.js?v=88"></script>
-<script src="theory-app.js?v=88"></script>
-<script src="game-app.js?v=88"></script>
-<script src="moto-game.js?v=88"></script>
-<script src="data-exc.js?v=88"></script>
-<script src="exc-app.js?v=88"></script>
-<script src="plus-app.js?v=88"></script>
-<script src="exam-app.js?v=88"></script>
-<script src="show-app.js?v=88"></script>
-<script src="app-install.js?v=88"></script>
+<script src="config.js?v=89"></script>
+<script src="auth-teacher.js?v=89"></script>
+<script src="data.js?v=89"></script>
+<script src="data-extra.js?v=89"></script>
+<script src="data-morph.js?v=89"></script>
+<script src="data-adj.js?v=89"></script>
+<script src="data-num.js?v=89"></script>
+<script src="data-pron.js?v=89"></script>
+<script src="data-syntax.js?v=89"></script>
+<script src="data-synt2.js?v=89"></script>
+<script src="data-more.js?v=89"></script>
+<script src="engine.js?v=89"></script>
+<script src="zno-app.js?v=89"></script>
+<script src="nmt-app.js?v=89"></script>
+<script src="fix-app.js?v=89"></script>
+<script src="data-x.js?v=89"></script>
+<script src="theory-app.js?v=89"></script>
+<script src="game-app.js?v=89"></script>
+<script src="moto-game.js?v=89"></script>
+<script src="data-exc.js?v=89"></script>
+<script src="exc-app.js?v=89"></script>
+<script src="plus-app.js?v=89"></script>
+<script src="exam-app.js?v=89"></script>
+<script src="show-app.js?v=89"></script>
+<script src="app-install.js?v=89"></script>
 <script>
 (function () {
   const T = window.TOPICS, S = window.SECTIONS, E = window.MGEngine, N = E.TOTAL;
@@ -2137,6 +2140,28 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
   const BEEN = "mg-been"; let newcomer = !Object.keys(store.students).length, pmodeSet = false;
   try { if (localStorage.getItem(BEEN) || localStorage.getItem(KIND_LS)) newcomer = false; } catch (e) {}
   let pmode = newcomer ? "register" : "login", pbusy = false, pmsg = "", pmsgBad = false;
+  /* Менеджер паролів зберігає лише пару «логін + пароль», тому ім’я, прізвище й код класу складаємо в один логін.
+     На пристрої, якщо дозволено позначкою, пам’ятаємо, хто входив останнім. PIN не зберігаємо. */
+  const WHO = "mg-who", whoStr = w => w.first && w.last && w.code ? w.first + " " + w.last + " · " + w.code : "";
+  let who = null, whoOff = false, keepMe = true; try { who = JSON.parse(localStorage.getItem(WHO) || "null"); } catch (e) {}
+  if (!who || !whoStr(who)) who = null;
+  function setWho(w) { who = w; whoOff = false; try { if (w) localStorage.setItem(WHO, JSON.stringify(w)); else localStorage.removeItem(WHO); } catch (e) {} }
+  function parseWho(t) {
+    const m = /^(\S+) (.+) · ([^\s·]{3,12})$/.exec(cleanPart2(t)); return m ? { first: m[1], last: m[2], code: m[3].toUpperCase(), cls: "" } : null;
+  }
+  const cleanPart2 = t => String(t || "").trim().replace(/\s+/g, " ").slice(0, 100);
+  const whoCard = () => SB && !isOpen() && pmode === "login" && who && !whoOff;
+  const formWho = () => ({ first: cleanPart($("#p-first").value), last: cleanPart($("#p-last").value), code: cleanPart($("#p-cls").value).toUpperCase() });
+  /* Браузер підставив збережений логін: розкладаємо його по полях або показуємо на картці. */
+  function takeUser() {
+    const w = parseWho($("#p-user").value); if (!w) return;
+    if ($("#p-first")) { $("#p-first").value = w.first; $("#p-last").value = w.last; $("#p-cls").value = w.code; }
+    else if (whoStr(w) !== whoStr(who)) { who = w; paintWho(); }
+  }
+  function paintWho() { $("#pw-name").textContent = who.first + " " + who.last; $("#pw-cls").textContent = who.cls ? who.cls + " клас" : "Код класу " + who.code; }
+  function askToSave(id, pin, name) { // Chrome запропонує зберегти або оновити пароль
+    try { if (window.PasswordCredential && navigator.credentials) navigator.credentials.store(new PasswordCredential({ id, password: pin, name })).catch(() => {}); } catch (e) {}
+  }
   function readForm() {
     const g = id => { const el = $("#" + id); return el ? el.value : ""; };
     return { first: g("p-first"), last: g("p-last"), cls: g("p-cls"), pin: g("p-pin"), pin2: g("p-pin2"), login: g("p-login"), pass: g("p-pass"), code: g("p-code"), ok: !!($("#p-ok") && $("#p-ok").checked) };
@@ -2145,6 +2170,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
     if ($("#p-ok")) $("#p-ok").checked = !!v.ok;
     if (!v) return;
     ["first", "last", "cls", "pin", "pin2", "login", "pass", "code"].forEach(k => { const el = $("#p-" + k); if (el && v[k]) el.value = v[k]; });
+    if ($("#p-user") && $("#p-first")) $("#p-user").value = whoStr(formWho());
   }
   const meHint = $("#me-hint"), heroGrid = $(".hero-grid");
   function renderProfile() {
@@ -2168,6 +2194,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
     meHint.hidden = true; heroGrid.classList.remove("in");
     box.classList.add("need");
     const tabL = `<button class="tab" type="button" role="tab" aria-selected="${!reg}" data-pmode="login">Увійти</button>`, tabR = `<button class="tab" type="button" role="tab" aria-selected="${reg}" data-pmode="register">Створити профіль</button>`, tabs = `<div class="ptabs" role="tablist">${newcomer ? tabR + tabL : tabL + tabR}</div>`, agree = `<label class="pagree"><input id="p-ok" type="checkbox"><span>Мені є 18 років або мої батьки прочитали <a href="privacy.html" target="_blank" rel="noopener">політику конфіденційності</a> й дозволили створити профіль.</span></label>`;
+    const userInp = SB ? '<input class="p-user" id="p-user" name="username" type="text" autocomplete="username" tabindex="-1" aria-hidden="true">' : "", keepBox = SB ? `<label class="pagree"><input id="p-keep" type="checkbox" ${keepMe ? "checked" : ""}><span>Запам’ятати мене на цьому пристрої. На спільному комп’ютері зніміть позначку.</span></label>` : "";
     if (isOpen()) box.innerHTML = tabs + `<form id="pform" class="pform" novalidate>
         <div class="pgrid">
           <label>Логін<input id="p-login" name="username" autocomplete="username" maxlength="30" autocapitalize="none" spellcheck="false" placeholder="${reg ? "придумайте" : ""}"></label>
@@ -2181,25 +2208,36 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
         ${reg ? "" : rcv ? '<button class="pswitch" type="button" data-pmode="login">Повернутися до входу</button>' : '<button class="pswitch" type="button" data-pmode="recover">Забули пароль?</button>'}
         <button class="pswitch" type="button" data-pkind="class">Я навчаюся в класі, де вчитель користується «Дослівно»</button>
       </form>`;
+    else if (whoCard()) box.innerHTML = tabs + `<form id="pform" class="pform" method="post" novalidate>
+        <div class="who-card"><b id="pw-name"></b><span id="pw-cls"></span></div>
+        <div class="pgrid">${userInp}<label>PIN-код<input id="p-pin" name="password" type="password" inputmode="numeric" maxlength="6" placeholder="4–6 цифр" autocomplete="current-password"></label></div>
+        ${keepBox}
+        <div class="namerow"><button class="btn primary" id="p-submit" type="submit" ${pbusy ? "disabled" : ""}>${pbusy ? "Зачекайте…" : "Увійти"}</button></div>
+        <span class="hint ${pmsgBad ? "bad" : ""}" id="p-msg" role="status"></span>
+        <button class="pswitch" type="button" data-who="other">Увійти як інший учень</button>
+        ${OPEN_URL ? '<button class="pswitch" type="button" data-pkind="open">Я навчаюся самостійно, без учителя</button>' : ""}
+      </form>`;
     else box.innerHTML = tabs + `
-      <form id="pform" class="pform" novalidate>
+      <form id="pform" method="post" class="pform" novalidate>
         <div class="pgrid">
-          <label>Ім’я<input id="p-first" autocomplete="given-name" maxlength="40"></label>
-          <label>Прізвище<input id="p-last" autocomplete="family-name" maxlength="40"></label>
-          ${SB ? '<label>Код класу<input id="p-cls" maxlength="8" placeholder="дає вчитель" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>' : '<label>Клас<input id="p-cls" maxlength="12" placeholder="напр. 7-А" autocomplete="off"></label>'}
-          ${RESULTS_URL ? `<label>PIN-код<input id="p-pin" type="password" inputmode="numeric" maxlength="6" placeholder="4–6 цифр" autocomplete="${reg ? "new-password" : "current-password"}"></label>` : ""}
-          ${RESULTS_URL && reg ? `<label>Повторіть PIN<input id="p-pin2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>` : ""}
+          <label>Ім’я<input id="p-first" name="first" autocomplete="given-name" maxlength="40"></label>
+          <label>Прізвище<input id="p-last" name="last" autocomplete="family-name" maxlength="40"></label>
+          ${SB ? '<label>Код класу<input id="p-cls" name="class-code" maxlength="8" placeholder="дає вчитель" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>' : '<label>Клас<input id="p-cls" maxlength="12" placeholder="напр. 7-А" autocomplete="off"></label>'}
+          ${userInp}${RESULTS_URL ? `<label>PIN-код<input id="p-pin" name="password" type="password" inputmode="numeric" maxlength="6" placeholder="4–6 цифр" autocomplete="${reg ? "new-password" : "current-password"}"></label>` : ""}
+          ${RESULTS_URL && reg ? `<label>Повторіть PIN<input id="p-pin2" name="password2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>` : ""}
         </div>
         ${RESULTS_URL && reg ? `<label class="pagree"><input id="p-ok" type="checkbox"><span>Мені є 18 років або мої батьки прочитали <a href="privacy.html" target="_blank" rel="noopener">політику конфіденційності</a> й дозволили створити профіль.</span></label>` : ""}
+        ${keepBox}
         <div class="namerow"><button class="btn primary" id="p-submit" type="submit" ${pbusy ? "disabled" : ""}>${pbusy ? "Зачекайте…" : reg ? "Створити профіль" : "Увійти"}</button></div>
         <span class="hint ${pmsgBad ? "bad" : ""}" id="p-msg"></span>
         ${OPEN_URL ? '<button class="pswitch" type="button" data-pkind="open">Я навчаюся самостійно, без учителя</button>' : ""}
       </form>`;
-    $("#p-msg").textContent = pmsg || (isOpen() ? (reg ? "Прізвище й пошта не потрібні. Після реєстрації покажемо код, яким можна відновити пароль." : rcv ? "Код відновлення ви отримали під час реєстрації або в меню «Дані профілю»." : "Ще немає профілю? Натисніть «Створити профіль». Це займе хвилину.") : reg
+    if (whoCard()) { paintWho(); $("#p-user").value = whoStr(who); }
+    $("#p-msg").textContent = pmsg || (whoCard() ? "Впишіть свій PIN-код." : "") || (isOpen() ? (reg ? "Прізвище й пошта не потрібні. Після реєстрації покажемо код, яким можна відновити пароль." : rcv ? "Код відновлення ви отримали під час реєстрації або в меню «Дані профілю»." : "Ще немає профілю? Натисніть «Створити профіль». Це займе хвилину.") : reg
       ? (RESULTS_URL ? "Придумайте PIN-код і запам’ятайте його: з ним ви ввійдете на будь-якому пристрої." : "Профіль зберігається на цьому пристрої.")
       : "Ще немає профілю? Натисніть «Створити профіль».");
   }
-  function profileFail(msg, v) { pbusy = false; pmsg = msg; pmsgBad = true; renderProfile(); fillForm(v); return false; }
+  function profileFail(msg, v, full) { pbusy = false; if (full) whoOff = true; pmsg = msg; pmsgBad = true; renderProfile(); fillForm(v); return false; }
   async function api(body, open) {
     const s0 = me(), url = open || (open === undefined && s0 && s0.open) ? OPEN_URL : RESULTS_URL;
     for (let i = 0; i < 3; i++) {
@@ -2241,6 +2279,8 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
     if (pbusy) return;
     const v = readForm();
     if (isOpen()) return submitOpen(v);
+    const card = whoCard(); if (card) Object.assign(v, { first: who.first, last: who.last, cls: who.code });
+    if ($("#p-keep")) keepMe = $("#p-keep").checked;
     const first = cleanPart(v.first), last = cleanPart(v.last), cls = cleanPart(v.cls).toUpperCase().slice(0, 12);
     if (!first || !last) return profileFail("Впишіть ім’я та прізвище.", v);
     if (!cls) return profileFail(SB ? "Впишіть код класу. Його дає вчитель." : "Вкажіть клас, наприклад 7-А.", v);
@@ -2254,10 +2294,17 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
     if (!/^\d{4,6}$/.test(v.pin)) return profileFail(ERR.bad_pin_format, v);
     if (pmode === "register" && v.pin !== v.pin2) return profileFail("PIN-коди не збігаються.", v);
     if (pmode === "register" && !v.ok) return profileFail("Щоб створити профіль, потрібен дозвіл батьків. Поставте позначку, коли він є.", v);
-    pbusy = true; pmsg = ""; pmsgBad = false; renderProfile(); fillForm(v);
+    pbusy = true; pmsg = ""; pmsgBad = false;
+    /* Форму не перемальовуємо: інакше браузер губить те, що треба зберегти. */
+    if ($("#p-user")) $("#p-user").value = whoStr({ first, last, code: cls });
+    $("#p-submit").disabled = true; $("#p-submit").textContent = "Зачекайте…"; $("#p-msg").textContent = "";
     const d = await api({ action: pmode, first, last, [SB ? "code" : "cls"]: cls, pin: v.pin, consent: pmode === "register" ? CONSENT : undefined }, false);
     if (!d) return profileFail("Немає зв’язку з сервером. Перевірте інтернет і спробуйте ще раз.", v);
-    if (!d.ok) return profileFail(ERR[d.error] || "Не вдалося. Спробуйте ще раз.", Object.assign(v, { pin: "", pin2: "" }));
+    if (!d.ok) return profileFail(ERR[d.error] || "Не вдалося. Спробуйте ще раз.", Object.assign(v, { pin: "", pin2: "" }), card && ["not_found", "bad_code", "bad_name"].includes(d.error));
+    if (SB) {
+      setWho(keepMe ? { first, last, code: cls, cls: d.cls || "" } : null);
+      if (keepMe) askToSave(whoStr({ first, last, code: cls }), v.pin, name);
+    }
     return enter(d, false);
   }
   async function submitOpen(v) {
@@ -2314,7 +2361,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
       // На спільному пристрої не лишаємо чужий прогрес, якщо все вже надіслано.
       if (RESULTS_URL && !(s.queue && s.queue.length) && !(s.bugs && s.bugs.length) && !newWaits(s)) delete store.students[store.current];
     }
-    FX.quit(); store.current = ""; pulledFor = null; saveLocal();
+    FX.quit(); store.current = ""; pulledFor = null; whoOff = false; saveLocal();
     ui.view = "home"; pend = null; renderProfile(); render(); window.scrollTo(0, 0);
     toast("Ви вийшли з профілю");
   }
@@ -2357,15 +2404,20 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
       say("Видаляю…"); clearTimeout(syncTimer);
       const d = await api({ action: "delete_me", key: store.current, token: s.token, pin });
       if (!d || !d.ok) return say(d ? (d.error === "bad_pin" && s.open ? "Неправильний пароль." : ERR[d.error]) || "Не вдалося. Спробуйте ще раз." : "Немає зв’язку з сервером. Нічого не видалено.");
-      FX.quit(); delete store.students[store.current]; store.current = ""; pulledFor = null; saveLocal(); closeSheet(); ui.view = "home"; pend = null; renderProfile(); render(); toast("Акаунт видалено");
+      FX.quit(); delete store.students[store.current]; store.current = ""; pulledFor = null; if (!s.open) setWho(null); saveLocal(); closeSheet(); ui.view = "home"; pend = null; renderProfile(); render(); toast("Акаунт видалено");
     });
   }
   const pbox = $("#profilebox");
+  pbox.addEventListener("input", e => {
+    if (e.target.id === "p-user") takeUser();
+    else if ($("#p-user") && ["p-first", "p-last", "p-cls"].includes(e.target.id)) $("#p-user").value = whoStr(formWho());
+  });
   pbox.addEventListener("submit", e => { e.preventDefault(); submitProfile(); });
-  pbox.addEventListener("change", e => { if (e.target.id === "p-show") $("#p-pass").type = e.target.checked ? "text" : "password"; });
+  pbox.addEventListener("change", e => { if (e.target.id === "p-user") takeUser(); if (e.target.id === "p-keep") keepMe = e.target.checked; if (e.target.id === "p-show") $("#p-pass").type = e.target.checked ? "text" : "password"; });
   pbox.addEventListener("click", e => {
-    const kb = e.target.closest("[data-pkind]"); if (kb && !pbusy) { if (kb.dataset.pkind === "class" && !pmodeSet) pmode = "login"; /* учень класу здебільшого вже має профіль */ keepKind(kb.dataset.pkind); pmsg = ""; pmsgBad = false; renderProfile(); const f = $("#p-login") || $("#p-first"); if (f) f.focus(); return; }
+    const kb = e.target.closest("[data-pkind]"); if (kb && !pbusy) { if (kb.dataset.pkind === "class" && !pmodeSet) pmode = "login"; /* учень класу здебільшого вже має профіль */ keepKind(kb.dataset.pkind); pmsg = ""; pmsgBad = false; renderProfile(); const f = $("#p-login") || $("#p-first") || $("#p-pin"); if (f) f.focus(); return; }
     const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.who) { if (pbusy) return; whoOff = true; pmsg = ""; pmsgBad = false; renderProfile(); $("#p-first").focus(); return; }
     if (b.dataset.try) { openTopic(T[0].id, "tasks"); return; }
     if (b.dataset.pmode) { const v = readForm(); pmode = b.dataset.pmode; pmodeSet = true; pmsg = ""; pmsgBad = false; renderProfile(); fillForm(v); }
     if (b.id === "p-logout") logout();
@@ -2888,7 +2940,7 @@ details.section > summary:focus-visible { outline: 2px solid var(--lime); outlin
   }
   function toForm() {
     ui.view = "home"; render(); window.scrollTo(0, 0);
-    const f = $("#p-login") || $("#p-first"); if (!f) return;
+    const f = $("#p-login") || $("#p-first") || $("#p-pin"); if (!f) return;
     f.focus({ preventScroll: true }); if (f.getBoundingClientRect().bottom > innerHeight * 0.6) $("#profilebox").scrollIntoView({ block: "start" });
   }
 
