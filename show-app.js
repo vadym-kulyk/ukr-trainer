@@ -1,5 +1,5 @@
-/* Урок у класі: учитель зупиняє роботу учнів і показує тему чи завдання — на своєму екрані (проєктор)
-   і, за бажанням, на пристроях учнів. Поверх тексту можна підкреслювати (як члени речення), виділяти маркером,
+/* Дошка вчителя: тема чи завдання на своєму екрані (проєктор, Zoom, Teams). Показ і паузу на пристроях учнів вимкнено
+   (config.js → classShow: true поверне їх, але тоді сайт кожного учня питає сервер раз на кілька секунд). Поверх тексту можна підкреслювати (як члени речення), виділяти маркером,
    обводити, закреслювати й малювати пером.
    Сторінка вчителя — сайт тренажера з адресою #show (потрібен вхід в адмін-панель на цьому ж пристрої, щоб керувати учнями).
    Стан уроку — у скрипті таблиці: учитель надсилає admin_class_set, учні раз на кілька секунд питають class_state.
@@ -10,6 +10,9 @@
   window.MGShow = function (host) {
     const { esc, T, S, E } = host;
     const API = host.apiUrl;
+    /* Показ слайда й пауза на пристроях учнів. Вимкнено (config.js → classShow): сайт учня не питає сервер про стан уроку,
+       а дошка вчителя працює лише на його екрані (показ — через Zoom, Teams чи проєктор). */
+    const LIVE = !!(window.MG_CONFIG && window.MG_CONFIG.classShow);
     const ALS = "mg-admin-session-v1", CLS_LS = "mg-show-classes", LS = "mg-show-v1";
     const ZTYPE = { single: "Оберіть одну відповідь", multiple: "Оберіть кілька відповідей", matching: "Установіть відповідність" };
     /* Інструменти: k — клас позначки в тексті; pen/mkr — малювання. */
@@ -162,9 +165,12 @@
     }
 
     /* ═════════ Сторінка вчителя ═════════ */
-    let sh = { src: "t", id: T[0].id, view: "theory", n: 0, rev: false, tool: "u-sub", color: COLORS[0][0], to: "all", msg: "", notes: {}, mode: "off", open: true };
+    let sh = { src: "t", id: T[0].id, view: "theory", n: 0, rev: false, tool: "u-sub", color: COLORS[0][0], to: "all", msg: "", notes: {}, mode: "off" };
     try { const x = JSON.parse(localStorage.getItem(LS) || "null"); if (x) sh = Object.assign(sh, x); } catch (e) {}
     if (sh.src === "n") sh.view = "task";
+    sh.tb = false; // інструменти дошки сховано, доки вчитель не натисне кнопку
+    if (!LIVE) sh.mode = "off";
+    const tool = () => sh.tb ? sh.tool : ""; // сховані інструменти нічого не позначають
     /* Адмін-панель просить відкрити конкретне завдання (кнопка «Показати на уроці»): ключ mg-show-jump. */
     function takeJump() {
       let j = null; try { j = JSON.parse(localStorage.getItem("mg-show-jump") || "null"); localStorage.removeItem("mg-show-jump"); } catch (e) {}
@@ -199,7 +205,7 @@
     }
     async function push() {
       clearTimeout(pushTimer); pushTimer = null;
-      if (!admin() || !API) return;
+      if (!LIVE || !admin() || !API) return;
       if (sending) { again = true; return; }
       sending = true;
       const d = await call({ action: "admin_class_set", st: payload() });
@@ -211,7 +217,7 @@
     }
     const pushSoon = ms => { if (sh.mode === "off" && !pushTimer) return; clearTimeout(pushTimer); pushTimer = setTimeout(push, ms == null ? 350 : ms); };
     async function syncMode() {
-      if (synced || !admin() || !API) return; synced = true;
+      if (!LIVE || synced || !admin() || !API) return; synced = true;
       const d = await call({ action: "admin_class_get" });
       if (d && d.ok && d.st) { sh.mode = d.st.mode || "off"; if (d.st.to) sh.to = d.st.to; if (d.st.msg != null) sh.msg = d.st.msg; save(); if (host.ui.view === "show") render(); }
     }
@@ -240,11 +246,26 @@
       else if (sh.src === "n") h += `<option value="n:${esc(sh.id)}" selected>Симуляція НМТ</option>`;
       return h;
     }
-    function toolsHtml() {
-      return TOOLS.map(([k, l, hint]) => `<button type="button" class="btn sh-tool" data-sh="tool" data-t="${k}" aria-pressed="${sh.tool === k}" title="${esc(l + " — " + hint)}">${
-        k.startsWith("u-") || k === "hl" || k === "box" || k === "st" ? `<span class="mk mk-${k}" style="--mc:${sh.color}">${l}</span>` : esc(l)}</button>`).join("")
-        + `<span class="sh-cols" role="group" aria-label="Колір">${COLORS.map(([c, n]) => `<button type="button" class="sh-col" data-sh="color" data-c="${c}" style="background:${c}" aria-pressed="${sh.color === c}" aria-label="${n}" title="${n}"></button>`).join("")}</span>
-        <button type="button" class="btn" data-sh="undo" title="Прибрати останню позначку">↶ Назад</button><button type="button" class="btn" data-sh="clear" title="Прибрати всі позначки з цього слайда">Очистити</button>`;
+    /* Дошка: кнопка-олівець збоку відкриває інструменти. Лінії намальовано так, як підкреслюють члени речення. */
+    const wave = "M2 6q3-5 6 0t6 0 6 0 6 0 6 0 6 0 6 0";
+    const LINES = { "u-sub": '<path d="M2 6H46"/>', "u-pred": '<path d="M2 3.5H46M2 8.5H46"/>', "u-attr": `<path d="${wave}"/>`, "u-obj": '<path d="M2 6H46" stroke-dasharray="7 4.6"/>', "u-adv": '<path d="M2 6H46" stroke-dasharray="9 4 2 4"/>' };
+    const ICONS = {
+      hl: '<path d="M4 20h16"/><path d="M8 16l-2-2 9-10 4 4-10 9z"/>', box: '<rect x="3" y="6" width="18" height="12" rx="5"/>', st: '<path d="M3 12h18"/><path d="M8 7c1-3 8-3 8 1M8 16c0 4 8 4 8 0"/>',
+      pen: '<path d="M4 20l1-5L16 4l4 4L9 19z"/>', mkr: '<path d="M9 14V8l6-4v10M7 14h10v6H7z"/>', erase: '<path d="M9 20h11M4 14l9-10 7 6-9 10H8z"/>',
+      undo: '<path d="M9 5L4 10l5 5"/><path d="M4 10h10a5 5 0 0 1 0 10h-3"/>', clear: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>'
+    };
+    const ico = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
+    function boardHtml() {
+      if (!sh.tb) return `<button type="button" class="bd-open" data-sh="board" aria-expanded="false" aria-label="Відкрити інструменти дошки" title="Підкреслювати й малювати">${ico("pen")}</button>`;
+      const tb = (k, l, hint, body, cls) => `<button type="button" class="${cls}" data-sh="tool" data-t="${k}" aria-pressed="${sh.tool === k}" aria-label="${esc(l)}" title="${esc(l + " — " + hint)}">${body}</button>`;
+      const hint = sh.tool === "pen" || sh.tool === "mkr" ? "Малюйте просто на слайді." : sh.tool === "erase" ? "Торкніться позначки, щоб прибрати." : "Виділіть слово на слайді.";
+      return `<aside class="bd" role="toolbar" aria-label="Інструменти дошки" style="--mc:${sh.color}">
+        <button type="button" class="bd-x" data-sh="board" aria-expanded="true" title="Сховати інструменти">Сховати ${ico("x")}</button>
+        <div class="bd-lines">${TOOLS.filter(t => LINES[t[0]]).map(([k, l, h]) => tb(k, l, h, `<svg viewBox="0 0 48 12" aria-hidden="true">${LINES[k]}</svg><span>${l}</span>`, "bd-l")).join("")}</div>
+        <div class="bd-g">${TOOLS.filter(t => !LINES[t[0]]).map(([k, l, h]) => tb(k, l, h, ico(k), "bd-i")).join("")}</div>
+        <div class="bd-cols" role="group" aria-label="Колір">${COLORS.map(([c, n]) => `<button type="button" class="bd-c" data-sh="color" data-c="${c}" style="background:${c}" aria-pressed="${sh.color === c}" aria-label="${n}" title="${n}"></button>`).join("")}</div>
+        <div class="bd-g two"><button type="button" class="bd-i" data-sh="undo" aria-label="Прибрати останню позначку" title="Прибрати останню позначку">${ico("undo")}</button><button type="button" class="bd-i" data-sh="clear" aria-label="Прибрати всі позначки з цього слайда" title="Прибрати всі позначки з цього слайда">${ico("clear")}</button></div>
+        <p class="bd-h">${hint}</p></aside>`;
     }
     function classHtml() {
       const a = admin(), cl = classes();
@@ -273,11 +294,10 @@
           ${sh.src === "n" ? "" : `<div class="seg sh-seg" role="group" aria-label="Що показати"><button type="button" class="${sh.view !== "task" ? "on" : ""}" data-sh="view" data-v="theory">Теорія</button><button type="button" class="${sh.view === "task" ? "on" : ""}" data-sh="view" data-v="task">Завдання</button></div>`}
           ${sh.view === "task" ? `<span class="sh-nav"><button type="button" class="btn" data-sh="step" data-d="-1" aria-label="Попереднє завдання" ${sh.n <= 0 ? "disabled" : ""}>←</button><input class="sh-n" id="sh-n" type="number" inputmode="numeric" min="1" max="${n || 1}" value="${sh.n + 1}" aria-label="Номер завдання"><span class="muted">/ ${n || "…"}</span><button type="button" class="btn" data-sh="step" data-d="1" aria-label="Наступне завдання" ${n && sh.n >= n - 1 ? "disabled" : ""}>→</button></span>
           <button type="button" class="btn ${sh.rev ? "primary" : ""}" data-sh="rev">${sh.rev ? "Сховати відповідь" : "Показати відповідь"}</button>` : ""}
-          <span class="spacer"></span><button type="button" class="btn ghost" data-sh="panel" aria-expanded="${sh.open}">${sh.open ? "Сховати панель ▲" : "Панель ▼"}</button></div>
-        ${sh.open ? `<div class="sh-row sh-tools" role="toolbar" aria-label="Позначки">${toolsHtml()}</div><div class="sh-class">${classHtml()}</div>` : ""}
-        <p class="hint sh-hint">${sh.tool === "pen" || sh.tool === "mkr" ? "Малюйте мишкою чи пальцем просто на слайді." : sh.tool === "erase" ? "Торкніться позначки або лінії, щоб прибрати її." : "Виділіть слова на слайді — позначка з’явиться сама."}</p>
-      </div></div>
-      <main class="sh-main"><div class="sd-wrap ${sh.tool === "pen" || sh.tool === "mkr" ? "draw" : ""} ${sh.tool === "erase" ? "erase" : ""}" id="sd-wrap"><div class="show-doc" id="sd-doc"></div><canvas class="sd-ink" id="sd-ink" aria-hidden="true"></canvas></div></main>`;
+          </div>
+        ${LIVE ? `<div class="sh-class">${classHtml()}</div>` : ""}
+      </div></div>${boardHtml()}
+      <main class="sh-main${sh.tb ? " bd-on" : ""}"><div class="sd-wrap ${tool() === "pen" || tool() === "mkr" ? "draw" : ""} ${tool() === "erase" ? "erase" : ""}" id="sd-wrap"><div class="show-doc" id="sd-doc"></div><canvas class="sd-ink" id="sd-ink" aria-hidden="true"></canvas></div></main>`;
     }
     /* Зміст слайда з позначками; tries — дочекатися завантаження теорії чи завдань. */
     function mountDoc() {
@@ -311,13 +331,13 @@
       if (host.ui.view !== "show") return;
       if (e.stopImmediatePropagation) e.stopImmediatePropagation(); // решта обробників сайту на сторінці показу не потрібна
       const b = e.target.closest("[data-sh]");
-      if (!b) { if (sh.tool === "erase") eraseAt(e); return; }
+      if (!b) { if (tool() === "erase") eraseAt(e); return; }
       const d = b.dataset, a = d.sh;
       if (a === "exit") { history.replaceState(null, "", location.pathname + location.search); host.leave(); return; }
       if (a === "view") return go({ view: d.v, rev: false });
       if (a === "step") { const n = countOf(sh); return go({ n: Math.max(0, Math.min((n || 1) - 1, sh.n + Number(d.d))), rev: false }); }
       if (a === "rev") return go({ rev: !sh.rev }, true);
-      if (a === "panel") { sh.open = !sh.open; save(); render(); return; }
+      if (a === "board") { sh.tb = !sh.tb; save(); render(); const f = document.querySelector(sh.tb ? ".bd-x" : ".bd-open"); if (f) f.focus({ preventScroll: true }); return; }
       if (a === "tool") { sh.tool = d.t; save(); render(); return; }
       if (a === "color") { sh.color = d.c; save(); render(); return; }
       if (a === "undo") {
@@ -339,7 +359,7 @@
     }
     /* Виділили текст на слайді — ставимо позначку вибраним інструментом. */
     function onSelectEnd() {
-      if (host.ui.view !== "show" || !TEXT_TOOL(sh.tool)) return;
+      if (host.ui.view !== "show" || !TEXT_TOOL(tool())) return;
       setTimeout(() => {
         const sel = window.getSelection(), doc = document.getElementById("sd-doc");
         if (!sel || sel.isCollapsed || !doc || mounted !== slideKey(sh)) return;
@@ -363,7 +383,7 @@
     }
     /* Малювання пером. */
     function penDown(e) {
-      if (host.ui.view !== "show" || (sh.tool !== "pen" && sh.tool !== "mkr") || e.target.id !== "sd-ink") return;
+      if (host.ui.view !== "show" || (tool() !== "pen" && tool() !== "mkr") || e.target.id !== "sd-ink") return;
       e.preventDefault();
       const cv = e.target, wrap = cv.parentNode, r = wrap.getBoundingClientRect(), k = 1000 / r.width;
       liveStroke = { k: sh.tool, c: sh.color, w: Math.round((sh.tool === "mkr" ? 18 : 3.5) * k * 10) / 10, p: [] };
@@ -390,6 +410,7 @@
     /* ═════════ Учень: пауза й показ поверх сайту ═════════ */
     const ov = { v: "", st: null, el: null, timer: null, busy: false, fy: -1, shown: false };
     async function poll() {
+      if (!LIVE) return;
       clearTimeout(ov.timer); ov.timer = null;
       if (!API || host.ui.view === "show" || !host.loggedIn() || host.me().open) return schedule(20000);
       if (document.hidden) return; // повернення на сторінку знову запускає перевірку
@@ -460,7 +481,7 @@
 
     return {
       render,
-      start: () => { if (API) setTimeout(poll, 1500); },
+      start: () => { if (LIVE && API) setTimeout(poll, 1500); },
       /* Після кожного перемальовування сайту: показати чи сховати паузу (наприклад, учень почав моніторингову роботу). */
       after: () => { if (ov.st) paintStudent(); },
       canSelectWord: () => host.ui.view !== "show"

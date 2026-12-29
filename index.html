@@ -1119,10 +1119,37 @@ body.showmode .hero, body.showmode .site-foot, body.showmode #fab-theory, body.s
 .sh-seg { display: inline-flex; gap: 4px; }
 .sh-nav { display: inline-flex; align-items: center; gap: 6px; }
 .sh-n { width: 64px; font: inherit; padding: 7px 8px; border-radius: var(--r-sm); border: 2px solid var(--line); background: var(--bg); color: var(--text); text-align: center; }
-.sh-tools .sh-tool[aria-pressed="true"] { border-color: var(--lime); background: color-mix(in srgb, var(--lime) 14%, var(--bg)); }
-.sh-cols { display: inline-flex; gap: 6px; padding: 0 4px; }
-.sh-col { width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--bg); box-shadow: 0 0 0 2px var(--line); padding: 0; }
-.sh-col[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--text); }
+.bd, .bd-open { position: fixed; z-index: 7; right: max(14px, env(safe-area-inset-right)); background: var(--bg); color: var(--text); border: 1px solid var(--line); box-shadow: 0 4px 18px rgba(16,22,42,.16); }
+.bd-open { top: 45%; width: 52px; height: 52px; border-radius: 50%; padding: 0; display: grid; place-items: center; cursor: pointer; }
+.bd-open:hover { border-color: var(--lime); color: var(--lime); }
+.bd svg, .bd-open svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; width: 22px; height: 22px; }
+.bd { top: 50%; transform: translateY(-50%); width: 168px; box-sizing: border-box; max-height: calc(100vh - 16px); overflow: auto; border-radius: 14px; padding: 8px; display: grid; gap: 8px; }
+.bd button { font: inherit; font-size: 14px; color: inherit; background: none; border: 1px solid transparent; border-radius: 8px; padding: 0; cursor: pointer; }
+.bd button:hover { background: var(--surface); }
+.bd button[aria-pressed="true"]:not(.bd-c) { border-color: var(--lime); background: color-mix(in srgb, var(--lime) 14%, var(--bg)); }
+.bd .bd-x { display: flex; align-items: center; justify-content: space-between; min-height: 34px; padding: 0 8px; color: var(--muted); }
+.bd .bd-x svg { width: 18px; height: 18px; }
+.bd-lines { display: grid; gap: 2px; }
+.bd .bd-l { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 8px; text-align: left; font-weight: 600; }
+.bd .bd-l svg { width: 44px; height: 12px; flex: none; stroke: var(--mc); stroke-linecap: butt; }
+.bd-g { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; border-top: 1px solid var(--line); padding-top: 8px; }
+.bd-g.two { grid-template-columns: 1fr 1fr; }
+.bd .bd-i { min-height: 38px; display: grid; place-items: center; }
+.bd-cols { display: flex; justify-content: space-between; padding: 0 4px; }
+.bd .bd-c { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--bg); box-shadow: 0 0 0 1px var(--line); }
+.bd .bd-c[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--text); }
+.bd-h { margin: 0; font-size: 13px; line-height: 1.35; color: var(--muted); padding: 0 4px; }
+@media (min-width: 701px) and (max-width: 1240px) { .sh-main.bd-on { padding-right: 196px; } }
+@media (max-width: 700px) {
+  .bd-open { top: auto; bottom: max(16px, env(safe-area-inset-bottom)); }
+  .bd { top: auto; bottom: 0; left: 0; right: 0; transform: none; width: auto; border-radius: 14px 14px 0 0; padding-bottom: max(8px, env(safe-area-inset-bottom)); gap: 6px; }
+  .bd-lines { grid-template-columns: repeat(5, 1fr); }
+  .bd .bd-l { flex-direction: column; justify-content: center; gap: 4px; min-height: 48px; padding: 0 2px; font-size: 11px; }
+  .bd-g { grid-template-columns: repeat(6, 1fr); } .bd .bd-i { min-height: 44px; }
+  .bd-cols { justify-content: space-around; } .bd .bd-c { width: 32px; height: 32px; }
+  .bd-h { display: none; }
+  .sh-main.bd-on { padding-bottom: 340px; }
+}
 .sh-class { display: grid; gap: 6px; border-top: 1px dashed var(--line); padding-top: 8px; }
 .sh-lab { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; }
 .sh-msg { flex: 1 1 220px; min-width: 0; font: inherit; font-size: 16px; padding: 7px 10px; border-radius: var(--r-sm); border: 2px solid var(--line); background: var(--bg); color: var(--text); }
