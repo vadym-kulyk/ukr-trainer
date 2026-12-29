@@ -364,7 +364,7 @@
         return Promise.all((t.trainer || []).map(tid => host.loadTrainerTheory(tid))).then(() => t.theory ? fetch(t.theory).then(r => r.text()) : Promise.resolve("")).then(x => {
           const srcs = x ? [{ title: t.title, html: x }] : [];
           (t.trainer || []).map(tid => host.trainerTopic(tid)).filter(Boolean).forEach(tt => srcs.push({ title: tt.title, html: tt.theory }));
-          return { title: t.title, html: srcs.length ? host.theoryCards(srcs) : '<p class="empty">Теорію до цієї теми ще готуємо.</p>' };
+          return { title: t.title, srcs, html: srcs.length ? host.theoryCards(srcs) : '<p class="empty">Теорію до цієї теми ще готуємо.</p>' };
         });
       });
     }

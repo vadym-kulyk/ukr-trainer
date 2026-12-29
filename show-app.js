@@ -62,10 +62,24 @@
       if (task.t === "order") return task.items.map((_, k) => k);
       return undefined;
     }
+    const isTask = s => s.view === "task" || s.view === "extra";
+    const extraOf = id => window.EXTRA && EXTRA[id] ? EXTRA[id].tasks : null;
+    /* Завдання слайда: null — ще не завантажене. */
+    function taskOf(s) {
+      if (s.src === "t") { const x = s.view === "extra" ? (extraOf(s.id) || [])[s.n] : host.tasksOf(s.id)[s.n]; return x ? Object.assign({}, x, { n: s.n }) : null; }
+      const d = s.src === "n" ? nTasks[s.id] : zTasks[s.id]; return d && d.tasks ? d.tasks[s.n] || null : null;
+    }
+    const newPend = (s, task) => s.src === "t" ? host.trainerNewPend(task, s.id) : host.Z.newPend(task);
+    /* Відповідь, яку клас вибрав разом з учителем (лише на екрані, нікуди не зберігаємо): null — вибрано не все. */
+    function chosen(s, task, p) {
+      if (!p) return null;
+      if (s.src === "t") { if (!host.trainerReady(task, p)) return null; const r = host.trainerResp(task, p); return { r, ok: E.check(task, r) }; }
+      if (!host.Z.readyOf(task, p)) return null; const r = host.Z.respOf(task, p); return { r, ok: host.Z.check(task, r) };
+    }
+    const verdict = c => c ? `<span class="verdict">${c.ok ? "Правильно!" : "Помилка"}</span>` : "";
     function countOf(s) {
-      if (s.src === "t") return E.TOTAL;
-      if (s.src === "n") { const d = nData(s.id, () => refreshNav()); return d && d.tasks ? d.tasks.length : 0; }
-      const d = zData(s.id); return d && d.tasks ? d.tasks.length : 0;
+      if (s.src === "t") return s.view === "extra" ? (extraOf(s.id) || []).length : E.TOTAL;
+      const d = s.src === "n" ? nTasks[s.id] : zTasks[s.id]; return d && d.tasks ? d.tasks.length : 0; // завантажує docHtml
     }
     function titleOf(s) {
       if (s.src === "t") { const t = T.find(x => x.id === s.id); return t ? t.title : ""; }
@@ -73,20 +87,24 @@
       const ix = zIdx.d, t = ix && ix.topics.find(x => x.id === s.id); return t ? "ЗНО: " + t.title : "Тема ЗНО";
     }
     /* Повертає { html, ok }: ok = зміст повністю завантажено (лише тоді накладаємо позначки). */
-    function docHtml(s, cb) {
+    function docHtml(s, cb, p) {
       if (s.src === "t") {
         const t = T.find(x => x.id === s.id); if (!t) return { html: '<p class="empty">Тему не знайдено.</p>', ok: true };
-        if (s.view !== "task") {
+        if (!isTask(s)) {
           const th = host.theoryCached(t.id);
           if (th == null) host.loadTheory(t.id).then(() => cb && cb());
+          if (th != null && s.part != null) { const ps = host.theoryParts(th), i = Math.min(s.part, ps.length - 1); if (ps[i]) return { ok: true, html: `<article class="theory">${host.partCard(ps[i], i, ps.length)}</article>` }; }
           return { ok: th != null, html: `<article class="theory"><header class="t-cover"><div><span class="t-sec">${esc(t.sec)} ${esc(secTitle(t.sec))}</span><h2>${esc(t.title)}</h2></div></header>
             <div class="tbody">${th == null ? '<p class="empty">Завантажую теорію…</p>' : th}</div></article>` };
         }
-        const task = host.tasksOf(t.id)[s.n]; if (!task) return { html: '<p class="empty">Завдання не знайдено.</p>', ok: true };
-        let h = `<article class="task"><div class="task-head"><span class="mono">Завдання ${s.n + 1} / ${E.TOTAL}</span><span class="kind">${esc(host.typeName(task.t) || "")}</span></div>
+        const task = taskOf(s); if (!task) return { html: '<p class="empty">Завдання не знайдено.</p>', ok: true };
+        let h = `<article class="task"><div class="task-head"><span class="mono">Завдання ${s.n + 1} / ${countOf(s)}</span><span class="kind">${esc(host.typeName(task.t) || "")}</span></div>
           <h3 class="task-q">${task.q}</h3>${task.big ? `<div class="big">${task.big}</div>` : ""}`;
-        h += host.trainerBody(task, !!s.rev, s.rev ? rightResp(task) : undefined, host.trainerNewPend(task, t.id));
-        if (s.rev) h += `<div class="fb good"><span class="verdict">Розв’язок</span>${host.correctHtml(task)}${task.note ? `<span>${task.note}</span>` : ""}</div>`;
+        const c = s.rev ? chosen(s, task, p) : null;
+        /* Вибір класу лишаємо видимим; пари й порядок показуємо вже правильними. */
+        const resp = c && task.t !== "match" && task.t !== "order" ? c.r : rightResp(task);
+        h += host.trainerBody(task, !!s.rev, s.rev ? resp : undefined, p || newPend(s, task));
+        if (s.rev) h += `<div class="fb ${c && !c.ok ? "bad" : "good"}">${verdict(c) || '<span class="verdict">Відповідь</span>'}${c && c.ok ? "" : host.correctHtml(task)}${task.note ? `<span>${task.note}</span>` : ""}</div>`;
         return { html: h + "</article>", ok: true };
       }
       if (s.src === "n") {
@@ -94,42 +112,47 @@
         if (d === "error") return { html: '<p class="empty">Не вдалося завантажити завдання.</p>', ok: true };
         if (!d) return { html: '<p class="empty">Завантажую завдання…</p>', ok: false };
         const task = d.tasks[s.n]; if (!task) return { html: '<p class="empty">Завдання не знайдено.</p>', ok: true };
-        const v = host.Z.taskView(task, !!s.rev, s.rev ? task.a : undefined, { id: task.id, v: task.type === "matching" ? {} : null }, true);
+        const c = s.rev ? chosen(s, task, p) : null, v = host.Z.taskView(task, !!s.rev, s.rev ? (c ? c.r : task.a) : undefined, p || newPend(s, task), true);
         let h = `<article class="task zt"><div class="task-head"><span class="mono">Завдання ${s.n + 1} / ${d.tasks.length}</span><span class="kind">${ZTYPE[task.type] || ""}</span></div><div class="zq">${v.q}</div>${v.body}`;
-        if (s.rev) h += `<div class="fb good"><span class="verdict">Правильна відповідь: ${esc(host.Z.answerText(task))}</span></div>${task.ex ? `<div class="sd-ex">${task.ex}</div>` : ""}`;
+        if (s.rev) h += `<div class="fb ${c && !c.ok ? "bad" : "good"}">${verdict(c)}<span class="verdict">Правильна відповідь: ${esc(host.Z.answerText(task))}</span></div>${task.ex ? `<div class="sd-ex">${task.ex}</div>` : ""}`;
         return { html: h + "</article>", ok: true };
       }
-      if (s.view !== "task") {
+      if (!isTask(s)) {
         const x = zTheoryOf(s.id, cb);
         if (!x) return { html: '<p class="empty">Завантажую теорію…</p>', ok: false };
+        if (s.part != null) { const ps = host.mergeParts(x.srcs || []), i = Math.min(s.part, ps.length - 1); if (ps[i]) return { ok: true, html: `<article class="theory">${host.partCard(ps[i], i, ps.length)}</article>` }; }
         return { ok: true, html: `<article class="theory"><h2>${esc(x.title || titleOf(s))}</h2>${x.html}</article>` };
       }
       const d = zData(s.id, cb);
       if (d === "error") return { html: '<p class="empty">Не вдалося завантажити завдання.</p>', ok: true };
       if (!d) return { html: '<p class="empty">Завантажую завдання…</p>', ok: false };
       const task = d.tasks[s.n]; if (!task) return { html: '<p class="empty">Завдання не знайдено.</p>', ok: true };
-      const p = { id: task.id, v: task.type === "multiple" ? [] : task.type === "matching" ? {} : null };
-      const v = host.Z.taskView(task, !!s.rev, s.rev ? task.a : undefined, p);
+      const c = s.rev ? chosen(s, task, p) : null, v = host.Z.taskView(task, !!s.rev, s.rev ? (c ? c.r : task.a) : undefined, p || newPend(s, task));
       let h = `<article class="task zt"><div class="task-head"><span class="mono">Завдання ${s.n + 1} / ${d.tasks.length}</span><span class="kind">${ZTYPE[task.type] || ""}</span></div><div class="zq">${v.q}</div>${v.body}`;
-      if (s.rev) h += `<div class="fb good"><span class="verdict">Правильна відповідь: ${esc(host.Z.answerText(task))}</span></div>${task.ex ? `<div class="sd-ex">${host.Z.md(task.ex)}</div>` : ""}`;
+      if (s.rev) h += `<div class="fb ${c && !c.ok ? "bad" : "good"}">${verdict(c)}<span class="verdict">Правильна відповідь: ${esc(host.Z.answerText(task))}</span></div>${task.ex ? `<div class="sd-ex">${host.Z.md(task.ex)}</div>` : ""}`;
       return { html: h + "</article>", ok: true };
     }
 
     /* Слайд лише для показу: кнопки варіантів стають звичайними блоками (у кнопках текст не виділиш),
        згорнуті частини теорії розгортаємо — однаково у вчителя й учнів, тож позначки стоять на тих самих словах. */
     function freeze(root) {
-      root.querySelectorAll("button").forEach(b => { const d = document.createElement("div"); d.className = (b.className + " sd-btn").trim(); d.innerHTML = b.innerHTML; b.replaceWith(d); });
+      root.querySelectorAll("button").forEach(b => { const d = document.createElement("div"); d.className = (b.className + " sd-btn").trim(); d.innerHTML = b.innerHTML; if (!b.disabled) Object.assign(d.dataset, b.dataset, { pick: "" }); b.replaceWith(d); });
       root.querySelectorAll("details").forEach(d => { d.open = true; });
       root.querySelectorAll("input, textarea, select").forEach(el => { el.disabled = true; el.tabIndex = -1; });
     }
     /* ───── Позначки в тексті: зміщення символів від початку слайда ───── */
-    function textPos(root, node, off) { const r = document.createRange(); r.setStart(root, 0); r.setEnd(node, off); return r.toString().length; }
+    /* Галочки біля варіантів з’являються лише з відповіддю, тож у відлік символів не входять: позначки не зсуваються. */
+    const TICK = ".opt .tag, .opt .box-ic";
+    function textPos(root, node, off) { const r = document.createRange(); r.setStart(root, 0); r.setEnd(node, off); const c = r.cloneContents(); c.querySelectorAll(TICK).forEach(x => x.remove()); return c.textContent.length; }
     const BLOCK = "p,div,ul,ol,li,table,thead,tbody,tr,td,th,h1,h2,h3,h4,h5,section,article,header,br,details,summary,figure";
     function markEl(m, i) { const w = document.createElement("span"); w.className = "mk mk-" + m.k; w.dataset.mi = i; w.style.setProperty("--mc", m.c); return w; }
+    /* «Складіть речення»: частини переставляють, тож позначки нижче питання показуємо, лише доки нічого не зрушено. */
+    function limOf(root) { const o = root.querySelector(".order-line"); return o && !o.querySelector(".ph") ? textPos(root, o, 0) : Infinity; }
     function applyMarks(root, marks, from) {
+      const lim = limOf(root);
       marks.forEach((m, i) => {
-        if (i < (from || 0)) return;
-        const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), segs = [];
+        if (i < (from || 0) || m.e > lim) return;
+        const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, n => n.parentNode.closest(TICK) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT), segs = [];
         let pos = 0, r0 = null, r1 = null;
         for (let n = tw.nextNode(); n; n = tw.nextNode()) {
           const L = n.data.length, a = Math.max(m.s, pos), b = Math.min(m.e, pos + L);
@@ -174,6 +197,9 @@
     let sh = { src: "t", id: T[0].id, view: "theory", n: 0, rev: false, tool: "u-sub", color: COLORS[0][0], to: "all", msg: "", notes: {}, mode: "off" };
     try { const x = JSON.parse(localStorage.getItem(LS) || "null"); if (x) sh = Object.assign(sh, x); } catch (e) {}
     if (sh.src === "n") sh.view = "task";
+    const HERE = "mg-show-here"; // нова вкладка починає зі списку тем, а оновлена сторінка лишається на місці
+    const stay = () => { try { const x = sessionStorage.getItem(HERE); sessionStorage.setItem(HERE, "1"); return !!x; } catch (e) { return true; } };
+    let listY = 0, mapOn = false, ans = { key: "", p: null };
     sh.tb = false; // інструменти дошки сховано, доки вчитель не натисне кнопку
     if (!LIVE) sh.mode = "off";
     const DRAWS = t => t === "pen" || t === "mkr" || t === "box";
@@ -182,14 +208,22 @@
     function takeJump() {
       let j = null; try { j = JSON.parse(localStorage.getItem("mg-show-jump") || "null"); localStorage.removeItem("mg-show-jump"); } catch (e) {}
       if (!j || !j.src || !j.id || Date.now() - (j.t || 0) > 600000) return false;
-      Object.assign(sh, { src: j.src, id: j.id, n: Number(j.n) || 0, view: "task", rev: false });
+      Object.assign(sh, { src: j.src, id: j.id, n: Number(j.n) || 0, view: "task", rev: false, list: false });
+      stay();
       return true;
     }
     if (takeJump()) { try { localStorage.setItem(LS, JSON.stringify(sh)); } catch (e) {} }
     window.addEventListener("storage", e => { if (e.key === "mg-show-jump" && e.newValue && takeJump()) go({}); });
     let synced = false, sending = false, again = false, pushTimer = null, lastErr = "", liveStroke = null, mounted = null;
     const save = () => { try { const keys = Object.keys(sh.notes); if (keys.length > 40) keys.slice(0, keys.length - 40).forEach(k => delete sh.notes[k]); localStorage.setItem(LS, JSON.stringify(sh)); } catch (e) {} };
-    const slideKey = s => s.src + ":" + s.id + ":" + s.view + (s.view === "task" ? ":" + s.n : "");
+    const slideKey = s => s.src + ":" + s.id + ":" + s.view + (isTask(s) ? ":" + s.n : partOf(s) != null ? ":p" + partOf(s) : "");
+    const partOf = s => s.all ? null : s.part || 0;
+    function pendOf() { // що вибрав клас у цьому завданні
+      if (!isTask(sh)) return null;
+      const k = slideKey(sh), t = taskOf(sh); if (!t) return null;
+      if (ans.key !== k) ans = { key: k, p: newPend(sh, t) };
+      return ans.p;
+    }
     const notes = () => sh.notes[slideKey(sh)] || (sh.notes[slideKey(sh)] = { mk: [], ink: [] });
     function admin() { try { const a = JSON.parse(localStorage.getItem(ALS) || "null"); return a && a.aexp > Date.now() ? a : null; } catch (e) { return null; } }
     function classes() { try { const c = JSON.parse(localStorage.getItem(CLS_LS) || "[]"); return Array.isArray(c) ? c : []; } catch (e) { return []; } }
@@ -229,29 +263,36 @@
       if (d && d.ok && d.st) { sh.mode = d.st.mode || "off"; if (d.st.to) sh.to = d.st.to; if (d.st.msg != null) sh.msg = d.st.msg; save(); if (host.ui.view === "show") render(); }
     }
     function scrollFrac() {
-      const doc = document.getElementById("sd-wrap"), top = document.querySelector(".sh-top");
+      const doc = document.getElementById("sd-wrap"), top = document.querySelector(".topbar");
       if (!doc) return 0;
       const r = doc.getBoundingClientRect(), off = (top && getComputedStyle(top).position === "sticky" ? top.offsetHeight : 0) - r.top;
       return Math.max(0, Math.min(1, off / Math.max(1, r.height)));
     }
 
-    function optionsHtml() {
-      const cur = sh.src + ":" + sh.id;
-      let h = "";
-      S.forEach(sec => {
-        const list = T.filter(t => t.sec === sec.id); if (!list.length) return;
-        h += `<optgroup label="Тренажер · ${esc(sec.id + " " + sec.title)}">${list.map(t => `<option value="t:${t.id}" ${cur === "t:" + t.id ? "selected" : ""}>${esc(t.title)}</option>`).join("")}</optgroup>`;
-      });
-      const ix = zIndex(() => render());
-      if (ix) ix.sections.forEach(sec => {
-        const list = ix.topics.filter(t => t.sec === sec.id); if (!list.length) return;
-        h += `<optgroup label="ЗНО · ${esc(sec.id + " " + sec.title)}">${list.map(t => `<option value="z:${t.id}" ${cur === "z:" + t.id ? "selected" : ""}>${esc(t.title)}</option>`).join("")}</optgroup>`;
-      });
-      else if (sh.src === "z") h += `<option value="z:${esc(sh.id)}" selected>Тема ЗНО</option>`;
-      const nx = nIndex(() => render());
-      if (nx) h += `<optgroup label="Симуляції НМТ">${nx.tests.map(t => `<option value="n:${t.id}" ${cur === "n:" + t.id ? "selected" : ""}>${esc(t.title)}</option>`).join("")}</optgroup>`;
-      else if (sh.src === "n") h += `<option value="n:${esc(sh.id)}" selected>Симуляція НМТ</option>`;
-      return h;
+    /* Список тем: ті самі картки й розділи, що й в учня, тільки без прогресу. */
+    function listHtml() {
+      const src = sh.src, card = (s, id, t, gl, kw) => `<article class="card topic sh-card" data-k="${esc(kw || "")}">${gl}<h3>${esc(t)}</h3><div class="acts">${s === "n" ? "" : `<button type="button" class="btn small" data-sh="open" data-v="theory" data-id="${id}">Теорія</button>`}<button type="button" class="btn small" data-sh="open" data-v="task" data-id="${id}">Завдання</button></div></article>`;
+      let h = `<div class="topbar"><div class="wrap"><div class="tb-row"><button type="button" class="btn small ghost" data-sh="exit">← На сайт</button><span class="tb-title">Дошка для класу</span></div>
+        <div class="tabs three" role="tablist">${[["t", "Тренажер"], ["z", "ЗНО"], ["n", "НМТ"]].map(([k, l]) => `<button type="button" class="tab" role="tab" aria-selected="${src === k}" data-sh="src" data-v="${k}">${l}</button>`).join("")}</div></div></div><main class="wrap sh-list">`;
+      const sec = (id, title, n, body) => host.secOpen("b" + src + id, `<span class="mono">${esc(id)}</span><h2>${esc(title)}</h2><span class="sec-p">тем: ${n}</span>`, body, false);
+      const cards = b => `<div class="cards">${b}</div>`;
+      if (src === "t") {
+        h += host.searchHtml();
+        S.forEach(x => {
+          const list = T.filter(t => t.sec === x.id), subs = new Map(); let b = "";
+          list.forEach(t => { const c = card("t", t.id, t.title, host.glyphHtml(t), (t.sub || "") + " " + host.topicWords(t.id)); if (t.sub) subs.set(t.sub, (subs.get(t.sub) || "") + c); else b += c; });
+          b = b ? cards(b) : ""; subs.forEach((c, name) => { b += `<details class="subsec" data-ds="bs${esc(x.id + name)}" ${host.uiGet("bs" + x.id + name) === false ? "" : "open"}><summary><h3>${esc(name)}</h3></summary>${cards(c)}</details>`; });
+          if (list.length) h += sec(x.id, x.title, list.length, b);
+        });
+      } else if (src === "z") {
+        const ix = zIndex(() => { if (sh.list) render(); });
+        if (!ix) h += '<p class="empty">Завантажую теми ЗНО…</p>';
+        else { h += host.searchHtml(); ix.sections.forEach(x => { const list = ix.topics.filter(t => t.sec === x.id); if (list.length) h += sec(x.id, x.title, list.length, cards(list.map(t => card("z", t.id, t.title, "", "")).join(""))); }); }
+      } else {
+        const ix = nIndex(() => { if (sh.list) render(); });
+        h += ix ? cards(ix.tests.map(t => card("n", t.id, t.title, "", "")).join("")) : '<p class="empty">Завантажую тести НМТ…</p>';
+      }
+      return h + "</main>";
     }
     /* Дошка: кнопка-олівець збоку відкриває інструменти. Лінії намальовано так, як підкреслюють члени речення. */
     const wave = "M2 6q3-5 6 0t6 0 6 0 6 0 6 0 6 0 6 0";
@@ -293,35 +334,67 @@
       el.className = "sh-status" + (lastErr ? " err" : sh.mode !== "off" ? " on" : "");
       el.textContent = lastErr || (sh.mode === "pause" ? "Роботу зупинено: " + who + " бачать екран паузи." : sh.mode === "show" ? "Трансляція: " + who + " бачать цей слайд і ваші позначки." : "Учні працюють як звичайно.");
     }
+    const mapHtml = n => `<div class="grid100 sh-map">${Array.from({ length: n }, (_, i) => `<button type="button" class="cell ${i === sh.n ? "cur" : ""}" data-sh="go" data-n="${i}" aria-label="Завдання ${i + 1}">${i + 1}</button>`).join("")}</div>`;
+    /* Під карткою: гортання й відповідь, на тому самому місці, де в учня «Зберегти відповідь». */
+    function navHtml() {
+      const n = countOf(sh);
+      return `<div class="task-nav sh-nav"><button type="button" class="btn" data-sh="step" data-d="-1" aria-label="Попереднє завдання" ${sh.n <= 0 ? "disabled" : ""}>←</button>
+        <button type="button" class="btn grow ${sh.rev ? "" : "primary"}" data-sh="rev">${sh.rev ? "Сховати відповідь" : "Показати відповідь"}</button>
+        <button type="button" class="btn ${sh.rev ? "primary" : ""}" data-sh="step" data-d="1" aria-label="Наступне завдання" ${n && sh.n >= n - 1 ? "disabled" : ""}>${sh.rev ? "Далі →" : "→"}</button></div>
+        <div class="sh-row sh-mapbar"><button type="button" class="btn small ghost" data-sh="map" aria-expanded="${mapOn}">${mapOn ? "Сховати карту завдань ▲" : "Карта завдань ▼"}</button><span class="spacer"></span><label class="sh-lab">Завдання № <input class="sh-n" id="sh-n" type="number" inputmode="numeric" min="1" max="${n || 1}" value="${sh.n + 1}"></label></div>${mapOn && n ? mapHtml(n) : ""}`;
+    }
+    function partsNow() { // null — теорія ще завантажується
+      if (sh.src === "t") { const h = host.theoryCached(sh.id); return h == null ? null : host.theoryParts(h); }
+      const x = zTheory[sh.id]; return x && x !== "loading" ? host.mergeParts(x.srcs || []) : null;
+    }
+    function theoryNav() { // { bar, foot }: частини теорії, як в учня
+      const ps = partsNow(); if (!ps) return { bar: "", foot: "" };
+      const n = ps.length, i = sh.part = Math.min(sh.part || 0, Math.max(0, n - 1));
+      const to = '<button type="button" class="btn primary" data-sh="view" data-v="task">До завдань →</button>';
+      const bar = n < 2 ? "" : `<div class="tp-bar"><nav class="tp-nav" aria-label="Частини теорії">${ps.map((p, k) => `<button type="button" class="tp-chip" data-sh="part" data-n="${k}"${!sh.all && k === i ? ' aria-current="step"' : ""}><b>${k + 1}</b>${esc(p.title)}</button>`).join("")}</nav><button type="button" class="tp-all" data-sh="all" aria-pressed="${!!sh.all}">${sh.all ? "Частинами" : "Усе одним текстом"}</button></div>`;
+      const foot = `<div class="tp-foot">${!sh.all && i > 0 ? `<button type="button" class="btn" data-sh="part" data-n="${i - 1}">← Назад</button>` : "<span></span>"}${!sh.all && i < n - 1 ? `<button type="button" class="btn primary" data-sh="part" data-n="${i + 1}">Далі: ${esc(ps[i + 1].title)} →</button>` : to}</div>`;
+      return { bar, foot };
+    }
     function pageHtml() {
-      const n = sh.view === "task" ? countOf(sh) : 0;
-      return `<div class="sh-top"><div class="wrap sh-in">
-        <div class="sh-row"><button type="button" class="btn ghost" data-sh="exit" aria-label="Повернутися на сайт">← Сайт</button>
-          <select class="sh-sel" id="sh-topic" aria-label="Тема">${optionsHtml()}</select>
-          ${sh.src === "n" ? "" : `<div class="seg sh-seg" role="group" aria-label="Що показати"><button type="button" class="${sh.view !== "task" ? "on" : ""}" data-sh="view" data-v="theory">Теорія</button><button type="button" class="${sh.view === "task" ? "on" : ""}" data-sh="view" data-v="task">Завдання</button></div>`}
-          ${sh.view === "task" ? `<span class="sh-nav"><button type="button" class="btn" data-sh="step" data-d="-1" aria-label="Попереднє завдання" ${sh.n <= 0 ? "disabled" : ""}>←</button><input class="sh-n" id="sh-n" type="number" inputmode="numeric" min="1" max="${n || 1}" value="${sh.n + 1}" aria-label="Номер завдання"><span class="muted">/ ${n || "…"}</span><button type="button" class="btn" data-sh="step" data-d="1" aria-label="Наступне завдання" ${n && sh.n >= n - 1 ? "disabled" : ""}>→</button></span>
-          <button type="button" class="btn ${sh.rev ? "primary" : ""}" data-sh="rev">${sh.rev ? "Сховати відповідь" : "Показати відповідь"}</button>` : ""}
-          </div>
+      if (sh.list) return listHtml();
+      const t = sh.src === "t" && T.find(x => x.id === sh.id), ex = t && extraOf(t.id), task = isTask(sh), tab = (v, l, on) => `<button type="button" class="tab" role="tab" aria-selected="${on}" data-sh="view" data-v="${v}">${l}</button>`;
+      const slide = `<div class="sd-wrap ${DRAWS(tool()) ? "draw" : ""} ${tool() === "erase" ? "erase" : ""}" id="sd-wrap"><div class="show-doc" id="sd-doc"></div><svg class="sd-ink" id="sd-ink" aria-hidden="true"></svg></div>`;
+      const th = task ? null : theoryNav();
+      return `<div class="topbar"><div class="wrap"><div class="tb-row"><button type="button" class="btn small ghost" data-sh="list" aria-label="До списку тем">← Теми</button><span class="tb-title">${t ? t.sec + " · " : ""}${esc(titleOf(sh))}</span></div>
+        ${sh.src === "n" ? "" : `<div class="tabs${ex ? " three" : ""}" role="tablist">${tab("theory", "Теорія", !task)}${tab("task", "Завдання", sh.view === "task")}${ex ? tab("extra", "Додаткові", sh.view === "extra") : ""}</div>`}
         ${LIVE ? `<div class="sh-class">${classHtml()}</div>` : ""}
       </div></div>${boardHtml()}
-      <main class="sh-main${sh.tb ? " bd-on" : ""}"><div class="sd-wrap ${DRAWS(tool()) ? "draw" : ""} ${tool() === "erase" ? "erase" : ""}" id="sd-wrap"><div class="show-doc" id="sd-doc"></div><svg class="sd-ink" id="sd-ink" aria-hidden="true"></svg></div></main>`;
+      <main class="sh-main${sh.tb ? " bd-on" : ""}">${task ? slide + `<div id="sh-under">${navHtml()}</div>` : th.bar ? `<div class="tp-lay">${th.bar}<div class="tp-main">${slide}${th.foot}</div></div>` : slide + th.foot}</main>`;
     }
     /* Зміст слайда з позначками; tries — дочекатися завантаження теорії чи завдань. */
     function mountDoc() {
       const doc = document.getElementById("sd-doc"), wrap = document.getElementById("sd-wrap"), cv = document.getElementById("sd-ink");
       if (!doc) return;
-      const key = slideKey(sh), x = docHtml(sh, () => { if (host.ui.view === "show" && slideKey(sh) === key) { mountDoc(); refreshNav(); } });
+      const key = slideKey(sh), loaded = () => { if (host.ui.view === "show" && !sh.list && slideKey(sh) === key) render(); };
+      const x = docHtml(isTask(sh) ? sh : Object.assign({}, sh, { part: partOf(sh) }), loaded, pendOf());
       doc.innerHTML = x.html; freeze(doc);
       if (x.ok) applyMarks(doc, notes().mk);
       mounted = x.ok ? key : null;
       drawInk(cv, wrap, x.ok ? notes().ink : []);
+      picks();
     }
-    function refreshNav() { if (sh.view === "task") { const n = countOf(sh); const inp = document.getElementById("sh-n"); if (inp && n) { inp.max = n; const m = inp.nextElementSibling; if (m) m.textContent = "/ " + n; } } }
+    /* Доки олівець закрито, варіанти можна натискати, як в учня; з олівцем дотик лише пише. */
+    function picks() {
+      const on = !sh.tb && isTask(sh) && !sh.rev, doc = document.getElementById("sd-doc"); if (!doc) return;
+      doc.classList.toggle("pick", on);
+      doc.querySelectorAll("[data-pick]").forEach(b => { if (on) { b.tabIndex = 0; b.setAttribute("role", "button"); } else { b.removeAttribute("tabindex"); b.removeAttribute("role"); } });
+    }
+    function refreshNav() { const u = document.getElementById("sh-under"); if (u) u.innerHTML = navHtml(); }
     function render() {
       const app = host.app;
+      if (!stay() || !sh.id) sh.list = true;
       const y = window.scrollY;
       app.innerHTML = pageHtml();
+      const t = !sh.list && sh.src === "t" && T.find(x => x.id === sh.id);
+      if (t) document.body.dataset.sec = t.sec; else delete document.body.dataset.sec;
+      if (sh.list) { host.applyTf(); window.scrollTo(0, y); return; }
       mountDoc(); statusPaint();
+      const c = app.querySelector('.tp-nav [aria-current]'), v = c && c.parentNode; if (v) v.scrollLeft = c.offsetLeft - v.offsetLeft - 40;
       window.scrollTo(0, y);
       syncMode();
     }
@@ -333,6 +406,7 @@
       old.outerHTML = boardHtml();
       wrap.parentNode.classList.toggle("bd-on", !!sh.tb);
       wrap.classList.toggle("draw", DRAWS(tool())); wrap.classList.toggle("erase", tool() === "erase");
+      picks();
       if (at) { const b = document.querySelector(".bd " + at); if (b) b.focus({ preventScroll: true }); }
       if (wrap.offsetWidth !== w) drawInk(document.getElementById("sd-ink"), wrap, mounted ? notes().ink : []);
     }
@@ -354,10 +428,18 @@
       if (host.ui.view !== "show") return;
       if (e.stopImmediatePropagation) e.stopImmediatePropagation(); // решта обробників сайту на сторінці показу не потрібна
       const b = e.target.closest("[data-sh]");
-      if (!b) { if (tool() === "erase") eraseAt(e); return; }
+      if (sh.list && !b) { const x = e.target.closest("summary"), y = x && x.parentNode; if (y && y.dataset.ds && y.dataset.was === undefined) host.uiSet(y.dataset.ds, !y.open); return; } // розгорнуті розділи пам’ятаємо
+      if (!b) { if (tool() === "erase") eraseAt(e); else pick(e.target.closest(".pick [data-pick]")); return; }
       const d = b.dataset, a = d.sh;
+      if (a === "src") return go({ src: d.v, id: "" }); // лише вкладка списку; тему ще не вибрано
+      if (a === "open") { listY = window.scrollY; mapOn = false; return go({ id: d.id, view: d.v, n: 0, part: 0, rev: false, list: false }); }
+      if (a === "list") { go({ list: true }); window.scrollTo(0, listY); return; }
+      if (a === "part") return go({ part: Number(d.n), all: false });
+      if (a === "all") return go({ all: !sh.all, part: 0 });
+      if (a === "map") { mapOn = !mapOn; refreshNav(); return; }
+      if (a === "go") return go({ n: Number(d.n), rev: false });
       if (a === "exit") { history.replaceState(null, "", location.pathname + location.search); host.leave(); return; }
-      if (a === "view") return go({ view: d.v, rev: false });
+      if (a === "view") return d.v === sh.view ? undefined : go({ view: d.v, n: 0, rev: false });
       if (a === "step") { const n = countOf(sh); return go({ n: Math.max(0, Math.min((n || 1) - 1, sh.n + Number(d.d))), rev: false }); }
       if (a === "rev") return go({ rev: !sh.rev }, true);
       if (a === "board") { sh.tb = !sh.tb; save(); paintBoard(); const f = document.querySelector(sh.tb ? ".bd-x" : ".bd-open"); if (f) f.focus({ preventScroll: true }); return; }
@@ -373,17 +455,23 @@
       if (a === "clear") { sh.notes[slideKey(sh)] = { mk: [], ink: [] }; save(); mountDoc(); if (sh.mode === "show") pushSoon(); return; }
       if (a === "mode") { sh.mode = d.m; save(); render(); lastErr = ""; push(); return; }
     }
+    function pick(b) {
+      const p = b && pendOf(); if (!p) return;
+      if (!(sh.src === "t" ? host.trainerInput(b, p) : host.Z.input(b, p))) return;
+      const all = [...document.querySelectorAll("#sd-doc [data-pick]")], i = all.indexOf(b), f = document.activeElement === b;
+      mountDoc();
+      if (f) { const x = document.querySelectorAll("#sd-doc [data-pick]")[i]; if (x) x.focus({ preventScroll: true }); }
+    }
     function onChange(e) {
       if (host.ui.view !== "show") return;
       const el = e.target;
-      if (el.id === "sh-topic") { const [src, id] = el.value.split(":"); return go({ src, id, n: 0, rev: false }); }
       if (el.id === "sh-n") { const n = countOf(sh), v = Math.round(Number(el.value)) - 1; if (v >= 0 && (!n || v < n)) go({ n: v, rev: false }); else el.value = sh.n + 1; return; }
       if (el.id === "sh-to") { sh.to = el.value; save(); statusPaint(); if (sh.mode !== "off") push(); return; }
       if (el.id === "sh-msg") { sh.msg = el.value.trim(); save(); if (sh.mode !== "off") push(); }
     }
     /* Виділили текст на слайді — ставимо позначку вибраним інструментом. */
     function onSelectEnd() {
-      if (host.ui.view !== "show" || !TEXT_TOOL(tool())) return;
+      if (host.ui.view !== "show" || sh.list || !TEXT_TOOL(tool())) return;
       setTimeout(() => {
         const sel = window.getSelection(), doc = document.getElementById("sd-doc");
         if (!sel || sel.isCollapsed || !doc || mounted !== slideKey(sh)) return;
@@ -392,6 +480,7 @@
         const s = textPos(doc, r.startContainer, r.startOffset), en = textPos(doc, r.endContainer, r.endOffset);
         sel.removeAllRanges();
         if (en - s < 1 || !r.toString().trim()) return;
+        if (en > limOf(doc)) return host.toast("Тут зручніше підкреслити пером.");
         addNote("mk", { s, e: en, k: sh.tool, c: sh.color });
       }, 0);
     }
@@ -409,7 +498,7 @@
     }
     /* Малювання пером. */
     function penDown(e) {
-      if (host.ui.view !== "show" || !DRAWS(tool()) || e.button > 0) return;
+      if (host.ui.view !== "show" || sh.list || !DRAWS(tool()) || e.button > 0 || e.target.closest("button, input, label")) return;
       /* Мишею чи стилусом можна почати й на полях поруч зі слайдом, інакше замість рамки виділявся б текст. */
       if (e.target.id !== "sd-ink" && (e.pointerType === "touch" || !e.target.closest(".sh-main"))) return;
       e.preventDefault();
@@ -438,8 +527,9 @@
       cv.addEventListener("pointermove", move); cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
     }
     function onKey(e) {
-      if (host.ui.view !== "show" || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName || "")) return;
-      if (sh.view === "task" && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { const n = countOf(sh), v = sh.n + (e.key === "ArrowRight" ? 1 : -1); if (v >= 0 && (!n || v < n)) go({ n: v, rev: false }); }
+      if (host.ui.view !== "show" || sh.list || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName || "")) return;
+      if ((e.key === "Enter" || e.key === " ") && e.target.closest && e.target.closest(".pick [data-pick]")) { e.preventDefault(); return pick(e.target.closest("[data-pick]")); }
+      if (isTask(sh) && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { const n = countOf(sh), v = sh.n + (e.key === "ArrowRight" ? 1 : -1); if (v >= 0 && (!n || v < n)) go({ n: v, rev: false }); }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); onClick({ target: { closest: () => ({ dataset: { sh: "undo" } }) } }); }
     }
     let scrollTimer = null;
@@ -447,7 +537,7 @@
     let resizeTimer = null;
     function onResize() {
       clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(() => { if (host.ui.view === "show") { mountDoc(); if (sh.mode === "show") pushSoon(); } else if (ov.el) paintStudent(); }, 200);
+      resizeTimer = setTimeout(() => { if (host.ui.view === "show") { if (sh.list) return; mountDoc(); if (sh.mode === "show") pushSoon(); } else if (ov.el) paintStudent(); }, 200);
     }
 
     /* ═════════ Учень: пауза й показ поверх сайту ═════════ */
@@ -487,7 +577,7 @@
       }
       const s = st.show || {}, w = Number(s.w) || 860;
       const keepY = ov.el.querySelector(".cls-body") ? ov.el.querySelector(".cls-body").scrollTop : 0;
-      ov.el.innerHTML = `<div class="cls-bar"><span>Учитель показує: ${esc(titleOf(s))}${s.view === "task" ? " · завдання " + (s.n + 1) : ""}</span>${st.msg ? `<span class="cls-msg">${esc(st.msg)}</span>` : ""}<span class="hint cls-note" hidden></span></div>
+      ov.el.innerHTML = `<div class="cls-bar"><span>Учитель показує: ${esc(titleOf(s))}${isTask(s) ? " · завдання " + (s.n + 1) : ""}</span>${st.msg ? `<span class="cls-msg">${esc(st.msg)}</span>` : ""}<span class="hint cls-note" hidden></span></div>
         <div class="cls-body"><div class="sd-fit"><div class="sd-wrap" id="cls-wrap"><div class="show-doc" id="cls-doc"></div><svg class="sd-ink" id="cls-ink" aria-hidden="true"></svg></div></div></div>`;
       const body = ov.el.querySelector(".cls-body"), fit = ov.el.querySelector(".sd-fit"), wrap = ov.el.querySelector("#cls-wrap"), doc = ov.el.querySelector("#cls-doc"), cv = ov.el.querySelector("#cls-ink");
       const v0 = ov.v, x = docHtml(s, () => { if (ov.v === v0 && ov.el) paintStudent(); });

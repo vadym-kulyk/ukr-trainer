@@ -1160,6 +1160,12 @@ body.showmode .hero, body.showmode .site-foot, body.showmode #fab-theory, body.s
 .sh-main { padding: 16px 16px 120px; }
 .sd-wrap { position: relative; max-width: 860px; margin: 0 auto; transform-origin: 0 0; }
 .show-doc { font-size: 18px; }
+.show-doc.pick [data-pick] { cursor: pointer; user-select: none; -webkit-user-select: none; }
+.show-doc .seg .sd-btn.on { background: var(--lime); border-color: var(--lime); color: var(--on-lime); }
+.sh-main > .tp-lay, .sh-main > .tp-foot, #sh-under { max-width: 860px; margin-inline: auto; }
+#sh-under { display: grid; gap: 14px; margin-top: 14px; }
+.sh-main > .tp-lay { max-width: 1120px; }
+.sh-list { padding-bottom: 90px; }
 .show-doc .theory, .show-doc .task { margin: 0; }
 .show-doc .sd-btn { cursor: default; user-select: text; -webkit-user-select: text; }
 .show-doc .opt.sd-btn { display: flex; align-items: center; gap: 10px; text-align: left; }
@@ -2191,6 +2197,11 @@ details.subsec[open] { margin-bottom: 14px; }
     tasksOf: (id, at) => tasksOf(id, at), theoryCached: id => THEORY[id], loadTheory: id => loadTheoryFile(id), typeName: t => TYPE[t],
     correctHtml: task => correctHtml(task), trainerNewPend: (task, topic) => newPend(task, topic),
     trainerBody: (task, done, resp, p) => { const keep = pend; pend = p; const h = bodyHtml(task, done, resp); pend = keep; return h; },
+    trainerReady: (task, p) => { const keep = pend; pend = p; const ok = ready(task); pend = keep; return ok; },
+    trainerInput: (b, p) => inputClick(b.dataset, p),
+    trainerResp: (task, p) => task.t === "one" ? p.v : task.t === "multi" ? p.v.slice().sort((a, b) => a - b) : p.v.slice(),
+    theoryParts: h => theoryParts(h), mergeParts: srcs => mergeParts(srcs), partCard: (p, i, n) => partCard(p, i, n), glyphHtml: t => glyphHtml(t), secOpen: (...a) => secOpen(...a), uiSet: (k, v) => uiSet(k, v), uiGet: k => uiMem[k], topicWords: id => TKW[id] || "",
+    searchHtml: () => { tf.f = ""; return `<div class="tools" role="search"><input type="search" id="tf-q" placeholder="Знайти тему" aria-label="Знайти тему" autocomplete="off" value="${esc(tf.q)}"></div><p class="empty tl-none" id="tf-none" hidden>Таких тем немає. Змініть пошук.</p>`; }, applyTf: () => applyTf(),
     exempt: () => EX.running() || NM.inExam(),
     leave: () => { ui.view = "home"; render(); window.scrollTo(0, 0); }
   });
