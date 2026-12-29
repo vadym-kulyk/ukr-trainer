@@ -499,7 +499,7 @@
         return false;
       }
       const go = pv => { host.ui.view = "plus"; host.ui.pv = pv; host.render(); window.scrollTo(0, 0); };
-      if (d.pl === "home") { sess = null; p = null; host.ui.view = "home"; host.render(); window.scrollTo(0, 0); return true; }
+      if (d.pl === "home") { sess = null; p = null; host.ui.view = "home"; host.render(); window.MGScroll.back(); return true; }
       if (d.pl === "wu") { startWarmup(); return true; }
       if (d.pl === "diag") { go("diag"); return true; }
       if (d.pl === "diag-go") { startDiag(); return true; }

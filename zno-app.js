@@ -286,10 +286,10 @@
     /* ── Події ── */
     function onClick(b) {
       const d = b.dataset, ui = host.ui;
-      if (d.zopen) { const me = host.me(); if (me && topicMeta(d.zopen)) { me.lastZ = d.zopen; me.lastSec = "zno"; } Object.assign(ui, { view: "ztopic", ztopic: d.zopen, tab: d.tab, zcur: -1, zreview: false, map: false, tpart: 0 }); confirmReset = false; pend = null; host.render(); window.scrollTo(0, 0); return true; }
+      if (d.zopen) { const me = host.me(); if (me && topicMeta(d.zopen)) { me.lastZ = d.zopen; me.lastSec = "zno"; } Object.assign(ui, { view: "ztopic", ztopic: d.zopen, tab: d.tab, zcur: -1, zreview: false, map: false, tpart: 0 }); confirmReset = false; pend = null; host.render(); window.MGScroll.top(); return true; }
       if (ui.view !== "ztopic") return false;
       const t = topicMeta(ui.ztopic), data = topicCache[ui.ztopic];
-      if (d.tabto) { ui.tab = d.tabto; host.render(); window.scrollTo(0, 0); return true; }
+      if (d.tabto) { ui.tab = d.tabto; host.render(); window.MGScroll.top(); return true; }
       if (d.act === "map") { ui.map = !ui.map; host.render(); return true; }
       if (d.act === "zreview") { ui.zreview = true; ui.zcur = 0; ui.map = true; host.render(); return true; }
       if (d.act === "zreset") { confirmReset = true; host.render(); return true; }

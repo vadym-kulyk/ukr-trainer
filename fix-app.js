@@ -312,7 +312,7 @@
       if (d.fixstart) { start(d.fixstart); return true; }
       if (host.ui.view !== "fix" || !sess) return false;
       const act = d.act;
-      if (act === "fixhome") { host.ui.view = "home"; host.setHome("fix"); sess = null; host.render(); window.scrollTo(0, 0); return true; }
+      if (act === "fixhome") { host.ui.view = "home"; host.setHome("fix"); sess = null; host.render(); window.MGScroll.back(); return true; }
       if (act === "fixgo") { sess.phase = "task"; p = null; host.render(); host.scrollTask(); return true; }
       if (act === "fixskip") { next(true); return true; }
       if (act === "fixnext") { next(false); return true; }

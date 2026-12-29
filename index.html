@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#2b37d3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12163a" media="(prefers-color-scheme: dark)">
 <title>Дослівно — тренажер з української мови</title>
-<script src="theme.js?v=98"></script>
+<script src="theme.js?v=99"></script>
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
 [hidden] { display: none !important; }
@@ -1892,7 +1892,7 @@ details.subsec[open] { margin-bottom: 14px; }
 
 </head>
 <body>
-<script src="splash.js?v=98"></script>
+<script src="splash.js?v=99"></script>
 <header class="hero">
   <div class="wrap">
     <div class="brand">
@@ -1961,34 +1961,34 @@ details.subsec[open] { margin-bottom: 14px; }
   </section>
 </div>
 
-<script src="config.js?v=98"></script>
-<script src="auth-teacher.js?v=98"></script>
-<script src="data.js?v=98"></script>
-<script src="data-extra.js?v=98"></script>
-<script src="data-morph.js?v=98"></script>
-<script src="data-adj.js?v=98"></script>
-<script src="data-num.js?v=98"></script>
-<script src="data-pron.js?v=98"></script>
-<script src="data-syntax.js?v=98"></script>
-<script src="data-synt2.js?v=98"></script>
-<script src="data-more.js?v=98"></script>
-<script src="data-nmt1.js?v=98"></script>
-<script src="data-nmt2.js?v=98"></script>
-<script src="data-nmt3.js?v=98"></script>
-<script src="engine.js?v=98"></script>
-<script src="zno-app.js?v=98"></script>
-<script src="nmt-app.js?v=98"></script>
-<script src="fix-app.js?v=98"></script>
-<script src="data-x.js?v=98"></script>
-<script src="theory-app.js?v=98"></script>
-<script src="game-app.js?v=98"></script>
-<script src="moto-game.js?v=98"></script>
-<script src="data-exc.js?v=98"></script>
-<script src="exc-app.js?v=98"></script>
-<script src="plus-app.js?v=98"></script>
-<script src="exam-app.js?v=98"></script>
-<script src="show-app.js?v=98"></script>
-<script src="app-install.js?v=98"></script>
+<script src="config.js?v=99"></script>
+<script src="auth-teacher.js?v=99"></script>
+<script src="data.js?v=99"></script>
+<script src="data-extra.js?v=99"></script>
+<script src="data-morph.js?v=99"></script>
+<script src="data-adj.js?v=99"></script>
+<script src="data-num.js?v=99"></script>
+<script src="data-pron.js?v=99"></script>
+<script src="data-syntax.js?v=99"></script>
+<script src="data-synt2.js?v=99"></script>
+<script src="data-more.js?v=99"></script>
+<script src="data-nmt1.js?v=99"></script>
+<script src="data-nmt2.js?v=99"></script>
+<script src="data-nmt3.js?v=99"></script>
+<script src="engine.js?v=99"></script>
+<script src="zno-app.js?v=99"></script>
+<script src="nmt-app.js?v=99"></script>
+<script src="fix-app.js?v=99"></script>
+<script src="data-x.js?v=99"></script>
+<script src="theory-app.js?v=99"></script>
+<script src="game-app.js?v=99"></script>
+<script src="moto-game.js?v=99"></script>
+<script src="data-exc.js?v=99"></script>
+<script src="exc-app.js?v=99"></script>
+<script src="plus-app.js?v=99"></script>
+<script src="exam-app.js?v=99"></script>
+<script src="show-app.js?v=99"></script>
+<script src="app-install.js?v=99"></script>
 <script>
 (function () {
   const T = window.TOPICS, S = window.SECTIONS, E = window.MGEngine, N = E.TOTAL;
@@ -3220,13 +3220,13 @@ details.subsec[open] { margin-bottom: 14px; }
     if (NM.onClick(b)) return;
     if (Z.onClick(b)) return;
     if (d.open) { openTopic(d.open, d.tab); return; }
-    if (d.tabto) { ui.tab = d.tabto; TH.leave(); XT.leave(); if (d.tabto === "tasks") jumpFirst(); render(); window.scrollTo(0, 0); return; }
+    if (d.tabto) { ui.tab = d.tabto; TH.leave(); XT.leave(); if (d.tabto === "tasks") jumpFirst(); render(); SCR.top(); return; }
     if (b.id === "copy-report") { copyText(reportText(), $("#report-text")); return; }
     const act = d.act;
     if (guestOn() && guestClick(d)) return;
-    if (act === "home") { ui.view = "home"; confirmReset = false; render(); window.scrollTo(0, 0); return; }
+    if (act === "home") { ui.view = "home"; confirmReset = false; render(); SCR.back(); return; }
     if (act === "focus-name") { toForm(); return; }
-    if (act === "finish") { ui.view = "home"; render(); window.scrollTo(0, 0); toast("Прогрес збережено. Повернутися можна будь-коли."); return; }
+    if (act === "finish") { ui.view = "home"; render(); SCR.back(); toast("Прогрес збережено. Повернутися можна будь-коли."); return; }
     if (act === "reset") { confirmReset = true; render(); return; }
     if (act === "reset-no") { confirmReset = false; render(); return; }
     if (act === "reset-yes") { const s = me(); if (s) { const prevAtt = (s.topics[ui.topic] && s.topics[ui.topic].att) || 1; s.topics[ui.topic] = { r: EMPTY, ch: {}, att: prevAtt + 1 }; resetIds.add(ui.topic); saveLocal(); scheduleSync(true); } confirmReset = false; ui.cur = 0; ui.reviewing = false; pend = null; render(); toast("Тему почато заново"); return; }
@@ -3258,9 +3258,34 @@ details.subsec[open] { margin-bottom: 14px; }
     if (d.unord !== undefined) { p.v.splice(+d.unord, 1); return true; }
     return false;
   }
+  /* Прокрутка між екранами. Інерція тачпада може пересунути вже нову сторінку, тому місце перевіряємо ще кілька разів,
+     доки користувач сам чогось не натисне. Зі списку пам’ятаємо натиснутий рядок і повертаємося до нього. */
+  const SCR = window.MGScroll = (() => {
+    let run = 0, at = null;
+    const inList = x => !!x.closest("details.section");
+    const stop = () => { run++; };
+    ["pointerdown", "touchstart", "keydown"].forEach(k => window.addEventListener(k, stop, { capture: true, passive: true }));
+    function to(y) {
+      const id = ++run, fix = () => { if (id === run && Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y); };
+      y = Math.round(Math.min(y, Math.max(0, document.documentElement.scrollHeight - innerHeight))); window.scrollTo(0, y);
+      requestAnimationFrame(fix); [50, 120, 220, 350].forEach(ms => setTimeout(fix, ms));
+    }
+    document.addEventListener("click", e => {
+      if (ui.view !== "home") return;
+      const b = e.target.closest && e.target.closest("[data-open], [data-zopen]"), k = b && (b.dataset.open ? "open" : "zopen");
+      at = { home: store.home || "trainer", y: window.scrollY, sel: b ? `[data-${k}="${b.dataset[k]}"]` : "", list: b ? inList(b) : false, tab: b ? b.dataset.tab : "", top: b ? b.getBoundingClientRect().top : 0 };
+    }, true);
+    function back() {
+      if (!at || ui.view !== "home" || at.home !== (store.home || "trainer")) return to(0);
+      // Та сама тема буває і в картці «Продовжити», і в списку — шукаємо там, де натиснули.
+      const all = at.sel ? [...document.querySelectorAll(at.sel)].filter(x => x.getClientRects().length && inList(x) === at.list) : [], el = all.find(x => x.dataset.tab === at.tab) || all[0];
+      to(el ? Math.max(0, window.scrollY + el.getBoundingClientRect().top - at.top) : at.y);
+    }
+    return { top: () => to(0), back };
+  })();
   function openTopic(id, tab) {
     const s = me(); if (s && T.some(x => x.id === id)) { s.lastT = id; s.lastSec = "trainer"; saveLocal(); }
-    ui = Object.assign(ui, { view: "topic", topic: id, tab, reviewing: false, tpart: 0 }); confirmReset = false; pend = null; jumpFirst(); render(); window.scrollTo(0, 0);
+    ui = Object.assign(ui, { view: "topic", topic: id, tab, reviewing: false, tpart: 0 }); confirmReset = false; pend = null; jumpFirst(); render(); SCR.top();
   }
   function jumpFirst() {
     if (!me() || !ui.topic) return;
