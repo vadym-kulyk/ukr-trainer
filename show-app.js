@@ -126,8 +126,9 @@
     function textPos(root, node, off) { const r = document.createRange(); r.setStart(root, 0); r.setEnd(node, off); return r.toString().length; }
     const BLOCK = "p,div,ul,ol,li,table,thead,tbody,tr,td,th,h1,h2,h3,h4,h5,section,article,header,br,details,summary,figure";
     function markEl(m, i) { const w = document.createElement("span"); w.className = "mk mk-" + m.k; w.dataset.mi = i; w.style.setProperty("--mc", m.c); return w; }
-    function applyMarks(root, marks) {
+    function applyMarks(root, marks, from) {
       marks.forEach((m, i) => {
+        if (i < (from || 0)) return;
         const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), segs = [];
         let pos = 0, r0 = null, r1 = null;
         for (let n = tw.nextNode(); n; n = tw.nextNode()) {
@@ -147,21 +148,19 @@
         });
       });
     }
-    /* Малюнки: точки в тисячних частках ширини слайда. */
-    function drawInk(cv, wrap, strokes, live) {
-      const W = wrap.offsetWidth, H = wrap.offsetHeight, dpr = window.devicePixelRatio || 1;
-      if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + "px"; cv.style.height = H + "px"; }
-      const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-      const k = W / 1000;
-      strokes.concat(live ? [live] : []).forEach(st => {
-        const p = st.p; if (!p || p.length < 2) return;
-        g.globalAlpha = st.k === "mkr" ? 0.35 : 1; g.strokeStyle = st.c; g.lineWidth = Math.max(1, st.w * k); g.lineCap = "round"; g.lineJoin = "round";
-        g.beginPath(); g.moveTo(p[0] * k, p[1] * k);
-        if (p.length === 2) g.lineTo(p[0] * k + 0.1, p[1] * k);
-        for (let i = 2; i < p.length; i += 2) g.lineTo(p[i] * k, p[i + 1] * k);
-        g.stroke();
-      });
-      g.globalAlpha = 1;
+    /* Малюнки: точки в тисячних частках ширини слайда. Кожна лінія — окремий контур SVG: полотно canvas заввишки з усю теорію
+       доводилося перемальовувати цілком на кожен рух миші, і малювання відставало на секунди. */
+    const NS = "http://www.w3.org/2000/svg";
+    const pathD = p => { let d = "M" + p[0] + " " + p[1]; if (p.length === 2) d += "l.1 0"; for (let i = 2; i < p.length; i += 2) d += "L" + p[i] + " " + p[i + 1]; return d; };
+    function inkPath(svg, st) {
+      const el = document.createElementNS(NS, "path"), k = svg.parentNode.offsetWidth / 1000;
+      el.setAttribute("stroke", st.c); el.setAttribute("stroke-width", Math.max(1 / k, st.w)); if (st.k === "mkr") el.setAttribute("opacity", ".35");
+      el.setAttribute("d", pathD(st.p)); svg.firstElementChild.appendChild(el); return el;
+    }
+    function drawInk(svg, wrap, strokes) {
+      const g = document.createElementNS(NS, "g"); g.setAttribute("transform", "scale(" + wrap.offsetWidth / 1000 + ")");
+      svg.replaceChildren(g);
+      strokes.forEach(st => { if (st.p && st.p.length >= 2) inkPath(svg, st); });
     }
 
     /* ═════════ Сторінка вчителя ═════════ */
@@ -297,7 +296,7 @@
           </div>
         ${LIVE ? `<div class="sh-class">${classHtml()}</div>` : ""}
       </div></div>${boardHtml()}
-      <main class="sh-main${sh.tb ? " bd-on" : ""}"><div class="sd-wrap ${tool() === "pen" || tool() === "mkr" ? "draw" : ""} ${tool() === "erase" ? "erase" : ""}" id="sd-wrap"><div class="show-doc" id="sd-doc"></div><canvas class="sd-ink" id="sd-ink" aria-hidden="true"></canvas></div></main>`;
+      <main class="sh-main${sh.tb ? " bd-on" : ""}"><div class="sd-wrap ${tool() === "pen" || tool() === "mkr" ? "draw" : ""} ${tool() === "erase" ? "erase" : ""}" id="sd-wrap"><div class="show-doc" id="sd-doc"></div><svg class="sd-ink" id="sd-ink" aria-hidden="true"></svg></div></main>`;
     }
     /* Зміст слайда з позначками; tries — дочекатися завантаження теорії чи завдань. */
     function mountDoc() {
@@ -318,6 +317,17 @@
       window.scrollTo(0, y);
       syncMode();
     }
+    /* Вибрали інструмент чи колір — міняємо лише панель, слайд не чіпаємо. */
+    function paintBoard() {
+      const old = document.querySelector(".bd, .bd-open"), wrap = document.getElementById("sd-wrap");
+      if (!old || !wrap) return render();
+      const f = document.activeElement, at = old.contains(f) && f.dataset ? (f.dataset.t ? `[data-t="${f.dataset.t}"]` : f.dataset.c ? `[data-c="${f.dataset.c}"]` : "") : "", w = wrap.offsetWidth;
+      old.outerHTML = boardHtml();
+      wrap.parentNode.classList.toggle("bd-on", !!sh.tb);
+      wrap.classList.toggle("draw", tool() === "pen" || tool() === "mkr"); wrap.classList.toggle("erase", tool() === "erase");
+      if (at) { const b = document.querySelector(".bd " + at); if (b) b.focus({ preventScroll: true }); }
+      if (wrap.offsetWidth !== w) drawInk(document.getElementById("sd-ink"), wrap, mounted ? notes().ink : []);
+    }
     function go(patch, keepScroll) {
       Object.assign(sh, patch);
       if (sh.src === "n") sh.view = "task"; // у симуляції НМТ є лише завдання
@@ -325,7 +335,12 @@
       if (!keepScroll) window.scrollTo(0, 0);
       if (sh.mode === "show") pushSoon(150);
     }
-    function addNote(kind, item) { item.t = Date.now(); notes()[kind].push(item); save(); mountDoc(); if (sh.mode === "show") pushSoon(); }
+    function addNote(kind, item) { item.t = Date.now(); notes()[kind].push(item); save();
+      /* Додаємо лише нову позначку, а не будуємо весь слайд заново. */
+      const doc = document.getElementById("sd-doc"), list = notes()[kind];
+      if (mounted !== slideKey(sh) || !doc) mountDoc();
+      else if (kind === "mk") applyMarks(doc, list, list.length - 1);
+      if (sh.mode === "show") pushSoon(); }
 
     function onClick(e) {
       if (host.ui.view !== "show") return;
@@ -337,14 +352,15 @@
       if (a === "view") return go({ view: d.v, rev: false });
       if (a === "step") { const n = countOf(sh); return go({ n: Math.max(0, Math.min((n || 1) - 1, sh.n + Number(d.d))), rev: false }); }
       if (a === "rev") return go({ rev: !sh.rev }, true);
-      if (a === "board") { sh.tb = !sh.tb; save(); render(); const f = document.querySelector(sh.tb ? ".bd-x" : ".bd-open"); if (f) f.focus({ preventScroll: true }); return; }
-      if (a === "tool") { sh.tool = d.t; save(); render(); return; }
-      if (a === "color") { sh.color = d.c; save(); render(); return; }
+      if (a === "board") { sh.tb = !sh.tb; save(); paintBoard(); const f = document.querySelector(sh.tb ? ".bd-x" : ".bd-open"); if (f) f.focus({ preventScroll: true }); return; }
+      if (a === "tool") { sh.tool = d.t; save(); paintBoard(); return; }
+      if (a === "color") { sh.color = d.c; save(); paintBoard(); return; }
       if (a === "undo") {
         const nt = notes(), lm = nt.mk.length ? nt.mk[nt.mk.length - 1].t : -1, li = nt.ink.length ? nt.ink[nt.ink.length - 1].t : -1;
         if (lm < 0 && li < 0) return;
-        if (lm >= li) nt.mk.pop(); else nt.ink.pop();
-        save(); mountDoc(); if (sh.mode === "show") pushSoon(); return;
+        if (lm >= li) { nt.mk.pop(); save(); mountDoc(); }
+        else { nt.ink.pop(); save(); drawInk(document.getElementById("sd-ink"), document.getElementById("sd-wrap"), nt.ink); }
+        if (sh.mode === "show") pushSoon(); return;
       }
       if (a === "clear") { sh.notes[slideKey(sh)] = { mk: [], ink: [] }; save(); mountDoc(); if (sh.mode === "show") pushSoon(); return; }
       if (a === "mode") { sh.mode = d.m; save(); render(); lastErr = ""; push(); return; }
@@ -377,7 +393,7 @@
       const r = wrap.getBoundingClientRect(), k = 1000 / r.width, x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k, tol = 14 * k;
       const nt = notes();
       const hit = nt.ink.findIndex(st => { for (let i = 0; i < st.p.length; i += 2) if (Math.hypot(st.p[i] - x, st.p[i + 1] - y) < tol + st.w / 2) return true; return false; });
-      if (hit >= 0) { nt.ink.splice(hit, 1); save(); mountDoc(); if (sh.mode === "show") pushSoon(); return; }
+      if (hit >= 0) { nt.ink.splice(hit, 1); save(); drawInk(document.getElementById("sd-ink"), wrap, nt.ink); if (sh.mode === "show") pushSoon(); return; }
       const m = e.target.closest(".mk[data-mi]");
       if (m) { nt.mk.splice(Number(m.dataset.mi), 1); save(); mountDoc(); if (sh.mode === "show") pushSoon(); }
     }
@@ -387,11 +403,19 @@
       e.preventDefault();
       const cv = e.target, wrap = cv.parentNode, r = wrap.getBoundingClientRect(), k = 1000 / r.width;
       liveStroke = { k: sh.tool, c: sh.color, w: Math.round((sh.tool === "mkr" ? 18 : 3.5) * k * 10) / 10, p: [] };
-      const add = ev => { const x = Math.round((ev.clientX - r.left) * k), y = Math.round((ev.clientY - r.top) * k), p = liveStroke.p; if (p.length && Math.hypot(p[p.length - 2] - x, p[p.length - 1] - y) < 2.5 * k) return; p.push(x, y); };
-      add(e); drawInk(cv, wrap, notes().ink, liveStroke);
+      const st = liveStroke, p = st.p;
+      const add = ev => { const x = Math.round((ev.clientX - r.left) * k), y = Math.round((ev.clientY - r.top) * k); if (p.length && Math.hypot(p[p.length - 2] - x, p[p.length - 1] - y) < 2.5 * k) return; p.push(x, y); };
+      add(e);
+      const el = inkPath(cv, st); let raf = 0;
+      const paint = () => { raf = 0; el.setAttribute("d", pathD(p)); };
       try { cv.setPointerCapture(e.pointerId); } catch (er) {}
-      const move = ev => { add(ev); drawInk(cv, wrap, notes().ink, liveStroke); };
-      const up = () => { cv.removeEventListener("pointermove", move); cv.removeEventListener("pointerup", up); cv.removeEventListener("pointercancel", up); const st = liveStroke; liveStroke = null; if (st && st.p.length >= 2) addNote("ink", st); };
+      /* Між кадрами миша чи стилус дають кілька точок — беремо всі, а малюємо раз на кадр. */
+      const move = ev => { if (ev.pointerId !== e.pointerId) return; const c = ev.getCoalescedEvents ? ev.getCoalescedEvents() : []; (c.length ? c : [ev]).forEach(add); if (!raf) raf = requestAnimationFrame(paint); };
+      const up = ev => {
+        if (ev.pointerId !== e.pointerId) return;
+        cv.removeEventListener("pointermove", move); cv.removeEventListener("pointerup", up); cv.removeEventListener("pointercancel", up);
+        if (raf) cancelAnimationFrame(raf); paint(); if (liveStroke === st) liveStroke = null; addNote("ink", st);
+      };
       cv.addEventListener("pointermove", move); cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
     }
     function onKey(e) {
@@ -445,7 +469,7 @@
       const s = st.show || {}, w = Number(s.w) || 860;
       const keepY = ov.el.querySelector(".cls-body") ? ov.el.querySelector(".cls-body").scrollTop : 0;
       ov.el.innerHTML = `<div class="cls-bar"><span>Учитель показує: ${esc(titleOf(s))}${s.view === "task" ? " · завдання " + (s.n + 1) : ""}</span>${st.msg ? `<span class="cls-msg">${esc(st.msg)}</span>` : ""}<span class="hint cls-note" hidden></span></div>
-        <div class="cls-body"><div class="sd-fit"><div class="sd-wrap" id="cls-wrap"><div class="show-doc" id="cls-doc"></div><canvas class="sd-ink" id="cls-ink" aria-hidden="true"></canvas></div></div></div>`;
+        <div class="cls-body"><div class="sd-fit"><div class="sd-wrap" id="cls-wrap"><div class="show-doc" id="cls-doc"></div><svg class="sd-ink" id="cls-ink" aria-hidden="true"></svg></div></div></div>`;
       const body = ov.el.querySelector(".cls-body"), fit = ov.el.querySelector(".sd-fit"), wrap = ov.el.querySelector("#cls-wrap"), doc = ov.el.querySelector("#cls-doc"), cv = ov.el.querySelector("#cls-ink");
       const v0 = ov.v, x = docHtml(s, () => { if (ov.v === v0 && ov.el) paintStudent(); });
       if (!zIdx.d && s.src === "z") zIndex(() => { if (ov.v === v0 && ov.el) paintStudent(); });
