@@ -1592,6 +1592,64 @@ body { line-height: 1.55; }
 .mline { display: block; margin-top: 10px; font-size: 18px; line-height: 2.1; }
 .mleg { display: flex; flex-wrap: wrap; gap: 0 14px; margin-top: 2px; font-size: 14px; line-height: 2.1; color: var(--muted); }
 
+/* ───── Гра «Стежка до вежі» (path-game.js); картка в теорії — спільна .moto-card ───── */
+.moto-card .mc-art svg { width: 100%; height: auto; display: block; }
+.pg { position: fixed; inset: 0; z-index: 2000; overflow-y: auto; background: #0f1738; color: #eef1ff; font-family: var(--f-display); }
+.pg-in { max-width: 1100px; margin: 0 auto; padding: 0 16px 32px; }
+.pg button { font: inherit; cursor: pointer; } .pg button:disabled { cursor: default; }
+.pg :focus-visible { outline: 3px solid #ffd27a; outline-offset: 2px; } .pg-card:focus { outline: 0; }
+.pg-top { display: flex; align-items: center; gap: 14px; padding: 10px 0; }
+.pg-x { width: 44px; height: 44px; border-radius: 8px; border: 1px solid #46528c; background: transparent; color: inherit; }
+.pg-logo { flex: 1; font: 800 20px/1.1 var(--f-poster); }
+.pg-cnt { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; color: #ffd27a; white-space: nowrap; } .pg-cnt svg { width: 22px; height: 22px; }
+.pg-scene { border-radius: 12px; overflow: hidden; background: #22424a; }
+.pg-map { display: block; width: 100%; height: min(64vh, 600px); }
+.pg[data-view="task"] .pg-map { height: 180px; } .pg[data-view="hello"] .pg-map, .pg[data-view="won"] .pg-map, .pg[data-view="end"] .pg-map { height: min(40vh, 340px); }
+.pg-road { fill: none; stroke: #e9cf98; stroke-width: 9; stroke-linecap: round; } .pg-road.far { stroke-width: 5; stroke-dasharray: 1 12; opacity: .8; }
+.pg-pt[data-p] { cursor: pointer; } .pg-dot { fill: #26315f; stroke: #8792c9; stroke-width: 2.5; } .pg-pt text { font: 700 14px var(--f-display); fill: #fff; }
+.pg-pt.ok .pg-dot { fill: #fff3cf; stroke: #e8b93c; } .pg-pt.next .pg-dot { fill: #e4572e; stroke: #fff; }
+.pg-pt.lock { opacity: .75; }
+.pg-name rect { fill: #0f1738; opacity: .86; } .pg-pt:focus-visible { outline: 0; } .pg-pt:focus-visible .pg-dot { stroke: #ffd27a; stroke-width: 5; }
+.pg-ping { fill: none; stroke: #ffd27a; stroke-width: 3; animation: pg-ping 1.6s ease-out infinite; }
+.pg-hero.walk .pg-leg { animation: pg-leg .36s ease-in-out infinite alternate; transform-origin: 0 -16px; } .pg-hero.walk .pg-leg.b { animation-direction: alternate-reverse; }
+.pg-hero.walk .pg-body { animation: pg-bob .18s ease-in-out infinite alternate; }
+.pg-map.dawn .pg-sails { animation: pg-spin 14s linear infinite; transform-origin: 0 0; }
+.pg-map.dawn .pg-min { animation: pg-spin 8s linear infinite; transform-origin: 0 -64px; }
+.pg-panel { margin-top: 14px; }
+.pg-card { max-width: 760px; margin: 0 auto; background: #fffdf6; color: #1d2140; border-radius: 12px; padding: 18px 20px; display: grid; gap: 14px; }
+.pg-card p { margin: 0; } .pg-lead { font-size: 18px; line-height: 1.5; }
+.pg-say { display: flex; gap: 12px; align-items: flex-start; } .pg-say b { font-size: 14px; color: #5a5f86; } .pg-say p { font-size: 17px; line-height: 1.45; }
+.pg-ava { font-size: 38px; line-height: 1.1; }
+.pg-step { display: flex; align-items: center; gap: 6px; font-size: 14px; color: #5a5f86; } .pg-step i { width: 26px; height: 6px; border-radius: 3px; background: #dcd9cc; } .pg-step i.ok { background: #1f8f5f; } .pg-step i.now { background: #e4572e; } .pg-step span { margin-left: 6px; }
+.pg-sent { display: flex; flex-wrap: wrap; align-items: center; row-gap: 8px; font-size: 22px; font-weight: 600; }
+.pg-gap { width: 30px; height: 44px; margin: 0 2px; padding: 0; border: 0; border-radius: 6px; background: #efeadb; color: #c2371a; font-size: 30px !important; font-weight: 800 !important; line-height: 1; }
+.pg-gap:hover:not(:disabled) { background: #e2dac3; } .pg-gap.on { background: #ffe0cf; } .pg-gap.bad { box-shadow: inset 0 0 0 3px #c2371a; }
+.pg-gap:disabled { background: transparent; width: 14px; margin: 0; color: #1f8f5f; } .pg-gap:disabled:not(.on) { width: 8px; }
+.pg-w.rub { text-decoration: line-through; text-decoration-thickness: 3px; text-decoration-color: #e8a13c; }
+.pg-opts { display: grid; gap: 8px; }
+.pg-opt { width: 100%; min-height: 48px; padding: 10px 14px; text-align: left; border: 2px solid #d5d0bd; border-radius: 8px; background: #fff; color: #1d2140; font-size: 17px !important; }
+.pg-opt:hover:not(:disabled) { border-color: #1d2140; } .pg-opt.ok { border-color: #1f8f5f; background: #e3f5eb; } .pg-opt.no { border-color: #c2371a; background: #fdeae4; text-decoration: line-through; }
+.pg-cats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .pg-cats .pg-opt { text-align: center; font-weight: 700; } .pg-cats ul { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 15px; }
+.pg-cats li { padding: 4px 8px; border-radius: 6px; background: #f1eddf; }
+.pg-one { font-size: 22px; padding: 14px; border-radius: 8px; background: #f1eddf; text-align: center; } .pg-one b { color: #c2371a; }
+.pg-seq { margin: 0; padding-left: 26px; font-size: 17px; display: grid; gap: 4px; }
+.pg-msg { padding: 10px 14px; border-radius: 8px; line-height: 1.45; } .pg-msg.ok { background: #e3f5eb; } .pg-msg.no { background: #fdeae4; }
+.pg-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.pg-go { min-height: 48px; padding: 8px 22px; border: 0; border-radius: 8px; background: #c2411f; color: #fff; font-weight: 700 !important; font-size: 17px !important; } .pg-go:hover { background: #a63416; }
+.pg-soft { min-height: 48px; padding: 8px 16px; border: 2px solid #d5d0bd; border-radius: 8px; background: transparent; color: #1d2140; } .pg-soft:disabled { opacity: .5; }
+.pg-link { min-height: 44px; border: 0; background: none; color: #5a5f86; text-decoration: underline; }
+.pg-list { display: flex; flex-wrap: wrap; gap: 8px; } .pg-chip { min-height: 44px; padding: 6px 12px; border: 2px solid #d5d0bd; border-radius: 8px; background: #fff; color: #1d2140; } .pg-chip:hover { border-color: #1d2140; } .pg-chip b { color: #b07a00; } .pg-chip i { font-style: normal; color: #d5d0bd; }
+.pg-hint { font-size: 15px; color: #7a5200; } .pg-tip { margin: 0; font-size: 14px; color: #5a5f86; text-align: center; } .pg-panel > .pg-tip { color: #c5cdf5; font-size: 16px; }
+.pg-coats { display: inline-flex; align-items: center; gap: 8px; } .pg-coat { width: 44px; height: 44px; border-radius: 50%; border: 6px solid #fffdf6; background: var(--c); } .pg-coat[aria-pressed="true"] { box-shadow: 0 0 0 3px #1d2140; }
+.pg-st i { font-style: normal; font-size: 30px; color: #d5d0bd; } .pg-st i.on { color: #e0a526; }
+.pg-end { text-align: center; justify-items: center; } .pg-end h2 { margin: 0; font: 800 28px/1.1 var(--f-poster); } .pg-sum { font-size: 30px; font-weight: 800; color: #b07a00; } .pg-end .pg-acts { justify-content: center; }
+@keyframes pg-ping { from { r: 14px; opacity: 1; } to { r: 34px; opacity: 0; } }
+@keyframes pg-leg { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
+@keyframes pg-bob { to { transform: translateY(-2px); } }
+@keyframes pg-spin { to { rotate: 360deg; } }
+@media (max-width: 560px) { .pg-in { padding: 0 10px 24px; } .pg-logo { font-size: 16px; } .pg-top { gap: 9px; } .pg-card { padding: 14px; } .pg-map { height: 42vh; } .pg[data-view="task"] .pg-map { height: 130px; } .pg-sent { font-size: 20px; } }
+@media (prefers-reduced-motion: reduce) { .pg * { animation: none !important; } }
+
 /* ───── Гра «Мотозбір» (moto-game.js): картка в теорії й повноекранна гра ───── */
 .moto-card { display: grid; grid-template-columns: minmax(140px, 220px) 1fr; gap: 16px; align-items: center; margin: 22px 0; padding: 16px 18px; border-radius: 20px; color: #fff;
   background: radial-gradient(120% 120% at 0% 100%, #3a2a7a 0%, transparent 60%), linear-gradient(160deg, #15183a, #232a66); }
@@ -2018,6 +2076,7 @@ details.subsec[open] { margin-bottom: 14px; }
 <script src="theory-app.js?v=105"></script>
 <script src="game-app.js?v=105"></script>
 <script src="moto-game.js?v=105"></script>
+<script src="path-game.js?v=105"></script>
 <script src="data-exc.js?v=105"></script>
 <script src="exc-app.js?v=105"></script>
 <script src="plus-app.js?v=105"></script>
