@@ -6,6 +6,24 @@
         assign: [{ title, due, p, note? }], focus?, cmp?: { acc, n, sec: { id: acc } }, examples?: [{ title, acc, items: [html] }], note? } */
 (function () {
   "use strict";
+  /* Дані, які надсилає пристрій учня, кабінет і звіт показують без перетворення на текст, тож лишаємо тільки числа, дати й відомі поля.
+     Інакше підроблений запис міг би вставити у сторінку вчителя або батьків чужий код. */
+  const OBJ = x => x && typeof x === "object" && !Array.isArray(x) ? x : null;
+  const INT = x => { x = Math.round(Number(x)); return Number.isFinite(x) ? Math.max(0, Math.min(1e14, x)) : 0; };
+  const DAYS = x => { const o = {}; for (const k in OBJ(x) || {}) if (/^\d{4}-\d{2}-\d{2}$/.test(k)) o[k] = INT(x[k]); return o; };
+  const WORDS = (x, f) => { const o = {}; for (const k in OBJ(x) || {}) if (/^[\w:.|-]{1,80}$/.test(k) && k !== "__proto__") o[k] = f(x[k]); return o; };
+  function clean(s) {
+    const f = OBJ(s.fix), p = OBJ(s.plus) || {}, o = {};
+    s.fix = f ? { open: INT(f.open), done: INT(f.done) } : null;
+    if (OBJ(p.days)) o.days = DAYS(p.days);
+    if (OBJ(p.goal)) o.goal = { w: INT(p.goal.w) };
+    if (OBJ(p.badges)) o.badges = WORDS(p.badges, INT);
+    if (OBJ(p.diag)) { o.diag = { at: INT(p.diag.at), done: !!p.diag.done }; if (OBJ(p.diag.res)) o.diag.res = WORDS(p.diag.res, v => v === "1" || v === "0" ? v : ""); }
+    if (OBJ(p.th)) o.th = WORDS(p.th, v => Array.isArray(v) ? [INT(v[0]), INT(v[1])] : [0, 0]);
+    if (OBJ(p.wu)) o.wu = { n: INT(p.wu.n), done: DAYS(p.wu.done) };
+    s.plus = o;
+    return s;
+  }
   const DAY = 86400000;
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const pad = n => String(n).padStart(2, "0");
@@ -269,5 +287,5 @@ DARK
   st.textContent = css.replace("DARK", `@media screen and (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rp ${dark} }\n@media screen { :root[data-theme="dark"] .rp ${dark} }`);
   document.head.appendChild(st);
 
-  window.MGReport = { html, facts };
+  window.MGReport = { html, facts, clean };
 })();

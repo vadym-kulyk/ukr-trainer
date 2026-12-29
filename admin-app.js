@@ -197,6 +197,7 @@
   function sumDays(days, n) { let k = 0; for (let i = 0; i < n; i++) k += (days || {})[dayKey(D.now - i * DAY)] || 0; return k; }
   const dayKey = t => { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
   function derive() {
+    D.students.forEach(MGReport.clean); // записи з пристроїв учнів: лише числа й дати
     znoNumbers(D);
     if (!ui.open) { if (ui.cls && !classes().includes(ui.cls)) ui.cls = ""; if (mem.cls !== ui.cls) { mem.cls = ui.cls; saveMem(); } }
     S = D.students.map(enrich).filter(s => !ui.cls || s.cls === ui.cls);

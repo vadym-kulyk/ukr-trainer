@@ -82,19 +82,19 @@ a.wordmark { text-decoration: none; }
 <body>
 <div class="wrap" id="root"><p class="hint">Завантажую звіт…</p></div>
 <script src="config.js"></script>
-<script src="data.js?v=103"></script>
-<script src="data-extra.js?v=103"></script>
-<script src="data-morph.js?v=103"></script>
-<script src="data-adj.js?v=103"></script>
-<script src="data-num.js?v=103"></script>
-<script src="data-pron.js?v=103"></script>
-<script src="data-syntax.js?v=103"></script>
-<script src="data-synt2.js?v=103"></script>
-<script src="data-nmt1.js?v=103"></script>
-<script src="data-nmt2.js?v=103"></script>
-<script src="data-nmt3.js?v=103"></script>
-<script src="report-view.js?v=103"></script>
-<script src="answers-view.js?v=103"></script>
+<script src="data.js?v=104"></script>
+<script src="data-extra.js?v=104"></script>
+<script src="data-morph.js?v=104"></script>
+<script src="data-adj.js?v=104"></script>
+<script src="data-num.js?v=104"></script>
+<script src="data-pron.js?v=104"></script>
+<script src="data-syntax.js?v=104"></script>
+<script src="data-synt2.js?v=104"></script>
+<script src="data-nmt1.js?v=104"></script>
+<script src="data-nmt2.js?v=104"></script>
+<script src="data-nmt3.js?v=104"></script>
+<script src="report-view.js?v=104"></script>
+<script src="answers-view.js?v=104"></script>
 <script>
 (function () {
   "use strict";
@@ -127,6 +127,7 @@ a.wordmark { text-decoration: none; }
     if (d && d.zno && zi) d.zno.total = zi.unique;
     if (!d) return fail("Немає зв’язку з сервером. Спробуйте пізніше.");
     if (!d.ok) return fail(d.error === "link" ? "Посилання недійсне або застаріле." : "Не вдалося завантажити звіт.");
+    MGReport.clean(d); // записи з пристрою учня: лише числа й дати
     const sec = {}, ttl = {}; (window.TOPICS || []).forEach(t => { sec[t.id] = t.sec; ttl[t.id] = t.title; });
     const topics = d.topics.map(t => Object.assign({}, t, { sec: sec[t.id] || "", title: ttl[t.id] || t.title })), act = d.act || {}, list = (d.nmt && d.nmt.list) || {};
     const secs = (window.SECTIONS || []).concat(topics.some(t => !t.sec) ? [{ id: "", title: "Інші теми" }] : []);
