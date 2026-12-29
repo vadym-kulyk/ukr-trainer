@@ -15,11 +15,11 @@
     const LIVE = !!(window.MG_CONFIG && window.MG_CONFIG.classShow);
     const ALS = "mg-admin-session-v1", CLS_LS = "mg-show-classes", LS = "mg-show-v1";
     const ZTYPE = { single: "Оберіть одну відповідь", multiple: "Оберіть кілька відповідей", matching: "Установіть відповідність" };
-    /* Інструменти: k — клас позначки в тексті; pen/mkr — малювання. */
+    /* Інструменти: k — клас позначки в тексті; pen/mkr/box — малювання (рамки в тексті, поставлені до v103, показуємо й далі). */
     const TOOLS = [
       ["u-sub", "Підмет", "одна риса"], ["u-pred", "Присудок", "дві риси"], ["u-attr", "Означення", "хвиляста"],
       ["u-obj", "Додаток", "пунктир"], ["u-adv", "Обставина", "риска з крапкою"],
-      ["hl", "Маркер", "виділити текст"], ["box", "Обвести", "рамка навколо слова"], ["st", "Закреслити", "показати помилку"],
+      ["hl", "Маркер", "виділити текст"], ["box", "Обвести", "рамка навколо будь-якого місця"], ["st", "Закреслити", "показати помилку"],
       ["pen", "Перо", "малювати від руки"], ["mkr", "Фломастер", "широка прозора лінія"], ["erase", "Гумка", "торкніться позначки, щоб прибрати"]
     ];
     const COLORS = [["#e5484d", "червоний"], ["#2433d6", "синій"], ["#1e9e5a", "зелений"], ["#f5b800", "жовтий"], ["#8b3a9e", "фіолетовий"]];
@@ -152,10 +152,17 @@
        доводилося перемальовувати цілком на кожен рух миші, і малювання відставало на секунди. */
     const NS = "http://www.w3.org/2000/svg";
     const pathD = p => { let d = "M" + p[0] + " " + p[1]; if (p.length === 2) d += "l.1 0"; for (let i = 2; i < p.length; i += 2) d += "L" + p[i] + " " + p[i + 1]; return d; };
+    /* Рамка «Обвести»: два протилежні кути. */
+    const boxOf = p => [Math.min(p[0], p[2]), Math.min(p[1], p[3]), Math.max(p[0], p[2]), Math.max(p[1], p[3])];
+    function boxD(p) {
+      const [x, y, X, Y] = boxOf(p), q = Math.min(12, (X - x) / 2, (Y - y) / 2);
+      return `M${x + q} ${y}H${X - q}Q${X} ${y} ${X} ${y + q}V${Y - q}Q${X} ${Y} ${X - q} ${Y}H${x + q}Q${x} ${Y} ${x} ${Y - q}V${y + q}Q${x} ${y} ${x + q} ${y}Z`;
+    }
+    const inkD = st => st.k === "box" ? boxD(st.p) : pathD(st.p);
     function inkPath(svg, st) {
       const el = document.createElementNS(NS, "path"), k = svg.parentNode.offsetWidth / 1000;
       el.setAttribute("stroke", st.c); el.setAttribute("stroke-width", Math.max(1 / k, st.w)); if (st.k === "mkr") el.setAttribute("opacity", ".35");
-      el.setAttribute("d", pathD(st.p)); svg.firstElementChild.appendChild(el); return el;
+      el.setAttribute("d", inkD(st)); svg.firstElementChild.appendChild(el); return el;
     }
     function drawInk(svg, wrap, strokes) {
       const g = document.createElementNS(NS, "g"); g.setAttribute("transform", "scale(" + wrap.offsetWidth / 1000 + ")");
@@ -169,6 +176,7 @@
     if (sh.src === "n") sh.view = "task";
     sh.tb = false; // інструменти дошки сховано, доки вчитель не натисне кнопку
     if (!LIVE) sh.mode = "off";
+    const DRAWS = t => t === "pen" || t === "mkr" || t === "box";
     const tool = () => sh.tb ? sh.tool : ""; // сховані інструменти нічого не позначають
     /* Адмін-панель просить відкрити конкретне завдання (кнопка «Показати на уроці»): ключ mg-show-jump. */
     function takeJump() {
@@ -257,7 +265,7 @@
     function boardHtml() {
       if (!sh.tb) return `<button type="button" class="bd-open" data-sh="board" aria-expanded="false" aria-label="Відкрити інструменти дошки" title="Підкреслювати й малювати">${ico("pen")}</button>`;
       const tb = (k, l, hint, body, cls) => `<button type="button" class="${cls}" data-sh="tool" data-t="${k}" aria-pressed="${sh.tool === k}" aria-label="${esc(l)}" title="${esc(l + " — " + hint)}">${body}</button>`;
-      const hint = sh.tool === "pen" || sh.tool === "mkr" ? "Малюйте просто на слайді." : sh.tool === "erase" ? "Торкніться позначки, щоб прибрати." : "Виділіть слово на слайді.";
+      const hint = sh.tool === "pen" || sh.tool === "mkr" ? "Малюйте просто на слайді." : sh.tool === "box" ? "Протягніть рамку навколо потрібного місця." : sh.tool === "erase" ? "Торкніться позначки, щоб прибрати." : "Виділіть слово на слайді.";
       return `<aside class="bd" role="toolbar" aria-label="Інструменти дошки" style="--mc:${sh.color}">
         <button type="button" class="bd-x" data-sh="board" aria-expanded="true" title="Сховати інструменти">Сховати ${ico("x")}</button>
         <div class="bd-lines">${TOOLS.filter(t => LINES[t[0]]).map(([k, l, h]) => tb(k, l, h, `<svg viewBox="0 0 48 12" aria-hidden="true">${LINES[k]}</svg><span>${l}</span>`, "bd-l")).join("")}</div>
@@ -296,7 +304,7 @@
           </div>
         ${LIVE ? `<div class="sh-class">${classHtml()}</div>` : ""}
       </div></div>${boardHtml()}
-      <main class="sh-main${sh.tb ? " bd-on" : ""}"><div class="sd-wrap ${tool() === "pen" || tool() === "mkr" ? "draw" : ""} ${tool() === "erase" ? "erase" : ""}" id="sd-wrap"><div class="show-doc" id="sd-doc"></div><svg class="sd-ink" id="sd-ink" aria-hidden="true"></svg></div></main>`;
+      <main class="sh-main${sh.tb ? " bd-on" : ""}"><div class="sd-wrap ${DRAWS(tool()) ? "draw" : ""} ${tool() === "erase" ? "erase" : ""}" id="sd-wrap"><div class="show-doc" id="sd-doc"></div><svg class="sd-ink" id="sd-ink" aria-hidden="true"></svg></div></main>`;
     }
     /* Зміст слайда з позначками; tries — дочекатися завантаження теорії чи завдань. */
     function mountDoc() {
@@ -324,7 +332,7 @@
       const f = document.activeElement, at = old.contains(f) && f.dataset ? (f.dataset.t ? `[data-t="${f.dataset.t}"]` : f.dataset.c ? `[data-c="${f.dataset.c}"]` : "") : "", w = wrap.offsetWidth;
       old.outerHTML = boardHtml();
       wrap.parentNode.classList.toggle("bd-on", !!sh.tb);
-      wrap.classList.toggle("draw", tool() === "pen" || tool() === "mkr"); wrap.classList.toggle("erase", tool() === "erase");
+      wrap.classList.toggle("draw", DRAWS(tool())); wrap.classList.toggle("erase", tool() === "erase");
       if (at) { const b = document.querySelector(".bd " + at); if (b) b.focus({ preventScroll: true }); }
       if (wrap.offsetWidth !== w) drawInk(document.getElementById("sd-ink"), wrap, mounted ? notes().ink : []);
     }
@@ -387,34 +395,45 @@
         addNote("mk", { s, e: en, k: sh.tool, c: sh.color });
       }, 0);
     }
-    const TEXT_TOOL = t => t && (t.startsWith("u-") || t === "hl" || t === "box" || t === "st");
+    const TEXT_TOOL = t => t && (t.startsWith("u-") || t === "hl" || t === "st");
     function eraseAt(e) {
       const wrap = document.getElementById("sd-wrap"); if (!wrap || !wrap.contains(e.target)) return;
       const r = wrap.getBoundingClientRect(), k = 1000 / r.width, x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k, tol = 14 * k;
       const nt = notes();
-      const hit = nt.ink.findIndex(st => { for (let i = 0; i < st.p.length; i += 2) if (Math.hypot(st.p[i] - x, st.p[i + 1] - y) < tol + st.w / 2) return true; return false; });
+      const hit = nt.ink.findIndex(st => {
+        if (st.k === "box") { const [a, b, c, d] = boxOf(st.p), t = tol + st.w / 2; return x > a - t && x < c + t && y > b - t && y < d + t && !(x > a + t && x < c - t && y > b + t && y < d - t); }
+        for (let i = 0; i < st.p.length; i += 2) if (Math.hypot(st.p[i] - x, st.p[i + 1] - y) < tol + st.w / 2) return true; return false; });
       if (hit >= 0) { nt.ink.splice(hit, 1); save(); drawInk(document.getElementById("sd-ink"), wrap, nt.ink); if (sh.mode === "show") pushSoon(); return; }
       const m = e.target.closest(".mk[data-mi]");
       if (m) { nt.mk.splice(Number(m.dataset.mi), 1); save(); mountDoc(); if (sh.mode === "show") pushSoon(); }
     }
     /* Малювання пером. */
     function penDown(e) {
-      if (host.ui.view !== "show" || (tool() !== "pen" && tool() !== "mkr") || e.target.id !== "sd-ink") return;
+      if (host.ui.view !== "show" || !DRAWS(tool()) || e.button > 0) return;
+      /* Мишею чи стилусом можна почати й на полях поруч зі слайдом, інакше замість рамки виділявся б текст. */
+      if (e.target.id !== "sd-ink" && (e.pointerType === "touch" || !e.target.closest(".sh-main"))) return;
       e.preventDefault();
-      const cv = e.target, wrap = cv.parentNode, r = wrap.getBoundingClientRect(), k = 1000 / r.width;
-      liveStroke = { k: sh.tool, c: sh.color, w: Math.round((sh.tool === "mkr" ? 18 : 3.5) * k * 10) / 10, p: [] };
-      const st = liveStroke, p = st.p;
-      const add = ev => { const x = Math.round((ev.clientX - r.left) * k), y = Math.round((ev.clientY - r.top) * k); if (p.length && Math.hypot(p[p.length - 2] - x, p[p.length - 1] - y) < 2.5 * k) return; p.push(x, y); };
+      const cv = document.getElementById("sd-ink"), wrap = cv.parentNode, r = wrap.getBoundingClientRect(), k = 1000 / r.width;
+      liveStroke = { k: sh.tool, c: sh.color, w: Math.round((sh.tool === "mkr" ? 18 : sh.tool === "box" ? 3 : 3.5) * k * 10) / 10, p: [] };
+      const st = liveStroke, p = st.p, isBox = st.k === "box";
+      const add = ev => {
+        const x = Math.round((ev.clientX - r.left) * k), y = Math.round((ev.clientY - r.top) * k);
+        if (isBox) { const m = Math.round(12 * k), bx = Math.max(-m, Math.min(1000 + m, x)), by = Math.max(-m, Math.min(Math.round(r.height * k) + m, y)); if (p.length) { p[2] = bx; p[3] = by; } else p.push(bx, by, bx, by); return; }
+        if (p.length && Math.hypot(p[p.length - 2] - x, p[p.length - 1] - y) < 2.5 * k) return;
+        p.push(x, y);
+      };
       add(e);
       const el = inkPath(cv, st); let raf = 0;
-      const paint = () => { raf = 0; el.setAttribute("d", pathD(p)); };
+      const paint = () => { raf = 0; el.setAttribute("d", inkD(st)); };
       try { cv.setPointerCapture(e.pointerId); } catch (er) {}
       /* Між кадрами миша чи стилус дають кілька точок — беремо всі, а малюємо раз на кадр. */
       const move = ev => { if (ev.pointerId !== e.pointerId) return; const c = ev.getCoalescedEvents ? ev.getCoalescedEvents() : []; (c.length ? c : [ev]).forEach(add); if (!raf) raf = requestAnimationFrame(paint); };
       const up = ev => {
         if (ev.pointerId !== e.pointerId) return;
         cv.removeEventListener("pointermove", move); cv.removeEventListener("pointerup", up); cv.removeEventListener("pointercancel", up);
-        if (raf) cancelAnimationFrame(raf); paint(); if (liveStroke === st) liveStroke = null; addNote("ink", st);
+        if (raf) cancelAnimationFrame(raf); paint(); if (liveStroke === st) liveStroke = null;
+        if (isBox && Math.abs(p[2] - p[0]) < 10 * k && Math.abs(p[3] - p[1]) < 10 * k) { el.remove(); return; } // випадковий дотик
+        addNote("ink", st);
       };
       cv.addEventListener("pointermove", move); cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
     }
