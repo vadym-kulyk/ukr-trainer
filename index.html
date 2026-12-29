@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#2b37d3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12163a" media="(prefers-color-scheme: dark)">
 <title>Дослівно — тренажер з української мови</title>
-<script src="theme.js?v=101"></script>
+<script src="theme.js?v=102"></script>
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
 [hidden] { display: none !important; }
@@ -1919,7 +1919,7 @@ details.subsec[open] { margin-bottom: 14px; }
 
 </head>
 <body>
-<script src="splash.js?v=101"></script>
+<script src="splash.js?v=102"></script>
 <header class="hero">
   <div class="wrap">
     <div class="brand">
@@ -1988,34 +1988,34 @@ details.subsec[open] { margin-bottom: 14px; }
   </section>
 </div>
 
-<script src="config.js?v=101"></script>
-<script src="auth-teacher.js?v=101"></script>
-<script src="data.js?v=101"></script>
-<script src="data-extra.js?v=101"></script>
-<script src="data-morph.js?v=101"></script>
-<script src="data-adj.js?v=101"></script>
-<script src="data-num.js?v=101"></script>
-<script src="data-pron.js?v=101"></script>
-<script src="data-syntax.js?v=101"></script>
-<script src="data-synt2.js?v=101"></script>
-<script src="data-more.js?v=101"></script>
-<script src="data-nmt1.js?v=101"></script>
-<script src="data-nmt2.js?v=101"></script>
-<script src="data-nmt3.js?v=101"></script>
-<script src="engine.js?v=101"></script>
-<script src="zno-app.js?v=101"></script>
-<script src="nmt-app.js?v=101"></script>
-<script src="fix-app.js?v=101"></script>
-<script src="data-x.js?v=101"></script>
-<script src="theory-app.js?v=101"></script>
-<script src="game-app.js?v=101"></script>
-<script src="moto-game.js?v=101"></script>
-<script src="data-exc.js?v=101"></script>
-<script src="exc-app.js?v=101"></script>
-<script src="plus-app.js?v=101"></script>
-<script src="exam-app.js?v=101"></script>
-<script src="show-app.js?v=101"></script>
-<script src="app-install.js?v=101"></script>
+<script src="config.js?v=102"></script>
+<script src="auth-teacher.js?v=102"></script>
+<script src="data.js?v=102"></script>
+<script src="data-extra.js?v=102"></script>
+<script src="data-morph.js?v=102"></script>
+<script src="data-adj.js?v=102"></script>
+<script src="data-num.js?v=102"></script>
+<script src="data-pron.js?v=102"></script>
+<script src="data-syntax.js?v=102"></script>
+<script src="data-synt2.js?v=102"></script>
+<script src="data-more.js?v=102"></script>
+<script src="data-nmt1.js?v=102"></script>
+<script src="data-nmt2.js?v=102"></script>
+<script src="data-nmt3.js?v=102"></script>
+<script src="engine.js?v=102"></script>
+<script src="zno-app.js?v=102"></script>
+<script src="nmt-app.js?v=102"></script>
+<script src="fix-app.js?v=102"></script>
+<script src="data-x.js?v=102"></script>
+<script src="theory-app.js?v=102"></script>
+<script src="game-app.js?v=102"></script>
+<script src="moto-game.js?v=102"></script>
+<script src="data-exc.js?v=102"></script>
+<script src="exc-app.js?v=102"></script>
+<script src="plus-app.js?v=102"></script>
+<script src="exam-app.js?v=102"></script>
+<script src="show-app.js?v=102"></script>
+<script src="app-install.js?v=102"></script>
 <script>
 (function () {
   const T = window.TOPICS, S = window.SECTIONS, E = window.MGEngine, N = E.TOTAL;
@@ -3477,14 +3477,18 @@ details.subsec[open] { margin-bottom: 14px; }
   }
   document.addEventListener("click", e => { const b = e.target.closest("[data-bug]"); if (b && !b.disabled) openBug(b.dataset.bug); });
   sheet.addEventListener("submit", e => { if (e.target.id === "bug-form") { e.preventDefault(); sendBug(e.target); } });
-  const DICT = w => "https://slovnyk.ua/index.php?swrd=" + encodeURIComponent(w);
+  /* Тлумачний словник показує goroh.pp.ua: slovnyk.ua заборонив вбудовувати свої сторінки, тож лишився запасним посиланням.
+     Горох не приймає друкарського апострофа. */
+  const dictWord = w => w.replace(/\u0301/g, "").replace(/[’ʼ`´‘]/g, "'");
+  const DICT = w => "https://goroh.pp.ua/" + encodeURIComponent("Тлумачення") + "/" + encodeURIComponent(dictWord(w));
+  const DICT2 = w => "https://slovnyk.ua/index.php?swrd=" + encodeURIComponent(dictWord(w));
   function openDict(word) {
     if (NM.inExam()) return;
     word = (word || "").trim();
-    openSheet(word ? "Словник: «" + word + "»" : "Тлумачний словник", word ? DICT(word) : "https://slovnyk.ua/");
+    openSheet(word ? "Словник: «" + word + "»" : "Тлумачний словник", word ? DICT(word) : "https://goroh.pp.ua/");
     const f = $("#sheet-search"); f.hidden = false; $("#sheet-q").value = word;
     sheetBody.innerHTML = word
-      ? `<div class="dict-wrap"><span class="dict-wait">Завантажую словник…</span><iframe class="dict-frame" src="${esc(DICT(word))}" title="Значення слова «${esc(word)}» на slovnyk.ua" onload="this.classList.add('ready')"></iframe></div><p class="dict-src">Джерело: <a href="https://slovnyk.ua/" target="_blank" rel="noopener">slovnyk.ua</a> — «Словник української мови» в 11 томах та інші словники.</p>`
+      ? `<div class="dict-wrap"><span class="dict-wait">Завантажую словник…</span><iframe class="dict-frame" src="${esc(DICT(word))}" title="Значення слова «${esc(word)}» на goroh.pp.ua" onload="this.classList.add('ready')"></iframe></div><p class="dict-src">Джерело: <a href="${esc(DICT(word))}" target="_blank" rel="noopener">goroh.pp.ua</a>. Немає слова? <a href="${esc(DICT2(word))}" target="_blank" rel="noopener">Шукати на slovnyk.ua</a></p>`
       : '<div class="dict-hint"><p><b>Як шукати значення слова</b></p><p>Впишіть слово вгорі й натисніть «Знайти».</p><p>Або просто <b>виділіть слово</b> в теорії чи завданні (на телефоні — затисніть слово пальцем) і натисніть кнопку «Значення» внизу екрана.</p></div>';
     if (!word) setTimeout(() => $("#sheet-q").focus(), 60);
   }
