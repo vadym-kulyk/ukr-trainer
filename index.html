@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#2b37d3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12163a" media="(prefers-color-scheme: dark)">
 <title>Дослівно — тренажер з української мови</title>
-<script src="theme.js?v=99"></script>
+<script src="theme.js?v=100"></script>
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
 [hidden] { display: none !important; }
@@ -1892,7 +1892,7 @@ details.subsec[open] { margin-bottom: 14px; }
 
 </head>
 <body>
-<script src="splash.js?v=99"></script>
+<script src="splash.js?v=100"></script>
 <header class="hero">
   <div class="wrap">
     <div class="brand">
@@ -1961,34 +1961,34 @@ details.subsec[open] { margin-bottom: 14px; }
   </section>
 </div>
 
-<script src="config.js?v=99"></script>
-<script src="auth-teacher.js?v=99"></script>
-<script src="data.js?v=99"></script>
-<script src="data-extra.js?v=99"></script>
-<script src="data-morph.js?v=99"></script>
-<script src="data-adj.js?v=99"></script>
-<script src="data-num.js?v=99"></script>
-<script src="data-pron.js?v=99"></script>
-<script src="data-syntax.js?v=99"></script>
-<script src="data-synt2.js?v=99"></script>
-<script src="data-more.js?v=99"></script>
-<script src="data-nmt1.js?v=99"></script>
-<script src="data-nmt2.js?v=99"></script>
-<script src="data-nmt3.js?v=99"></script>
-<script src="engine.js?v=99"></script>
-<script src="zno-app.js?v=99"></script>
-<script src="nmt-app.js?v=99"></script>
-<script src="fix-app.js?v=99"></script>
-<script src="data-x.js?v=99"></script>
-<script src="theory-app.js?v=99"></script>
-<script src="game-app.js?v=99"></script>
-<script src="moto-game.js?v=99"></script>
-<script src="data-exc.js?v=99"></script>
-<script src="exc-app.js?v=99"></script>
-<script src="plus-app.js?v=99"></script>
-<script src="exam-app.js?v=99"></script>
-<script src="show-app.js?v=99"></script>
-<script src="app-install.js?v=99"></script>
+<script src="config.js?v=100"></script>
+<script src="auth-teacher.js?v=100"></script>
+<script src="data.js?v=100"></script>
+<script src="data-extra.js?v=100"></script>
+<script src="data-morph.js?v=100"></script>
+<script src="data-adj.js?v=100"></script>
+<script src="data-num.js?v=100"></script>
+<script src="data-pron.js?v=100"></script>
+<script src="data-syntax.js?v=100"></script>
+<script src="data-synt2.js?v=100"></script>
+<script src="data-more.js?v=100"></script>
+<script src="data-nmt1.js?v=100"></script>
+<script src="data-nmt2.js?v=100"></script>
+<script src="data-nmt3.js?v=100"></script>
+<script src="engine.js?v=100"></script>
+<script src="zno-app.js?v=100"></script>
+<script src="nmt-app.js?v=100"></script>
+<script src="fix-app.js?v=100"></script>
+<script src="data-x.js?v=100"></script>
+<script src="theory-app.js?v=100"></script>
+<script src="game-app.js?v=100"></script>
+<script src="moto-game.js?v=100"></script>
+<script src="data-exc.js?v=100"></script>
+<script src="exc-app.js?v=100"></script>
+<script src="plus-app.js?v=100"></script>
+<script src="exam-app.js?v=100"></script>
+<script src="show-app.js?v=100"></script>
+<script src="app-install.js?v=100"></script>
 <script>
 (function () {
   const T = window.TOPICS, S = window.SECTIONS, E = window.MGEngine, N = E.TOTAL;
@@ -2308,9 +2308,10 @@ details.subsec[open] { margin-bottom: 14px; }
   function profileFail(msg, v, full) { pbusy = false; if (full) whoOff = true; pmsg = msg; pmsgBad = true; renderProfile(); fillForm(v); return false; }
   async function api(body, open) {
     const s0 = me(), url = open || (open === undefined && s0 && s0.open) ? OPEN_URL : RESULTS_URL;
+    const json = JSON.stringify(body), keep = document.hidden && new Blob([json]).size < 60000; // keepalive: запит доходить, навіть коли сторінку закрили (межа браузера — 64 КБ)
     for (let i = 0; i < 3; i++) {
       try {
-        const res = await fetch(url, { method: "POST", credentials: "omit", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
+        const res = await fetch(url, { method: "POST", credentials: "omit", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: json, keepalive: keep && i === 0 });
         const d = JSON.parse(await res.text());
         if (d && (d.ok || d.error !== "server")) return d;
       } catch (e) {}
@@ -2423,7 +2424,7 @@ details.subsec[open] { margin-bottom: 14px; }
   }
   async function logout() {
     const s = me();
-    if (s && s.token && RESULTS_URL) { clearTimeout(syncTimer); await pushNow(); if (SB) api({ action: "logout", token: s.token }); }
+    if (s && s.token && RESULTS_URL) { clearTimeout(syncTimer); for (let i = 0; syncing && i < 40; i++) await new Promise(r => setTimeout(r, 100)); clearTimeout(syncTimer); await pushNow(); if (SB) api({ action: "logout", token: s.token }); }
     if (s) {
       delete s.token;
       // На спільному пристрої не лишаємо чужий прогрес, якщо все вже надіслано.
@@ -2511,22 +2512,35 @@ details.subsec[open] { margin-bottom: 14px; }
       ready: ["Прогрес у профілі", "ok"],
       saving: ["Зберігаю…", "ok"],
       saved: ["Збережено", "ok"],
+      wait: ["Збережено на пристрої", "ok"],
       error: ["Немає зв’язку", "bad"]
     };
     const m = M[mode] || M.local; txt.textContent = m[0]; if (m[1]) chip.classList.add(m[1]);
-    chip.title = m[0] + (mode === "local" ? ". Учитель ще не підключив таблицю результатів. Звіт можна скопіювати внизу сторінки." : mode === "error" ? ". Прогрес збережено на пристрої й буде надіслано, щойно з’явиться інтернет." : "");
+    chip.title = m[0] + (mode === "local" ? ". Учитель ще не підключив таблицю результатів. Звіт можна скопіювати внизу сторінки." : mode === "wait" ? ". Відповіді буде надіслано щонайпізніше за хвилину." : mode === "error" ? ". Прогрес збережено на пристрої й буде надіслано, щойно з’явиться інтернет." : "");
   }
+  /* Відповіді надсилаємо пачками: після BATCH_N відповідей або щонайпізніше за BATCH_MS від першої ненадісланої.
+     До підтвердження сервера вони лежать у черзі на пристрої. Важливе (now) — здача роботи, скидання, відгук — іде одразу. */
+  const BATCH_N = 10, BATCH_MS = 60000;
+  let batchAt = 0; // коли надіслати відкладене; 0 — нічого не відкладено
   function scheduleSync(now) {
     const s = me();
     if (!RESULTS_URL || !s || !s.token) return;
     clearTimeout(syncTimer);
     // Поки не завантажено збережений прогрес профілю, нічого не надсилаємо, щоб не перезаписати таблицю.
     if (pulledFor !== store.current) { syncTimer = setTimeout(() => scheduleSync(now), 700); return; }
-    syncTimer = setTimeout(pushNow, now ? 50 : 1500);
+    if (!batchAt) batchAt = Date.now() + BATCH_MS;
+    const full = (s.queue || []).filter(canSend).length >= BATCH_N;
+    if (!now && !full && !syncing) setSync("wait");
+    syncTimer = setTimeout(pushNow, now ? 50 : full ? 300 : Math.max(300, batchAt - Date.now()));
   }
+  /* Сторінку згортають чи закривають або учень іде до списку тем — не чекаємо повної пачки. */
+  function flushSync() { if (batchAt && pulledFor === store.current) { clearTimeout(syncTimer); pushNow(); } }
+  document.addEventListener("visibilitychange", () => { if (document.hidden) flushSync(); });
+  window.addEventListener("pagehide", flushSync);
   async function pushNow() {
     const s = me();
     if (!RESULTS_URL || !s || !s.token) return;
+    batchAt = 0;
     if (syncing) { syncAgain = true; return; }
     syncing = true; setSync("saving");
     const key = store.current, body = { action: "save", key, token: s.token, topics: {} };
@@ -2558,8 +2572,9 @@ details.subsec[open] { margin-bottom: 14px; }
       else if (!body.bugs && serverV >= BUG_V && s.bugs && s.bugs.length) syncAgain = true; // версію сервера дізналися щойно
       if (applyExtras(s, d)) { saveLocal(); updateBell(); if (ui.view === "home") render(); if (inboxOpen && !sheet.hidden && !sheetBody.querySelector("textarea:focus")) sheetBody.innerHTML = inboxHtml(); maybeShowImportant(); }
       if (events.length) PL.countEvents(events);
-      if (events.length) { const gone = new Set(events); s.queue = (s.queue || []).filter(e => !gone.has(e)); saveLocal(); if (s.queue.some(canSend)) syncAgain = true; }
-      setSync("saved");
+      if (events.length) { const gone = new Set(events); s.queue = (s.queue || []).filter(e => !gone.has(e)); saveLocal(); if (s.queue.filter(canSend).length >= BATCH_N) syncAgain = true; }
+      if (s === me() && !syncAgain && s.queue && s.queue.some(canSend)) scheduleSync(); // відповіли, поки надсилали
+      setSync(batchAt ? "wait" : "saved");
     } else if (d && d.error === "auth") {
       delete s.token; saveLocal(); setSync("error");
       pmsg = "Увійдіть у профіль ще раз, щоб зберегти прогрес."; pmsgBad = true; renderProfile(); render();
@@ -3224,9 +3239,9 @@ details.subsec[open] { margin-bottom: 14px; }
     if (b.id === "copy-report") { copyText(reportText(), $("#report-text")); return; }
     const act = d.act;
     if (guestOn() && guestClick(d)) return;
-    if (act === "home") { ui.view = "home"; confirmReset = false; render(); SCR.back(); return; }
+    if (act === "home") { flushSync(); ui.view = "home"; confirmReset = false; render(); SCR.back(); return; }
     if (act === "focus-name") { toForm(); return; }
-    if (act === "finish") { ui.view = "home"; render(); SCR.back(); toast("Прогрес збережено. Повернутися можна будь-коли."); return; }
+    if (act === "finish") { flushSync(); ui.view = "home"; render(); SCR.back(); toast("Прогрес збережено. Повернутися можна будь-коли."); return; }
     if (act === "reset") { confirmReset = true; render(); return; }
     if (act === "reset-no") { confirmReset = false; render(); return; }
     if (act === "reset-yes") { const s = me(); if (s) { const prevAtt = (s.topics[ui.topic] && s.topics[ui.topic].att) || 1; s.topics[ui.topic] = { r: EMPTY, ch: {}, att: prevAtt + 1 }; resetIds.add(ui.topic); saveLocal(); scheduleSync(true); } confirmReset = false; ui.cur = 0; ui.reviewing = false; pend = null; render(); toast("Тему почато заново"); return; }
