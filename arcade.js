@@ -471,7 +471,9 @@ html.arc-open, html.arc-open body { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .arc *, .arc *::after { animation: none !important; transition: none !important; } }`;
   const st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
 
-  window.MGArc = { open, close, get state() { return G; }, DATA };
+  /* Для arcade2.js: додати вид гри (назва, пояснення, малюнок, стилі, рушій). */
+  const add = (k, o) => { KIND[k] = { n: o.n, how: o.how }; ART[k] = o.art; RUN[k] = o.run; const e = document.createElement("style"); e.textContent = o.css; document.head.appendChild(e); };
+  window.MGArc = { open, close, get state() { return G; }, DATA, kit: { $, $$, stage, esc, ac, shuffle, calm, later, focus, sfx, count, note, end, state: () => G, add } };
   new MutationObserver(mount).observe(document.documentElement, { childList: true, subtree: true });
   mount();
 })();
