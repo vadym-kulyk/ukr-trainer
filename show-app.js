@@ -426,7 +426,7 @@
 
     function onClick(e) {
       if (host.ui.view !== "show") return;
-      if (!sh.tb && e.target.closest("[data-path-open], [data-moto-open]")) return; // гру з теорії відкриває її власний код
+      if (!sh.tb && e.target.closest("[data-path-open], [data-moto-open], [data-arc-open]")) return; // гру з теорії відкриває її власний код
       if (e.stopImmediatePropagation) e.stopImmediatePropagation(); // решта обробників сайту на сторінці показу не потрібна
       const b = e.target.closest("[data-sh]");
       if (sh.list && !b) { const x = e.target.closest("summary"), y = x && x.parentNode; if (y && y.dataset.ds && y.dataset.was === undefined) host.uiSet(y.dataset.ds, !y.open); return; } // розгорнуті розділи пам’ятаємо
