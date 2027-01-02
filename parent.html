@@ -121,7 +121,7 @@ a.wordmark { text-decoration: none; }
     }
     return null;
   }
-  const nmtIndex = fetch("nmt/index.json?o=4").then(x => x.json()).catch(() => null);
+  const nmtIndex = fetch("nmt/index.json?o=6").then(x => x.json()).catch(() => null);
   const znoIndex = fetch("zno/index.json?o=4").then(x => x.json()).catch(() => null);
   Promise.all([load(), nmtIndex, znoIndex]).then(([d, ni, zi]) => {
     if (d && d.zno && zi) d.zno.total = zi.unique;

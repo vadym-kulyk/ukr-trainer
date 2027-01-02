@@ -31,7 +31,7 @@
       if (busy) return; busy = true; let bad = 0;
       try {
         const [z, n] = await Promise.all(["zno/index.json?o=4", "nmt/index.json?o=6"].map(u => fetch(u).then(r => r.json())));
-        const docs = theory().concat(z.topics.map(t => "zno/t/" + t.id + ".json?o=4"), z.topics.map(t => t.theory).filter(Boolean), n.tests.map(t => "nmt/t/" + t.id + ".json?o=4"));
+        const docs = theory().concat(z.topics.map(t => "zno/t/" + t.id + ".json?o=4"), z.topics.map(t => t.theory).filter(Boolean), n.tests.map(t => "nmt/t/" + t.id + ".json?o=5"));
         const texts = [];
         paint("0%");
         bad += await pull(docs, (a, b) => paint(Math.round(a / b * 70) + "%"), texts);
