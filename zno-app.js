@@ -6,7 +6,7 @@
   /* Розмітка в текстах завдань: <u>…</u>, ***…***, **…**, *…*, ![](img/…), \n. */
   function md(src, esc) {
     let h = esc(String(src == null ? "" : src));
-    h = h.replace(/&lt;u&gt;/g, "<u>").replace(/&lt;\/u&gt;/g, "</u>");
+    h = h.replace(/&lt;u&gt;/g, "<u>").replace(/&lt;\/u&gt;/g, "</u>").replace(/&lt;(\/?)sup&gt;/g, "<$1sup>");
     h = h.replace(/!\[[^\]]*\]\((img\/[^)\s]+)\)/g, (m, p) => '<img class="zimg" src="zno/' + p + '" alt="Ілюстрація до завдання" loading="lazy">');
     h = emphasis(h);
     // Позначки речень у завданнях на порядок речень: △ ○ ◇ □ ⏢.
@@ -255,7 +255,7 @@
         }).join("");
         return `<div class="sort-item${ltxt ? "" : " znum"}"><div class="w"><span class="key">${esc(lk)}</span>${ltxt ? `<span class="otext">${F(ltxt)}</span>` : ""}</div><div class="seg" role="group" aria-label="Відповідь для ${esc(lk)}">${chips}</div></div>`;
       }).join("") + "</div>";
-      if (!done) h += '<span class="hint">Для кожного номера оберіть букву.</span>';
+      if (!done) h += '<span class="hint">' + (/\d/.test(task.left[0][0]) ? "Для кожного номера оберіть букву." : "Для кожної букви оберіть номер.") + '</span>';
       return h;
     }
     function check(task, resp) {

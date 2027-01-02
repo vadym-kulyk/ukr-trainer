@@ -459,6 +459,7 @@ i.gm-slot { display: inline-grid; place-items: center; font-style: normal; anima
 .zshape { display: inline-block; min-width: 1.5em; font-size: 1.2em; font-weight: 700; color: var(--violet-ink); line-height: 1; }
 .zopt .otext { min-width: 0; flex: 1 1 auto; overflow-wrap: anywhere; }
 .zopt.has-img .otext { width: 100%; }
+.zt sup { font-size: .68em; line-height: 0; }
 .zopt.has-img .zimg { max-height: 220px; margin: 0; }
 .zright { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 10px 12px; }
 .zright ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
@@ -2826,7 +2827,7 @@ details.subsec[open] { margin-bottom: 14px; }
     T.forEach(t => { const st = statsOf(s && s.topics[t.id] ? s.topics[t.id].r : EMPTY); a += st.a; c += st.c; });
     const total = T.length * N;
     Z.loadIndex(); NM.loadIndex();
-    const z = Z.overall(), zt = z.total || 1336, nm = NM.summary();
+    const z = Z.overall(), zt = z.total || 1379, nm = NM.summary();
     const pc = (x, y) => Math.round(x / y * 100);
     const fmt = n => n.toLocaleString("uk-UA");
     const main = ["trainer", "zno", "nmt"].includes(s.lastSec) ? s.lastSec : "trainer";

@@ -77,7 +77,7 @@
       <dl class="rp-fig">${[[hrs((d.act || {}).mins), "час занять, орієнтовно"], [num(f.ks.length), pl(f.ks.length, "день", "дні", "днів") + " із заняттями"], [num(f.cur), pl(f.cur, "день", "дні", "днів") + " поспіль зараз"], [num(f.best), pl(f.best, "день", "дні", "днів") + " — найдовша серія"]].map(([b, s]) => `<div><dd>${b}</dd><dt>${s}</dt></div>`).join("")}</dl></header>`;
   }
   function three(d, f) {
-    const all = d.topics.length * 100, n = d.nmt || {}, begun = d.topics.filter(x => x.a).length, full = d.topics.filter(x => x.a >= 100).length, zt = d.zno.total || 1336;
+    const all = d.topics.length * 100, n = d.nmt || {}, begun = d.topics.filter(x => x.a).length, full = d.topics.filter(x => x.a >= 100).length, zt = d.zno.total || 1379;
     return `<div class="rp-three">
       <div class="rp-t c1"><h2>Тренажер</h2><b>${num(f.ta)}</b><span>з ${num(all)} завдань</span>${meter(f.ta / all)}<p>${f.ta ? `Правильно ${pc(f.tc / f.ta)}. ` : ""}Почато ${begun} з ${d.topics.length} тем, завершено ${full}.</p></div>
       <div class="rp-t c2"><h2>Завдання ЗНО</h2><b>${num(f.za)}</b><span>з ${num(zt)} завдань</span>${meter(f.za / zt)}<p>${f.za ? `Правильно ${pc(f.zc / f.za)}: ${num(f.zc)} з ${num(f.za)}.` : "Цей розділ ще попереду."}</p></div>

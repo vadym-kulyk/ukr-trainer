@@ -299,7 +299,7 @@
   }
   function md(src) {
     let h = esc(src);
-    h = h.replace(/&lt;u&gt;([^&]{1,2})&lt;\/u&gt;/g, '<span class="st">$1</span>').replace(/&lt;u&gt;/g, "<u>").replace(/&lt;\/u&gt;/g, "</u>");
+    h = h.replace(/&lt;u&gt;([^&]{1,2})&lt;\/u&gt;/g, '<span class="st">$1</span>').replace(/&lt;u&gt;/g, "<u>").replace(/&lt;\/u&gt;/g, "</u>").replace(/&lt;(\/?)sup&gt;/g, "<$1sup>");
     h = h.replace(/!\[[^\]]*\]\((img\/[^)\s]+)\)/g, (m, p) => '<img src="zno/' + p + '" alt="">');
     h = h.replace(/\*\*\*([^*]+)\*\*\*/g, "<b><i>$1</i></b>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\*([^*]+)\*/g, "<i>$1</i>");
     return h.replace(/\n/g, "<br>");
