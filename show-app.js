@@ -40,7 +40,7 @@
     const nIdx = { d: null, p: null }, nTasks = {};
     function nIndex(cb) {
       if (nIdx.d) return nIdx.d;
-      if (!nIdx.p) nIdx.p = fetch("nmt/index.json?o=5").then(r => r.json()).then(d => { nIdx.d = d; cb && cb(); }).catch(() => { nIdx.p = null; });
+      if (!nIdx.p) nIdx.p = fetch("nmt/index.json?o=6").then(r => r.json()).then(d => { nIdx.d = d; cb && cb(); }).catch(() => { nIdx.p = null; });
       return null;
     }
     function nData(id, cb) {

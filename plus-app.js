@@ -202,7 +202,7 @@
     function loadNmt() {
       if (nmtIndex) return nmtIndex;
       nmtIndex = "loading";
-      fetch("nmt/index.json?o=5").then(r => r.json()).then(d => { nmtIndex = d; host.render(); }).catch(() => { nmtIndex = { scale: {} }; });
+      fetch("nmt/index.json?o=6").then(r => r.json()).then(d => { nmtIndex = d; host.render(); }).catch(() => { nmtIndex = { scale: {} }; });
       return null;
     }
     const FC_TOPICS = 15;

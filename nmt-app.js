@@ -11,7 +11,7 @@
 
     function loadIndex() {
       if (index || loadingIndex) return loadingIndex;
-      loadingIndex = fetch("nmt/index.json?o=5").then(r => r.json()).then(d => { index = d; host.render(); })
+      loadingIndex = fetch("nmt/index.json?o=6").then(r => r.json()).then(d => { index = d; host.render(); })
         .catch(() => { indexErr = true; loadingIndex = null; host.render(); });
       return loadingIndex;
     }

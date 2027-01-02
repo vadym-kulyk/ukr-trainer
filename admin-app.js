@@ -94,7 +94,7 @@
   /* ───── Завантаження даних ───── */
   const loadIndexes = () => Promise.all([
     ZI ? ZI : fetch("zno/index.json?o=4").then(r => r.json()).catch(() => null),
-    NI ? NI : fetch("nmt/index.json?o=5").then(r => r.json()).catch(() => null)
+    NI ? NI : fetch("nmt/index.json?o=6").then(r => r.json()).catch(() => null)
   ]).then(([zi, ni]) => { ZI = zi || ZI; NI = ni || NI; });
   // Якщо дані вже на екрані (зі знімка), оновлюємо їх у фоні, без екрана «Завантажую».
   async function refresh() {
