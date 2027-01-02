@@ -172,7 +172,7 @@ const ZNO_TOPICS = [
   ['zd7efda', '1.6 Чуже мовлення'],
   ['z73320f', '1.6 Засоби міжфразової єдності']
 ];
-const ZNO_UNIQUE = 1379;
+const ZNO_UNIQUE = 1378;
 // ZNO-TOPICS-END
 const ZNO_HEADER = ['Ключ', 'Учень', 'Оновлено', 'Прогрес', 'ЗНО разом, %', 'Виконано завдань']
   .concat(ZNO_TOPICS.map(t => t[1]))
