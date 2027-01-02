@@ -51,14 +51,14 @@
 
     function loadIndex() {
       if (index || loadingIndex) return loadingIndex;
-      loadingIndex = fetch("zno/index.json?o=3").then(r => r.json()).then(d => { index = d; host.setZnoUnique(d.unique); host.render(); })
+      loadingIndex = fetch("zno/index.json?o=4").then(r => r.json()).then(d => { index = d; host.setZnoUnique(d.unique); host.render(); })
         .catch(() => { indexErr = true; loadingIndex = null; host.render(); });
       return loadingIndex;
     }
     function loadTopic(id) {
       if (topicCache[id]) return;
       topicCache[id] = "loading";
-      fetch("zno/t/" + id + ".json?o=3").then(r => r.json()).then(d => { topicCache[id] = d; host.render(); })
+      fetch("zno/t/" + id + ".json?o=4").then(r => r.json()).then(d => { topicCache[id] = d; host.render(); })
         .catch(() => { topicCache[id] = "error"; host.render(); });
     }
     function loadTheory(t) {

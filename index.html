@@ -2826,7 +2826,7 @@ details.subsec[open] { margin-bottom: 14px; }
     T.forEach(t => { const st = statsOf(s && s.topics[t.id] ? s.topics[t.id].r : EMPTY); a += st.a; c += st.c; });
     const total = T.length * N;
     Z.loadIndex(); NM.loadIndex();
-    const z = Z.overall(), zt = z.total || 1862, nm = NM.summary();
+    const z = Z.overall(), zt = z.total || 1336, nm = NM.summary();
     const pc = (x, y) => Math.round(x / y * 100);
     const fmt = n => n.toLocaleString("uk-UA");
     const main = ["trainer", "zno", "nmt"].includes(s.lastSec) ? s.lastSec : "trainer";

@@ -28,24 +28,24 @@
     const zIdx = { d: null, p: null }, zTasks = {}, zTheory = {};
     function zIndex(cb) {
       if (zIdx.d) return zIdx.d;
-      if (!zIdx.p) zIdx.p = fetch("zno/index.json?o=3").then(r => r.json()).then(d => { zIdx.d = d; cb && cb(); }).catch(() => { zIdx.p = null; });
+      if (!zIdx.p) zIdx.p = fetch("zno/index.json?o=4").then(r => r.json()).then(d => { zIdx.d = d; cb && cb(); }).catch(() => { zIdx.p = null; });
       return null;
     }
     function zData(id, cb) {
       if (zTasks[id] && zTasks[id] !== "loading") return zTasks[id];
-      if (!zTasks[id]) { zTasks[id] = "loading"; fetch("zno/t/" + id + ".json?o=3").then(r => r.json()).then(d => { zTasks[id] = d; cb && cb(); }).catch(() => { zTasks[id] = "error"; cb && cb(); }); }
+      if (!zTasks[id]) { zTasks[id] = "loading"; fetch("zno/t/" + id + ".json?o=4").then(r => r.json()).then(d => { zTasks[id] = d; cb && cb(); }).catch(() => { zTasks[id] = "error"; cb && cb(); }); }
       return zTasks[id] === "error" ? "error" : null;
     }
     /* Симуляції НМТ: завдання з nmt/t/<id>.json, текст уже в HTML. */
     const nIdx = { d: null, p: null }, nTasks = {};
     function nIndex(cb) {
       if (nIdx.d) return nIdx.d;
-      if (!nIdx.p) nIdx.p = fetch("nmt/index.json?o=3").then(r => r.json()).then(d => { nIdx.d = d; cb && cb(); }).catch(() => { nIdx.p = null; });
+      if (!nIdx.p) nIdx.p = fetch("nmt/index.json?o=4").then(r => r.json()).then(d => { nIdx.d = d; cb && cb(); }).catch(() => { nIdx.p = null; });
       return null;
     }
     function nData(id, cb) {
       if (nTasks[id] && nTasks[id] !== "loading") return nTasks[id];
-      if (!nTasks[id]) { nTasks[id] = "loading"; fetch("nmt/t/" + id + ".json?o=3").then(r => r.json()).then(d => { nTasks[id] = d; cb && cb(); }).catch(() => { nTasks[id] = "error"; cb && cb(); }); }
+      if (!nTasks[id]) { nTasks[id] = "loading"; fetch("nmt/t/" + id + ".json?o=4").then(r => r.json()).then(d => { nTasks[id] = d; cb && cb(); }).catch(() => { nTasks[id] = "error"; cb && cb(); }); }
       return nTasks[id] === "error" ? "error" : null;
     }
     function zTheoryOf(id, cb) {

@@ -93,8 +93,8 @@
 
   /* ───── Завантаження даних ───── */
   const loadIndexes = () => Promise.all([
-    ZI ? ZI : fetch("zno/index.json?o=3").then(r => r.json()).catch(() => null),
-    NI ? NI : fetch("nmt/index.json?o=3").then(r => r.json()).catch(() => null)
+    ZI ? ZI : fetch("zno/index.json?o=4").then(r => r.json()).catch(() => null),
+    NI ? NI : fetch("nmt/index.json?o=4").then(r => r.json()).catch(() => null)
   ]).then(([zi, ni]) => { ZI = zi || ZI; NI = ni || NI; });
   // Якщо дані вже на екрані (зі знімка), оновлюємо їх у фоні, без екрана «Завантажую».
   async function refresh() {
@@ -307,7 +307,7 @@
   function znoData(tid) {
     if (znoCache[tid]) return znoCache[tid] === "loading" ? null : znoCache[tid];
     znoCache[tid] = "loading";
-    fetch("zno/t/" + tid + ".json?o=3").then(r => r.json()).then(d => { znoCache[tid] = d; render(); }).catch(() => { znoCache[tid] = { tasks: [] }; });
+    fetch("zno/t/" + tid + ".json?o=4").then(r => r.json()).then(d => { znoCache[tid] = d; render(); }).catch(() => { znoCache[tid] = { tasks: [] }; });
     return null;
   }
   function znoTaskHtml(task, raw) {
@@ -661,7 +661,7 @@
     if (nmtGone(id)) return { tasks: [] };
     if (nmtCache[id]) return nmtCache[id] === "loading" ? null : nmtCache[id];
     nmtCache[id] = "loading";
-    fetch("nmt/t/" + id + ".json?o=3").then(r => r.json()).then(d => { nmtCache[id] = d; render.keepScroll = true; render(); }).catch(() => { nmtCache[id] = { tasks: [] }; });
+    fetch("nmt/t/" + id + ".json?o=4").then(r => r.json()).then(d => { nmtCache[id] = d; render.keepScroll = true; render(); }).catch(() => { nmtCache[id] = { tasks: [] }; });
     return null;
   }
   function nmtQStats(id, n, mode) {
