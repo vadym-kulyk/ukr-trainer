@@ -30,7 +30,7 @@
     async function downloadAll() {
       if (busy) return; busy = true; let bad = 0;
       try {
-        const [z, n] = await Promise.all(["zno/index.json?o=4", "nmt/index.json?o=4"].map(u => fetch(u).then(r => r.json())));
+        const [z, n] = await Promise.all(["zno/index.json?o=4", "nmt/index.json?o=5"].map(u => fetch(u).then(r => r.json())));
         const docs = theory().concat(z.topics.map(t => "zno/t/" + t.id + ".json?o=4"), z.topics.map(t => t.theory).filter(Boolean), n.tests.map(t => "nmt/t/" + t.id + ".json?o=4"));
         const texts = [];
         paint("0%");

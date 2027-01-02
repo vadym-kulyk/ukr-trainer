@@ -11,7 +11,7 @@
 
     function loadIndex() {
       if (index || loadingIndex) return loadingIndex;
-      loadingIndex = fetch("nmt/index.json?o=4").then(r => r.json()).then(d => { index = d; host.render(); })
+      loadingIndex = fetch("nmt/index.json?o=5").then(r => r.json()).then(d => { index = d; host.render(); })
         .catch(() => { indexErr = true; loadingIndex = null; host.render(); });
       return loadingIndex;
     }
@@ -76,8 +76,8 @@
       let h = `<section class="zsum nmt-intro">
         <h2 class="nmt-h">Симуляція НМТ з української мови</h2>
         <ul class="nmt-facts"><li><b>30</b> завдань</li><li><b>60</b> хвилин</li><li><b>45</b> тестових балів максимум</li><li>шкала <b>100–200</b></li></ul>
-        <p style="margin:0">Усе як на справжньому тесті: таймер, кнопка «Зберегти відповідь», підсумок лише наприкінці. Під час тесту словник і теорія вимкнені. Після тесту — розбір кожного завдання з поясненням і теорією.</p><p class="hint" style="margin:0">Завдання: Український центр оцінювання якості освіти, <a href="https://testportal.gov.ua/" target="_blank" rel="noopener">testportal.gov.ua</a></p></section>`;
-      const groups = [["official", "Опубліковані тести НМТ"]];
+        <p style="margin:0">Усе як на справжньому тесті: таймер, кнопка «Зберегти відповідь», підсумок лише наприкінці. Під час тесту словник і теорія вимкнені. Після тесту — розбір кожного завдання з поясненням і теорією.</p><p class="hint" style="margin:0">Опубліковані тести: Український центр оцінювання якості освіти, <a href="https://testportal.gov.ua/" target="_blank" rel="noopener">testportal.gov.ua</a>. Тренувальні тести склав «Дослівно» за такою самою будовою.</p></section>`;
+      const groups = [["official", "Опубліковані тести НМТ"], ["own", "Тренувальні тести «Дослівно»"]];
       groups.forEach(([g, title]) => {
         const list = index.tests.filter(t => t.group === g);
         if (!list.length) return;
