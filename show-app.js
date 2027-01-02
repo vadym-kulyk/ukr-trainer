@@ -45,7 +45,7 @@
     }
     function nData(id, cb) {
       if (nTasks[id] && nTasks[id] !== "loading") return nTasks[id];
-      if (!nTasks[id]) { nTasks[id] = "loading"; fetch("nmt/t/" + id + ".json?o=5").then(r => r.json()).then(d => { nTasks[id] = d; cb && cb(); }).catch(() => { nTasks[id] = "error"; cb && cb(); }); }
+      if (!nTasks[id]) { nTasks[id] = "loading"; fetch("nmt/t/" + id + ".json?o=6").then(r => r.json()).then(d => { nTasks[id] = d; cb && cb(); }).catch(() => { nTasks[id] = "error"; cb && cb(); }); }
       return nTasks[id] === "error" ? "error" : null;
     }
     function zTheoryOf(id, cb) {

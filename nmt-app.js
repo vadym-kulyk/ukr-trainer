@@ -18,7 +18,7 @@
     function loadTest(id) {
       if (cache[id]) return;
       cache[id] = "loading";
-      fetch("nmt/t/" + id + ".json?o=5").then(r => r.json()).then(d => { d.tasks.forEach(markStress); cache[id] = d; host.render(); })
+      fetch("nmt/t/" + id + ".json?o=6").then(r => r.json()).then(d => { d.tasks.forEach(markStress); cache[id] = d; host.render(); })
         .catch(() => { cache[id] = "error"; host.render(); });
     }
     const meta = id => index && index.tests.find(t => t.id === id);

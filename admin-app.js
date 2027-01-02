@@ -661,7 +661,7 @@
     if (nmtGone(id)) return { tasks: [] };
     if (nmtCache[id]) return nmtCache[id] === "loading" ? null : nmtCache[id];
     nmtCache[id] = "loading";
-    fetch("nmt/t/" + id + ".json?o=5").then(r => r.json()).then(d => { nmtCache[id] = d; render.keepScroll = true; render(); }).catch(() => { nmtCache[id] = { tasks: [] }; });
+    fetch("nmt/t/" + id + ".json?o=6").then(r => r.json()).then(d => { nmtCache[id] = d; render.keepScroll = true; render(); }).catch(() => { nmtCache[id] = { tasks: [] }; });
     return null;
   }
   function nmtQStats(id, n, mode) {
