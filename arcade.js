@@ -72,7 +72,7 @@
     const b = get(KEY, {})[idOf(topic, i)];
     el.innerHTML = `<header class="arc-top"><button type="button" class="arc-ic" data-a="close" aria-label="Закрити гру"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <b class="arc-t">${esc(g.t)}</b><span class="arc-n" aria-live="polite"></span><button type="button" class="arc-ic" data-a="snd"></button></header>
-      <main class="arc-stage"><div class="arc-intro">${art(g.k)}<p class="arc-kind">${KIND[g.k].n}</p><h2>${esc(g.t)}</h2><p class="arc-d">${esc(g.d)}</p><p>${KIND[g.k].how}</p>
+      <main class="arc-stage"><div class="arc-intro">${art(g.k)}<p class="arc-kind">${KIND[g.k].n}</p><h2>${esc(g.t)}</h2><p class="arc-d">${esc(g.d)}</p><p>${g.how || KIND[g.k].how}</p>
       ${g.k === "run" ? `<div class="arc-pace" role="group" aria-label="Швидкість">${["Спокійно", "Швидко"].map((x, k) => `<button type="button" data-a="pace" data-i="${k}" aria-pressed="${k === pace()}">${x}</button>`).join("")}</div>` : ""}
       <button type="button" class="arc-go" data-a="start">Почати</button>${b ? `<p class="arc-best">Найкращий результат: ${b.p} %</p>` : ""}</div></main>`;
     paintSnd(); el.scrollTop = 0; focus(".arc-go");
