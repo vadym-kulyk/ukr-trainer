@@ -43,6 +43,8 @@
       const a = (s && s.act) || {};
       for (const k in a) out[k] = a[k] || 0;
       for (const k in x.days) out[k] = Math.max(out[k] || 0, x.days[k] || 0);
+      /* Відповіді, які ще чекають надсилання: у days вони потраплять після підтвердження сервера. */
+      (s.queue || []).forEach(ev => { if (ev.type === "nmtq") return; const k = dk(ev.at || Date.now()); out[k] = (out[k] || 0) + 1; });
       return out;
     }
     function streak() {
@@ -532,6 +534,6 @@
       return false;
     }
 
-    return { studiedToday: () => { const x = plus(); return !!(x && x.days[dk(Date.now())]); }, todayHtml, starting: () => ["new", "go"].includes(startState()), pageHtml, onClick, countEvents, badgeCheck, streak, weekCount, forecast };
+    return { studiedToday: () => !!allDays()[dk(Date.now())], todayHtml, starting: () => ["new", "go"].includes(startState()), pageHtml, onClick, countEvents, badgeCheck, streak, weekCount, forecast };
   };
 })();
